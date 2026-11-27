@@ -8,6 +8,7 @@ public enum Signal : byte
     Halt,
     UndefinedExternalFunction,
     PointerOutOfRange,
+    InvalidJump,
 }
 
 public ref partial struct ProcessorState
@@ -97,7 +98,10 @@ public ref partial struct ProcessorState
     void Step(int num)
     {
         if (Registers.CodePointer + num < 0 || Registers.CodePointer + num > Code.Length)
-        { throw new RuntimeException($"Invalid jump"); }
+        {
+            Signal = Signal.InvalidJump;
+            return;
+        }
         Registers.CodePointer += num;
     }
 
@@ -199,6 +203,7 @@ public ref partial struct ProcessorState
         Signal.StackOverflow => $"Stack overflow",
         Signal.UndefinedExternalFunction => $"Undefined external function {crash}",
         Signal.UserCrash => $"Crashed by user code",
+        Signal.InvalidJump => $"Invalid jump",
         _ => null,
     };
 
@@ -550,7 +555,10 @@ public ref partial struct ProcessorState
                 {
                     case Register.CodePointer:
                         if (value.I32() < 0 || value.I32() > Code.Length)
-                        { throw new RuntimeException($"Invalid jump"); }
+                        {
+                            Signal = Signal.InvalidJump;
+                            break;
+                        }
                         Registers.CodePointer = value.I32();
                         break;
                     case Register.StackPointer:

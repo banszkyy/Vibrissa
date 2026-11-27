@@ -1,6 +1,6 @@
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledRegisterAccess : CompiledAccessExpression
 {

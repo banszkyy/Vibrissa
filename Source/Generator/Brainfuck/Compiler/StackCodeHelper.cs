@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Generators.Brainfuck;
 
 public readonly struct StackAddress : IDisposable
 {

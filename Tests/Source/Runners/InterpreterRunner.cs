@@ -1,9 +1,10 @@
 using System.Collections.Immutable;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 public static class InterpreterRunner
 {
@@ -106,7 +107,7 @@ public static class InterpreterRunner
         }, diagnostics);
         BytecodeGeneratorResult generatedCodeIL = CodeGeneratorForMain.Generate(compiled, new MainGeneratorSettings(MainGeneratorSettings)
         {
-            ILGeneratorSettings = new LanguageCore.IL.Generator.ILGeneratorSettings()
+            ILGeneratorSettings = new Vibrissa.Generators.MSIL.ILGeneratorSettings()
             {
                 AllowCrash = true,
                 AllowPointers = true,
@@ -133,7 +134,7 @@ public static class InterpreterRunner
         BytecodeGeneratorResult generatedCodeILUnoptimized = CodeGeneratorForMain.Generate(compiled, new MainGeneratorSettings(MainGeneratorSettings)
         {
             DontOptimize = true,
-            ILGeneratorSettings = new LanguageCore.IL.Generator.ILGeneratorSettings()
+            ILGeneratorSettings = new Vibrissa.Generators.MSIL.ILGeneratorSettings()
             {
                 AllowCrash = true,
                 AllowPointers = true,

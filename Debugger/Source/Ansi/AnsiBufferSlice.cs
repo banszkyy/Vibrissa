@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 public readonly struct AnsiBufferSlice
 {

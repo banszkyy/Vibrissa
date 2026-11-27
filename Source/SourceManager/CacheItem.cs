@@ -1,7 +1,7 @@
-using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing;
+using Vibrissa.Tokens;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public class CacheItem
 {

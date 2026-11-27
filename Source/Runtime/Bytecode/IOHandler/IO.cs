@@ -1,4 +1,6 @@
-namespace LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
+
+namespace Vibrissa.Runtime;
 
 public abstract class IO : IDisposable
 {

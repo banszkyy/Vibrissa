@@ -4,17 +4,21 @@ using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using System.Text;
 using CommandLine;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Brainfuck;
-using LanguageCore.Brainfuck.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Native.Generator;
-using LanguageCore.Runtime;
-using LanguageCore.TUI;
-using LanguageCore.Workspaces;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Generators.Brainfuck;
+using Vibrissa.Compiler;
+using Vibrissa.Generators.Native;
+using Vibrissa.Runtime;
+using Vibrissa.TUI;
+using Vibrissa.Workspaces;
 using StreamJsonRpc;
+using Vibrissa.Source;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
+using Vibrissa.Logging;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore;
+namespace Vibrissa.App;
 
 public static class Entry
 {
@@ -112,7 +116,7 @@ public static class Entry
         MainGeneratorSettings mainGeneratorSettings = new(MainGeneratorSettings.Default)
         {
             Optimizations = GeneratorOptimizationSettings.All,
-            ILGeneratorSettings = new IL.Generator.ILGeneratorSettings()
+            ILGeneratorSettings = new Generators.MSIL.ILGeneratorSettings()
             {
                 AllowCrash = true,
                 // AllowHeap = true,
@@ -275,7 +279,7 @@ public static class Entry
                 {
                     CheckNullPointers = !arguments.NoNullcheck,
                     Optimizations = arguments.DontOptimize ? GeneratorOptimizationSettings.None : GeneratorOptimizationSettings.All,
-                    //ILGeneratorSettings = new IL.Generator.ILGeneratorSettings()
+                    //ILGeneratorSettings = new Generators.MSIL.ILGeneratorSettings()
                     //{
                     //    AllowCrash = true,
                     //    // AllowHeap = true,
@@ -700,7 +704,7 @@ public static class Entry
 
                 DiagnosticsCollection diagnostics = new();
 
-                CompilerSettings compilerSettings = new(IL.Generator.CodeGeneratorForIL.DefaultCompilerSettings)
+                CompilerSettings compilerSettings = new(Generators.MSIL.CodeGeneratorForIL.DefaultCompilerSettings)
                 {
                     Optimizations = arguments.DontOptimize ? OptimizationSettings.None : OptimizationSettings.All,
                     ExternalFunctions = externalFunctions.ToImmutableArray(),
@@ -722,7 +726,7 @@ public static class Entry
                     ExternalFunctions = externalFunctions.ToImmutableArray(),
                     PreprocessorVariables = PreprocessorVariables.IL,
                 }, diagnostics, logger);
-                IL.Generator.ILGeneratorResult res = IL.Generator.CodeGeneratorForIL.Generate(compiled, diagnostics, new()
+                Generators.MSIL.ILGeneratorResult res = Generators.MSIL.CodeGeneratorForIL.Generate(compiled, diagnostics, new()
                 {
                     AllowCrash = true,
                     AllowHeap = true,
@@ -895,7 +899,7 @@ public static class Entry
                 using Stream _o = Console.OpenStandardOutput();
                 using Stream _i = Console.OpenStandardInput();
 
-                InterpreterCompact interpreter = new(v => _o.WriteByte(v), () =>
+                Runtime.Brainfuck.InterpreterCompact interpreter = new(v => _o.WriteByte(v), () =>
                 {
                     int v = _i.ReadByte();
                     if (v == -1) throw new EndOfStreamException();
@@ -1073,7 +1077,7 @@ public static class Entry
                 diagnostics.Print(logger);
                 if (diagnostics.HasErrors) return 1;
 
-                string asm = Assembly.Generator.ConverterForAsm.Convert(generatedCode.Code.AsSpan(), generatedCode.DebugInfo, (BitWidth)nint.Size);
+                string asm = Generators.Assembly.ConverterForAsm.Convert(generatedCode.Code.AsSpan(), generatedCode.DebugInfo, (BitWidth)nint.Size);
 
                 logger.LogDebug("Assembling and linking ...");
 

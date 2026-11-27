@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
+using Vibrissa.Preprocessing;
 
-namespace LanguageCore.Tokenizing;
+namespace Vibrissa.Tokens;
 
 public partial class Tokenizer
 {

@@ -1,8 +1,9 @@
-using LanguageCore.Runtime;
+using Vibrissa.Runtime;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 public sealed class TestFileCase
 {

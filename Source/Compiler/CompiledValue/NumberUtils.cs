@@ -1,4 +1,6 @@
-﻿namespace LanguageCore.Compiler;
+﻿using Vibrissa.Parsing.AST;
+
+namespace Vibrissa.Compiler;
 
 public partial struct CompiledValue :
     IEquatable<CompiledValue>

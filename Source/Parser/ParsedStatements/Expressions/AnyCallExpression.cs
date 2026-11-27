@@ -1,6 +1,6 @@
-using LanguageCore.Compiler;
+using Vibrissa.Compiler;
 
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public class AnyCallExpression : Expression,
     IReferenceableTo<StatementCompiler.FunctionQueryResult<CompiledFunctionDefinition>>

@@ -1,5 +1,7 @@
+using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime;
 
 public sealed class StandardIO : IO
 {

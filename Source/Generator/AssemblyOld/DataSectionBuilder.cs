@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Assembly;
+﻿namespace Vibrissa.Generators.Assembly;
 
 [ExcludeFromCodeCoverage]
 public class DataSectionBuilder : SectionBuilder

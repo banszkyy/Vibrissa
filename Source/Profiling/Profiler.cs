@@ -1,7 +1,8 @@
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Profiling;
+namespace Vibrissa.Profiling;
 
 public abstract class Profiler
 {

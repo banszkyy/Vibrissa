@@ -1,7 +1,7 @@
 using System.Reflection.Emit;
 using System.Reflection;
 
-namespace LanguageCore.IL.Reflection;
+namespace Vibrissa.Generators.MSIL.Reflection;
 
 public abstract class ILInstruction
 {

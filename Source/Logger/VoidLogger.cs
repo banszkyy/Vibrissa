@@ -1,4 +1,6 @@
-namespace LanguageCore;
+using Vibrissa.Source;
+
+namespace Vibrissa.Logging;
 
 public class VoidLogger : ITraceLogger, IDiagnosticsLogger
 {

@@ -1,7 +1,7 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class FieldDefinition :
     INode,
@@ -17,7 +17,7 @@ public class FieldDefinition :
     /// </summary>
     [NotNull] public StructDefinition? Context { get; set; }
 
-    public ImmutableArray<AttributeUsage> Attributes { get; }
+    public ImmutableArray<AttributeDecorator> Attributes { get; }
     public ImmutableArray<Token> Modifiers { get; }
     public TypeInstance Type { get; }
     public Token Identifier { get; }
@@ -43,7 +43,7 @@ public class FieldDefinition :
     public Uri File => Context.File;
     public Location Location => new(Position, Context.File);
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.Field;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Field;
 
     public FieldDefinition(FieldDefinition other)
     {
@@ -55,7 +55,7 @@ public class FieldDefinition :
         Attributes = other.Attributes;
     }
 
-    public FieldDefinition(Token identifier, TypeInstance type, ImmutableArray<Token> modifiers, ImmutableArray<AttributeUsage> attributes)
+    public FieldDefinition(Token identifier, TypeInstance type, ImmutableArray<Token> modifiers, ImmutableArray<AttributeDecorator> attributes)
     {
         Identifier = identifier;
         Type = type;

@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Brainfuck;
+﻿namespace Vibrissa.Generators.Brainfuck;
 
 /// <summary>
 /// Source: <see href="https://esolangs.org/wiki/Brainfuck_bitwidth_conversions"/>

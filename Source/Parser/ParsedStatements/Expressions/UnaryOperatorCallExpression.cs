@@ -1,7 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public class UnaryOperatorCallExpression : Expression, IReferenceableTo<CompiledOperatorDefinition>
 {

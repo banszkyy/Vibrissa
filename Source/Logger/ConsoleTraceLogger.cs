@@ -1,4 +1,4 @@
-namespace LanguageCore;
+namespace Vibrissa.Logging;
 
 [ExcludeFromCodeCoverage]
 public class ConsoleTraceLogger : ITraceLogger

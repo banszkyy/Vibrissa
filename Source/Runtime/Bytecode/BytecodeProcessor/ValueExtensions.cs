@@ -8,7 +8,7 @@ using u32 = System.UInt32;
 using u64 = System.UInt64;
 using f32 = System.Single;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 [SuppressMessage("Quality", "MY003")]
 public static class ValueExtensions

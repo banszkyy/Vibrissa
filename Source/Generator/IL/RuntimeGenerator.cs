@@ -1,8 +1,8 @@
 using System.Reflection.Emit;
-using LanguageCore.IL.Reflection;
-using LanguageCore.Runtime;
+using Vibrissa.Generators.MSIL.Reflection;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.IL.Generator;
+namespace Vibrissa.Generators.MSIL;
 
 public partial class CodeGeneratorForIL
 {

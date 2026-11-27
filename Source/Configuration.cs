@@ -1,8 +1,9 @@
 using System.IO;
-using LanguageCore;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Logging;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Workspaces;
+namespace Vibrissa.Workspaces;
 
 public static class ConfigurationManager
 {

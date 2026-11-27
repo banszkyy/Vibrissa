@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 delegate void CustomPanelRenderer(in AnsiBufferSlice buffer);
 

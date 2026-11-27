@@ -1,7 +1,7 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public sealed partial class Parser
 {

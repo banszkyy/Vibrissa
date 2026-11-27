@@ -1,7 +1,7 @@
 ﻿using System.Runtime.InteropServices;
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 [StructLayout(LayoutKind.Explicit)]
 public readonly partial struct CompiledValue

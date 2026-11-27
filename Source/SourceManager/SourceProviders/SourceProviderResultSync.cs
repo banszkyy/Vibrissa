@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public readonly struct SourceProviderResultSync
 {

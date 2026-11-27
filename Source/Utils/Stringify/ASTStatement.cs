@@ -1,7 +1,6 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {
@@ -158,7 +157,7 @@ public static partial class Stringifier
         }
     }
 
-    public static void Stringify(UsingDefinition statement, BuilderBase builder, StringifyContext context = default)
+    public static void Stringify(UsingDirective statement, BuilderBase builder, StringifyContext context = default)
     {
         builder.Append(DeclarationKeywords.Using);
         builder.Append(' ');

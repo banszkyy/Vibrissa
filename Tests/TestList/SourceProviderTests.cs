@@ -1,10 +1,12 @@
 using System.Collections.Immutable;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 [TestClass, TestCategory("Source Provider")]
 public class SourceProviderTests

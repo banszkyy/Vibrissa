@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {

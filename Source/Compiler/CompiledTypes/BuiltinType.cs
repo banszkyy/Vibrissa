@@ -1,7 +1,7 @@
-﻿using LanguageCore.Runtime;
-using LanguageCore.Parser;
+﻿using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public enum BasicType : byte
 {

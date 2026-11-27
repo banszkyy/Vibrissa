@@ -1,6 +1,6 @@
 using System.Runtime.Versioning;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 [Ignore]
 [SupportedOSPlatform("linux")]

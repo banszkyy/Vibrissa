@@ -1,7 +1,8 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public sealed partial class Parser
 {
@@ -10,7 +11,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         function = null;
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 
@@ -92,7 +93,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         aliasDefinition = null;
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 
@@ -143,7 +144,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         enumDefinition = null;
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 
@@ -252,7 +253,7 @@ public sealed partial class Parser
         return true;
     }
 
-    bool ExpectTemplateInfo([NotNullWhen(true)] out TemplateInfo? templateInfo)
+    bool ExpectTemplateInfo([NotNullWhen(true)] out TemplateDecorator? templateInfo)
     {
         if (!ExpectOperator("<", out Token? startBracket))
         {
@@ -262,7 +263,7 @@ public sealed partial class Parser
 
         if (ExpectOperator(">", out Token? endBracket))
         {
-            templateInfo = new TemplateInfo(new TokenPair(startBracket, endBracket), ImmutableArray<Token>.Empty);
+            templateInfo = new TemplateDecorator(new TokenPair(startBracket, endBracket), ImmutableArray<Token>.Empty);
             Diagnostics.Add(DiagnosticAt.Warning($"Empty template", templateInfo, File));
             return true;
         }
@@ -302,7 +303,7 @@ public sealed partial class Parser
             lastPosition = comma.Position;
         }
 
-        templateInfo = new TemplateInfo(new TokenPair(startBracket, endBracket), parameters.ToImmutableArray());
+        templateInfo = new TemplateDecorator(new TokenPair(startBracket, endBracket), parameters.ToImmutableArray());
         return true;
     }
 
@@ -311,7 +312,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         function = null;
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 
@@ -329,7 +330,7 @@ public sealed partial class Parser
             return false;
         }
 
-        ExpectTemplateInfo(out TemplateInfo? templateInfo);
+        ExpectTemplateInfo(out TemplateDecorator? templateInfo);
 
         OrderedDiagnosticCollection parameterDiagnostics = new();
         if (!ExpectParameters(ParameterModifiers, true, out ParameterDefinitionCollection? parameters, parameterDiagnostics))
@@ -423,7 +424,7 @@ public sealed partial class Parser
     {
         ParseRestorePoint savepoint = SavePoint();
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 
@@ -446,7 +447,7 @@ public sealed partial class Parser
 
         possibleStructName.AnalyzedType = TokenAnalyzedType.Struct;
 
-        ExpectTemplateInfo(out TemplateInfo? templateInfo);
+        ExpectTemplateInfo(out TemplateDecorator? templateInfo);
 
         if (!ExpectOperator("{", out Token? bracketStart))
         {
@@ -626,7 +627,7 @@ public sealed partial class Parser
         return true;
     }
 
-    bool ExpectAttribute([NotNullWhen(true)] out AttributeUsage? attribute)
+    bool ExpectAttribute([NotNullWhen(true)] out AttributeDecorator? attribute)
     {
         ParseRestorePoint savepoint = SavePoint();
         attribute = null;
@@ -700,18 +701,18 @@ public sealed partial class Parser
             Diagnostics.Add(DiagnosticAt.Error("Expected `]`", bracketEnd, File));
         }
 
-        attribute = new AttributeUsage(attributeT, parameters.ToImmutableArray(), new TokenPair(bracketStart, bracketEnd), File);
+        attribute = new AttributeDecorator(attributeT, parameters.ToImmutableArray(), new TokenPair(bracketStart, bracketEnd), File);
         return true;
     }
-    ImmutableArray<AttributeUsage> ExpectAttributes()
+    ImmutableArray<AttributeDecorator> ExpectAttributes()
     {
-        ImmutableArray<AttributeUsage>.Builder? attributes = null;
-        while (ExpectAttribute(out AttributeUsage? attr))
+        ImmutableArray<AttributeDecorator>.Builder? attributes = null;
+        while (ExpectAttribute(out AttributeDecorator? attr))
         {
-            attributes ??= ImmutableArray.CreateBuilder<AttributeUsage>();
+            attributes ??= ImmutableArray.CreateBuilder<AttributeDecorator>();
             attributes.Add(attr);
         }
-        return attributes?.DrainToImmutable() ?? ImmutableArray<AttributeUsage>.Empty;
+        return attributes?.DrainToImmutable() ?? ImmutableArray<AttributeDecorator>.Empty;
     }
 
     bool ExpectField([NotNullWhen(true)] out FieldDefinition? field, OrderedDiagnosticCollection diagnostic)
@@ -719,7 +720,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         field = null;
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers();
 

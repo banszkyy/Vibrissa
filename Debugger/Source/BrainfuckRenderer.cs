@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
-using LanguageCore.Brainfuck;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Brainfuck;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 public class BrainfuckRenderer
 {
@@ -110,6 +111,9 @@ public class BrainfuckRenderer
     {
         switch (type)
         {
+            case UnknownType v:
+                t.Write(v.ToString(), AnsiColor.Green);
+                break;
             case AliasType v:
                 t.Write(v.Identifier, AnsiColor.Green);
                 break;
@@ -191,45 +195,45 @@ public class BrainfuckRenderer
         if (!processor.DebugInfo.IsEmpty)
         {
             if (processor.DebugInfo.TryGetSourceLocation(processor.CodePointer, out SourceCodeLocation sourceLocation) &&
-                processor.DebugInfo.OriginalFiles.TryGetValue(sourceLocation.Location.File, out ImmutableArray<Tokenizing.Token> tokens))
+                processor.DebugInfo.OriginalFiles.TryGetValue(sourceLocation.Location.File, out ImmutableArray<Tokens.Token> tokens))
             {
                 int firstVisibleLine = Math.Max(0, sourceLocation.Location.Position.Range.Start.Line - (buffer.Height / 2));
                 int lastVisibleLine = firstVisibleLine + buffer.Height - 1;
 
                 for (int i = 0; i < tokens.Length; i++)
                 {
-                    if (tokens[i].TokenType == Tokenizing.TokenType.Whitespace) continue;
+                    if (tokens[i].TokenType == Tokens.TokenType.Whitespace) continue;
                     if (tokens[i].Position.Range.Start.Line < firstVisibleLine) continue;
                     if (tokens[i].Position.Range.Start.Line > lastVisibleLine) continue;
                     AnsiColor bg = AnsiColor.Default;
                     AnsiColor fg = tokens[i].AnalyzedType switch
                     {
-                        Tokenizing.TokenAnalyzedType.Attribute => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.Type => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.TypeAlias => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.Struct => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.Keyword => AnsiColor.BrightBlue,
-                        Tokenizing.TokenAnalyzedType.FunctionName => AnsiColor.BrightYellow,
-                        Tokenizing.TokenAnalyzedType.VariableName => AnsiColor.White,
-                        Tokenizing.TokenAnalyzedType.FieldName => AnsiColor.White,
-                        Tokenizing.TokenAnalyzedType.ParameterName => AnsiColor.White,
-                        Tokenizing.TokenAnalyzedType.Statement => AnsiColor.BrightMagenta,
-                        Tokenizing.TokenAnalyzedType.BuiltinType => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.TemplateParameterType => AnsiColor.BrightGreen,
-                        Tokenizing.TokenAnalyzedType.ConstantName => AnsiColor.White,
+                        Tokens.TokenAnalyzedType.Attribute => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.Type => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.TypeAlias => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.Struct => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.Keyword => AnsiColor.BrightBlue,
+                        Tokens.TokenAnalyzedType.FunctionName => AnsiColor.BrightYellow,
+                        Tokens.TokenAnalyzedType.VariableName => AnsiColor.White,
+                        Tokens.TokenAnalyzedType.FieldName => AnsiColor.White,
+                        Tokens.TokenAnalyzedType.ParameterName => AnsiColor.White,
+                        Tokens.TokenAnalyzedType.Statement => AnsiColor.BrightMagenta,
+                        Tokens.TokenAnalyzedType.BuiltinType => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.TemplateParameterType => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.ConstantName => AnsiColor.White,
                         _ => tokens[i].TokenType switch
                         {
-                            Tokenizing.TokenType.Identifier => AnsiColor.White,
-                            Tokenizing.TokenType.LiteralNumber => AnsiColor.BrightCyan,
-                            Tokenizing.TokenType.LiteralHex => AnsiColor.BrightCyan,
-                            Tokenizing.TokenType.LiteralBinary => AnsiColor.BrightCyan,
-                            Tokenizing.TokenType.LiteralString => AnsiColor.BrightYellow,
-                            Tokenizing.TokenType.LiteralCharacter => AnsiColor.BrightYellow,
-                            Tokenizing.TokenType.LiteralFloat => AnsiColor.BrightCyan,
-                            Tokenizing.TokenType.Operator => AnsiColor.BrightBlack,
-                            Tokenizing.TokenType.PreprocessSkipped => AnsiColor.BrightBlack,
-                            Tokenizing.TokenType.Comment => AnsiColor.BrightBlack,
-                            Tokenizing.TokenType.CommentMultiline => AnsiColor.BrightBlack,
+                            Tokens.TokenType.Identifier => AnsiColor.White,
+                            Tokens.TokenType.LiteralNumber => AnsiColor.BrightCyan,
+                            Tokens.TokenType.LiteralHex => AnsiColor.BrightCyan,
+                            Tokens.TokenType.LiteralBinary => AnsiColor.BrightCyan,
+                            Tokens.TokenType.LiteralString => AnsiColor.BrightYellow,
+                            Tokens.TokenType.LiteralCharacter => AnsiColor.BrightYellow,
+                            Tokens.TokenType.LiteralFloat => AnsiColor.BrightCyan,
+                            Tokens.TokenType.Operator => AnsiColor.BrightBlack,
+                            Tokens.TokenType.PreprocessSkipped => AnsiColor.BrightBlack,
+                            Tokens.TokenType.Comment => AnsiColor.BrightBlack,
+                            Tokens.TokenType.CommentMultiline => AnsiColor.BrightBlack,
                             _ => AnsiColor.Default,
                         }
                     };

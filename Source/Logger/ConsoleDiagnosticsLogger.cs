@@ -1,6 +1,7 @@
 using System.IO;
+using Vibrissa.Source;
 
-namespace LanguageCore;
+namespace Vibrissa.Logging;
 
 [ExcludeFromCodeCoverage]
 public class ConsoleDiagnosticsLogger : IDiagnosticsLogger

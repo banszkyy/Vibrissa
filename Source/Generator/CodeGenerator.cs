@@ -1,6 +1,8 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Generators;
 
 public abstract class CodeGenerator
 {
@@ -225,6 +227,12 @@ public abstract class CodeGenerator
             case BasicType.F32: size = 4; return true;
             default: throw new UnreachableException();
         }
+    }
+    protected virtual bool FindSize(UnknownType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        size = 0;
+        error = new PossibleDiagnostic($"Unknown type");
+        return false;
     }
     protected virtual bool FindSize(AliasType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error) => FindSize(type.Value, out size, out error);
     protected virtual bool FindSize(EnumType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error) => FindSize(type.Definition.Type, out size, out error);

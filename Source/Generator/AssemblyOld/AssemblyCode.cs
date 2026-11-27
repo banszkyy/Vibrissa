@@ -1,6 +1,6 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Assembly;
+namespace Vibrissa.Generators.Assembly;
 
 [ExcludeFromCodeCoverage]
 public class AssemblyCode

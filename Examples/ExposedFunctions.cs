@@ -7,10 +7,12 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Runtime.CompilerServices;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
 namespace Examples;
 
@@ -47,7 +49,7 @@ public static class ExposedFunctions
             // The global variables would be cleaned up at the end of the top-level statements.
             // To prevent undefined behavior when accessing global variables from an exposed function,
             // disable the cleanup of the variables.
-            CleanupGlobalVaraibles = false,
+            CleanupGlobalVariables = false,
         }, null, diagnostics);
         diagnostics.Throw();
 

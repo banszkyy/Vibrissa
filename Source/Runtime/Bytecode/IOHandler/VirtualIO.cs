@@ -1,4 +1,7 @@
-namespace LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
+
+namespace Vibrissa.Runtime;
 
 public sealed class VirtualIO : IO
 {

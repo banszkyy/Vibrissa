@@ -1,7 +1,8 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public readonly struct CompilerResult
 {

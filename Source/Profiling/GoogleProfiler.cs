@@ -1,10 +1,12 @@
 using System.IO;
 using System.Text.Json;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Profiling;
+namespace Vibrissa.Profiling;
 
 public sealed class GoogleProfiler : Profiler
 {
@@ -73,7 +75,7 @@ public sealed class GoogleProfiler : Profiler
             if ((heapAllocInstruction == -1 || heapAllocInstruction == state.Registers.CodePointer)
                 && _debugInformation.TryGetFunctionInformation(state.Registers.CodePointer, out FunctionInformation f0)
                 && f0.Function is not null
-                && f0.Function.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeUsage? a)
+                && f0.Function.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeDecorator? a)
                 && a.TryGetValue(out string? p0)
                 && p0 == "alloc"
                 && f0.Function.Parameters.Length == 1

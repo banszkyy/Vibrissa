@@ -1,4 +1,4 @@
-﻿namespace LanguageCore;
+﻿namespace Vibrissa;
 
 #if UNITY
 #pragma warning disable CS8604 // Possible null reference argument.

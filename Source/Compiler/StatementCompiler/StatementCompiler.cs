@@ -1,9 +1,10 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public partial class StatementCompiler
 {
@@ -646,7 +647,7 @@ public partial class StatementCompiler
         {
             if (!CompileType(newVariable.Type, out type, Diagnostics))
             {
-                type ??= BuiltinType.Any;
+                type ??= UnknownType.Instance;
             }
             else
             {
@@ -819,7 +820,7 @@ public partial class StatementCompiler
 
         if (type is null)
         {
-            type = BuiltinType.Any;
+            type = UnknownType.Instance;
         }
 
         SetStatementType(newVariable.Type, type);
@@ -1588,7 +1589,7 @@ public partial class StatementCompiler
             return true;
         }
 
-        Diagnostics.Add(DiagnosticAt.Error($"Type `{prevType}` doesn't have any fields", target.Identifier, target.File, ignoreOnPartialSource: prev.Type.Equals(BuiltinType.Any)));
+        Diagnostics.Add(DiagnosticAt.Error($"Type `{prevType}` doesn't have any fields", target.Identifier, target.File, ignoreOnPartialSource: prev.Type.Equals(UnknownType.Instance)));
         return false;
     }
     bool CompileSetter(IndexCallExpression target, Expression value, [NotNullWhen(true)] out CompiledStatement? compiledStatement)
@@ -1704,7 +1705,7 @@ public partial class StatementCompiler
         if (prev.Type.Is(out PointerType? pointerType))
         { targetType = SetStatementType(target, pointerType.To); }
         else
-        { targetType = SetStatementType(target, BuiltinType.Any); }
+        { targetType = SetStatementType(target, UnknownType.Instance); }
 
         if (!CompileExpression(value, out CompiledExpression? _value, targetType)) return false;
 
@@ -1776,7 +1777,7 @@ public partial class StatementCompiler
     readonly List<TemplateInstance<FunctionThingDefinition>> _generatedFunctions = new();
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _m2 = new("LanguageCore.Compiler.Function");
+    static readonly Unity.Profiling.ProfilerMarker _m2 = new("Vibrissa.Compiler.Function");
 #endif
     bool CompileFunction<TFunction>(TFunction function, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments)
         where TFunction : ICompiledFunctionDefinition, ICompiledDefinition<FunctionThingDefinition>
@@ -1932,7 +1933,7 @@ public partial class StatementCompiler
     }
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _m1 = new("LanguageCore.Compiler.TopLevelStatements");
+    static readonly Unity.Profiling.ProfilerMarker _m1 = new("Vibrissa.Compiler.TopLevelStatements");
 #endif
     bool CompileTopLevelStatements(ImmutableArray<Statement> statements, [NotNullWhen(true)] out ImmutableArray<CompiledStatement> compiledStatements)
     {
@@ -1971,7 +1972,7 @@ public partial class StatementCompiler
     }
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _m4 = new("LanguageCore.Compiler.CompileExpression");
+    static readonly Unity.Profiling.ProfilerMarker _m4 = new("Vibrissa.Compiler.CompileExpression");
 #endif
     bool CompileExpression(Statement statement, Dictionary<string, int>? contextualVariables, [NotNullWhen(true)] out ImmutableArray<CompiledStatement> compiledStatements)
     {
@@ -2142,13 +2143,13 @@ public partial class StatementCompiler
     {
         static bool IsAllocator(ICompiledFunctionDefinition function) =>
             function is IHaveAttributes haveAttributes
-            && haveAttributes.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeUsage? attribute)
+            && haveAttributes.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeDecorator? attribute)
             && attribute.TryGetValue(out string? value)
             && value == BuiltinFunctions.Allocate;
 
         static bool IsDeallocator(ICompiledFunctionDefinition function) =>
             function is IHaveAttributes haveAttributes
-            && haveAttributes.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeUsage? attribute)
+            && haveAttributes.Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeDecorator? attribute)
             && attribute.TryGetValue(out string? value)
             && value == BuiltinFunctions.Free;
 

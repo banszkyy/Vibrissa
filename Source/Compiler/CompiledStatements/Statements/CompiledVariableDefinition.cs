@@ -1,6 +1,6 @@
-using LanguageCore.Parser.Statements;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledVariableDefinition : CompiledStatement,
     IReferenceable<IdentifierExpression>

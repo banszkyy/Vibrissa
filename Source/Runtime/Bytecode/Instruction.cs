@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 public enum AddressingMode : byte
 {

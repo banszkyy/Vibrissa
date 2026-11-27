@@ -1,4 +1,4 @@
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Debug;
 
 [ExcludeFromCodeCoverage]
 public struct SourceCodeLocation

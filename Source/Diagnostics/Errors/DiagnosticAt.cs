@@ -1,6 +1,6 @@
-using LanguageCore.Compiler;
+using Vibrissa.Source;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 [ExcludeFromCodeCoverage]
 public class DiagnosticAt :

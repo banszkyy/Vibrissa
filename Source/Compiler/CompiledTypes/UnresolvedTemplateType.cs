@@ -1,7 +1,8 @@
-﻿using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class UnresolvedTemplateType : GeneralType,
     IEquatable<UnresolvedTemplateType>,

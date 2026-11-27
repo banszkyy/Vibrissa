@@ -1,6 +1,6 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public interface IHaveInstructionOffset
 {
@@ -21,7 +21,6 @@ public enum Protection
 {
     Private,
     Public,
-    Exported,
 }
 
 public interface IIdentifiable<TIdentifier>
@@ -31,13 +30,13 @@ public interface IIdentifiable<TIdentifier>
 
 public interface ITemplateable
 {
-    TemplateInfo? Template { get; }
+    TemplateDecorator? Template { get; }
 }
 
 public interface IHaveAttributes
 {
-    CanUseOn AttributeUsageKind { get; }
-    ImmutableArray<AttributeUsage> Attributes { get; }
+    AttributeScope AttributeUsageKind { get; }
+    ImmutableArray<AttributeDecorator> Attributes { get; }
 }
 
 public interface IMsilCompatible

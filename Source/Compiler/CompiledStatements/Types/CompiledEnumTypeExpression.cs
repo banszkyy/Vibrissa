@@ -1,6 +1,7 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledEnumTypeExpression : CompiledTypeExpression,
     IEquatable<CompiledEnumTypeExpression>,

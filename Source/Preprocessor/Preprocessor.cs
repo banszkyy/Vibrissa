@@ -1,4 +1,4 @@
-namespace LanguageCore;
+namespace Vibrissa.Preprocessing;
 
 public class PreprocessorResult
 {

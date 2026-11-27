@@ -1,6 +1,6 @@
 ﻿using System.IO;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public interface IDuplicatable<T> where T : notnull
 {

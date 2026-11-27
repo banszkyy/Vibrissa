@@ -1,8 +1,8 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static class Extensions
 {

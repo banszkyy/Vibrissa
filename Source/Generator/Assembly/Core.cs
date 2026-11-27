@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Native.Generator;
+namespace Vibrissa.Generators.Native;
 
 public partial class CodeGeneratorForNative : CodeGenerator
 {

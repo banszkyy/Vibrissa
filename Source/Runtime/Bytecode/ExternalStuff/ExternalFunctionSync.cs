@@ -1,4 +1,4 @@
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 public delegate void ExternalFunctionSyncCallback(ReadOnlySpan<byte> arguments, Span<byte> returnValue);
 

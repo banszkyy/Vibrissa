@@ -1,14 +1,15 @@
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {
     public static void Stringify(CompiledVariableConstant constant, BuilderBase builder, StringifyContext context = default)
     {
-        foreach (AttributeUsage attr in constant.Definition.Attributes)
+        foreach (AttributeDecorator attr in constant.Definition.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -38,7 +39,7 @@ public static partial class Stringifier
             }
         }
     }
-    public static void Stringify(AttributeUsage attributeUsage, BuilderBase builder)
+    public static void Stringify(AttributeDecorator attributeUsage, BuilderBase builder)
     {
         builder.Append('[');
         builder.Append(attributeUsage.Identifier.Content);
@@ -53,7 +54,7 @@ public static partial class Stringifier
 
     public static void Stringify(ICompiledFunctionDefinition signature, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in signature.Attributes)
+        foreach (AttributeDecorator attr in signature.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -124,7 +125,7 @@ public static partial class Stringifier
 
     public static void Stringify(CompiledStruct @struct, IEnumerable<CompiledFunction>? methods, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in @struct.Attributes)
+        foreach (AttributeDecorator attr in @struct.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -171,7 +172,7 @@ public static partial class Stringifier
 
     public static void Stringify(CompiledField field, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in field.Attributes)
+        foreach (AttributeDecorator attr in field.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -191,7 +192,7 @@ public static partial class Stringifier
 
     public static void Stringify(CompiledAlias alias, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in alias.Definition.Attributes)
+        foreach (AttributeDecorator attr in alias.Definition.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -213,7 +214,7 @@ public static partial class Stringifier
 
     public static void Stringify(CompiledEnum @enum, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in @enum.Definition.Attributes)
+        foreach (AttributeDecorator attr in @enum.Definition.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();

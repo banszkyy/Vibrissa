@@ -1,8 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class EnumDefinition :
     INode,
@@ -12,7 +11,7 @@ public class EnumDefinition :
     IHaveAttributes,
     ILocated
 {
-    public ImmutableArray<AttributeUsage> Attributes { get; }
+    public ImmutableArray<AttributeDecorator> Attributes { get; }
     public ImmutableArray<Token> Modifiers { get; }
     public Token Keyword { get; }
     public TypeInstance? Type { get; }
@@ -25,9 +24,9 @@ public class EnumDefinition :
     public Location Location => new(Position, File);
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.Enum;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Enum;
 
-    public EnumDefinition(ImmutableArray<AttributeUsage> attributes, ImmutableArray<Token> modifiers, Token keyword, TypeInstance? type, Token identifier, ImmutableArray<EnumMemberDefinition> members, Uri file, TokenPair brackets)
+    public EnumDefinition(ImmutableArray<AttributeDecorator> attributes, ImmutableArray<Token> modifiers, Token keyword, TypeInstance? type, Token identifier, ImmutableArray<EnumMemberDefinition> members, Uri file, TokenPair brackets)
     {
         Attributes = attributes;
         Modifiers = modifiers;

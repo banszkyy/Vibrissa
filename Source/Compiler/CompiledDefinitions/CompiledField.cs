@@ -1,7 +1,6 @@
-﻿using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledField :
     IHaveCompiledType,
@@ -22,8 +21,8 @@ public class CompiledField :
     public string Identifier => Definition.Identifier.Content;
     public Uri File => Context.File;
     public Location Location => Definition.Location;
-    CanUseOn IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
-    public ImmutableArray<AttributeUsage> Attributes => Definition.Attributes;
+    AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
+    public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
     public CompiledField(GeneralType type, CompiledStruct context, FieldDefinition definition)
     {

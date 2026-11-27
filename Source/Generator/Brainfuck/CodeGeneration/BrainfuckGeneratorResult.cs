@@ -1,6 +1,6 @@
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Brainfuck.Generator;
+namespace Vibrissa.Generators.Brainfuck;
 
 public struct GeneratorStatistics
 {

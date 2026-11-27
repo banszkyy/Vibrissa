@@ -1,7 +1,7 @@
 using System.IO;
 using System.Threading.Tasks;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public readonly struct SourceProviderResultAsync
 {

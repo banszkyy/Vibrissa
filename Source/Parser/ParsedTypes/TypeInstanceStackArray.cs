@@ -1,7 +1,6 @@
-using LanguageCore.Compiler;
-using LanguageCore.Parser.Statements;
+using Vibrissa.Compiler;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class TypeInstanceStackArray : TypeInstance, IEquatable<TypeInstanceStackArray?>
 {

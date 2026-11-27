@@ -1,4 +1,6 @@
-namespace LanguageCore.Runtime;
+using Vibrissa.Runtime.Debug;
+
+namespace Vibrissa.Runtime.Bytecode;
 
 public enum Signal : byte
 {

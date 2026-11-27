@@ -1,6 +1,6 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Runtime.Brainfuck;
 
 [ExcludeFromCodeCoverage]
 public readonly struct RuntimeContext
@@ -40,7 +40,7 @@ public class BrainfuckRuntimeException : Exception
 
         string? arrows = null;
         if (sourcePosition.Location.File is not null &&
-            DebugInfo.OriginalFiles.TryGetValue(sourcePosition.Location.File, out ImmutableArray<Tokenizing.Token> tokens))
+            DebugInfo.OriginalFiles.TryGetValue(sourcePosition.Location.File, out ImmutableArray<Tokens.Token> tokens))
         { arrows = LanguageExceptionAt.GetArrows(sourcePosition.Location.Position, tokens); }
 
         FunctionInformation currentFrame = DebugInfo.GetFunctionInformation(RuntimeContext.CodePointer);

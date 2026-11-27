@@ -1,0 +1,202 @@
+using System;
+
+[External("btn")]
+export bool btn(int id = -1);
+
+ 
+[External("sin")]
+export float sin(float radians);
+
+[External("cos")]
+export float cos(float radians);
+
+[External("pset")]
+export void pset(int x, int y, byte color);
+
+export int abs(int v)
+{
+    if (v < 0) { return v * -1; };
+    return v;
+}
+ 
+export f32 abs(f32 v)
+{
+    if (v < 0f) { return v * -1f; };
+    return v;
+}
+
+	 const float maxPower = 0.075f;
+     const float maxReverse = 0.0375f;
+     const float powerFactor = 0.001f;
+     const float reverseFactor = 0.0005f;
+	 
+     const float drag = 0.95f;
+     const float angularDrag = 0.95f;
+     const float turnSpeed = 0.002f;
+ 
+ 
+
+   const int no_flip = 0;
+   const int horz_flip = 1;
+   const int vert_flip = 2;
+   const int all = 3;
+  
+   const int rotate_no = 0;
+   const int rotate_90 = 1;
+   const int rotate_180 = 2;
+   const int rotate_270 = 3;
+  
+   const int width = 240;
+   const int height = 136;
+
+ 
+      
+ struct Car
+ {
+	 float x;
+     float y;
+     float xVelocity;
+     float yVelocity;
+     float power;
+     float reverse;
+     float angle;
+     float angularVelocity;
+     bool isThrottling;
+     bool isReversing;
+     
+     bool isTurningLeft;
+     bool isTurningRight;
+	  
+ }
+
+ //Texture2D texture ;
+
+ Car car ;
+
+       void update(Car* localCar)
+    {
+        bool left = btn(0);
+        bool right = btn(1);
+        bool throttle = btn(2);
+        bool reverse = btn(3);
+       
+        bool canTurn = localCar.power > 0.0025f || localCar.reverse != 0;
+         
+        if (localCar.isThrottling != throttle || localCar.isReversing != reverse)
+        {
+            localCar.isThrottling = throttle;
+            localCar.isReversing = reverse;
+        }
+
+        bool turnLeft = canTurn && left;
+        bool turnRight = canTurn && right;
+
+        if (localCar.isTurningLeft != turnLeft)
+        {
+
+            localCar.isTurningLeft = turnLeft;
+        }
+        if (localCar.isTurningRight != turnRight)
+        {
+
+            localCar.isTurningRight = turnRight;
+        }
+
+        if (localCar.x > width + 7.5f)
+        {
+            localCar.x -= width + 15;
+
+        }
+        else if (localCar.x < -7.5f)
+        {
+            localCar.x += width + 15;
+
+        }
+
+        if (localCar.y > height + 7.5f)
+        {
+            localCar.y -= height + 15;
+
+        }
+        else if (localCar.y < -7.5f)
+        {
+            localCar.y += height + 15;
+        }
+         
+        if (localCar.isThrottling)
+        {
+            localCar.power += powerFactor;
+        }
+        else
+        {
+            localCar.power -= powerFactor;
+        }
+        if (localCar.isReversing)
+        {
+            localCar.reverse += reverseFactor;
+        }
+        else
+        {
+            localCar.reverse -= reverseFactor;
+        }
+
+        localCar.power = max(0, min(maxPower, localCar.power));
+        localCar.reverse = max(0, min(maxReverse, localCar.reverse));
+
+        int direction;
+        if(localCar.power > localCar.reverse) 
+            direction = 1 ;
+        else
+            direction = -1;
+
+        if (localCar.isTurningLeft)
+        {
+            localCar.angularVelocity -= direction * turnSpeed;
+        }
+        if (localCar.isTurningRight)
+        {
+            localCar.angularVelocity += direction * turnSpeed;
+        }
+
+        localCar.xVelocity += sin(localCar.angle) * (localCar.power - localCar.reverse);
+        localCar.yVelocity += cos(localCar.angle) * (localCar.power - localCar.reverse);
+
+        localCar.x += localCar.xVelocity;
+        localCar.y -= localCar.yVelocity;
+        localCar.xVelocity *= drag;
+        localCar.yVelocity *= drag;
+        localCar.angle += localCar.angularVelocity;
+        localCar.angularVelocity *= angularDrag;
+    }
+
+
+[Expose("boot")]
+void Boot()
+{
+    
+}
+
+ 
+[Expose("tick")]
+void Tick()
+{
+     
+    update(&car);
+        
+   if (car.power > 0.0025f || car.reverse != 0f)
+   {
+       if (maxReverse != car.reverse && maxPower != car.power || abs(car.angularVelocity) >= 0.002f)
+       {
+              //???????????????????
+              pset((int)(car.x - cos(car.angle + (3 * PI) / 2) * 3 + cos(car.angle + (2 * PI) / 2) * 3), (int)(car.y - sin(car.angle + (3 * PI) / 2) * 3 + sin(car.angle + (2 * PI) / 2) * 3), 5);
+              pset((int)(car.x - cos(car.angle + (3 * PI) / 2) * 3 + cos(car.angle + (4 * PI) / 2) * 3), (int)(car.y - sin(car.angle + (3 * PI) / 2) * 3 + sin(car.angle + (4 * PI) / 2) * 3), 5);
+       }
+   }
+     
+}
+
+[Expose("close")]
+void Close()
+{
+   
+} 

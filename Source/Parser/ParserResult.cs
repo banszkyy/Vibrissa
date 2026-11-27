@@ -1,7 +1,7 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public readonly struct ParserResult
 {
@@ -10,7 +10,7 @@ public readonly struct ParserResult
     public readonly ImmutableArray<StructDefinition> Structs;
     public readonly ImmutableArray<AliasDefinition> AliasDefinitions;
     public readonly ImmutableArray<EnumDefinition> EnumDefinitions;
-    public readonly ImmutableArray<UsingDefinition> Usings;
+    public readonly ImmutableArray<UsingDirective> Usings;
     public readonly ImmutableArray<Statement> TopLevelStatements;
     public readonly ImmutableArray<Token> OriginalTokens;
     public readonly ImmutableArray<Token> Tokens;
@@ -26,7 +26,7 @@ public readonly struct ParserResult
         ImmutableArray<FunctionDefinition>.Empty,
         ImmutableArray<FunctionDefinition>.Empty,
         ImmutableArray<StructDefinition>.Empty,
-        ImmutableArray<UsingDefinition>.Empty,
+        ImmutableArray<UsingDirective>.Empty,
         ImmutableArray<AliasDefinition>.Empty,
         ImmutableArray<EnumDefinition>.Empty,
         ImmutableArray<Statement>.Empty,
@@ -37,7 +37,7 @@ public readonly struct ParserResult
         ImmutableArray<FunctionDefinition> functions,
         ImmutableArray<FunctionDefinition> operators,
         ImmutableArray<StructDefinition> structs,
-        ImmutableArray<UsingDefinition> usings,
+        ImmutableArray<UsingDirective> usings,
         ImmutableArray<AliasDefinition> aliasDefinitions,
         ImmutableArray<EnumDefinition> enumDefinitions,
         ImmutableArray<Statement> topLevelStatements,

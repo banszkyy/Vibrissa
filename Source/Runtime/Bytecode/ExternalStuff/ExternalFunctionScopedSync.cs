@@ -1,4 +1,4 @@
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 #if UNITY_BURST
 [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.Cdecl)]

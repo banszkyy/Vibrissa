@@ -1,7 +1,8 @@
 using System.IO;
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Profiling;
+namespace Vibrissa.Profiling;
 
 public class PerfProfiler : Profiler
 {

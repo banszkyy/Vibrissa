@@ -1,4 +1,4 @@
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class TemplateInstance<T> where T : notnull
 {

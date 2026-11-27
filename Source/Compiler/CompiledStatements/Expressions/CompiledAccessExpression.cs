@@ -1,4 +1,4 @@
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public abstract class CompiledAccessExpression : CompiledExpression
 {

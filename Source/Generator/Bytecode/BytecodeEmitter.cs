@@ -1,7 +1,8 @@
 using System.IO;
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public class BytecodeEmitter
 {

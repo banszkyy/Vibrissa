@@ -1,4 +1,4 @@
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 [Flags]
 public enum StatementWalkerOptions
@@ -360,6 +360,10 @@ public static partial class StatementWalker
 
         switch (statement)
         {
+            case CompiledUnknownTypeExpression v:
+            {
+                break;
+            }
             case CompiledAliasTypeExpression v:
             {
                 foreach (CompiledStatement w in EnumerateNodes(v.Value, predicate, options)) yield return w;

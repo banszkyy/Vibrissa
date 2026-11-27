@@ -1,9 +1,12 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
-using LanguageCore.Tokenizing;
+using Vibrissa.Logging;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public partial class StatementCompiler
 {
@@ -23,7 +26,7 @@ public partial class StatementCompiler
         if (!CompilingDefinitionStack.Add(structDefinition))
         {
             Diagnostics.Add(DiagnosticAt.Error($"Circular dependency", structDefinition));
-            result = new CompiledStruct(structDefinition.Fields.ToImmutableArray(v => new CompiledField(BuiltinType.Any, null!, v)), structDefinition);
+            result = new CompiledStruct(structDefinition.Fields.ToImmutableArray(v => new CompiledField(UnknownType.Instance, null!, v)), structDefinition);
             CompiledStructs.Add(result);
             return result;
         }
@@ -50,7 +53,7 @@ public partial class StatementCompiler
 
             CompileType(field.Type, out GeneralType? fieldType, Diagnostics);
 
-            compiledFields.Add(new CompiledField(fieldType ?? BuiltinType.Any, null! /* CompiledStruct constructor will set this */, field));
+            compiledFields.Add(new CompiledField(fieldType ?? UnknownType.Instance, null! /* CompiledStruct constructor will set this */, field));
         }
 
         if (structDefinition.Template is not null)
@@ -62,13 +65,13 @@ public partial class StatementCompiler
 
         foreach (CompiledField compiledField in result.Fields)
         {
-            foreach (AttributeUsage attribute in compiledField.Attributes)
+            foreach (AttributeDecorator attribute in compiledField.Attributes)
             {
                 CompileUserAttribute(compiledField, attribute);
             }
         }
 
-        foreach (AttributeUsage attribute in result.Attributes)
+        foreach (AttributeDecorator attribute in result.Attributes)
         {
             CompileUserAttribute(result, attribute);
         }
@@ -131,7 +134,7 @@ public partial class StatementCompiler
         if (!CompilingDefinitionStack.Add(enumDefinition))
         {
             Diagnostics.Add(DiagnosticAt.Error($"Circular dependency", enumDefinition));
-            result = new CompiledEnum(BuiltinType.Any, enumDefinition.Members.ToImmutableArray(v => new CompiledEnumMember(new CompiledConstantValue() { Location = v.Location, SaveValue = true, Type = BuiltinType.Any, Value = CompiledValue.Null }, v)), enumDefinition);
+            result = new CompiledEnum(UnknownType.Instance, enumDefinition.Members.ToImmutableArray(v => new CompiledEnumMember(new CompiledConstantValue() { Location = v.Location, SaveValue = true, Type = UnknownType.Instance, Value = CompiledValue.Null }, v)), enumDefinition);
             CompiledEnums.Add(result);
             return result;
         }
@@ -319,7 +322,7 @@ public partial class StatementCompiler
         if (enumType is null)
         {
             Diagnostics.Add(DiagnosticAt.Error($"Cannot guess the enum member type", enumDefinition));
-            enumType = BuiltinType.Any;
+            enumType = UnknownType.Instance;
         }
 
         CompilingDefinitionStack.Remove(enumDefinition);
@@ -334,7 +337,7 @@ public partial class StatementCompiler
     {
         GeneralType type = function.Type;
 
-        foreach (AttributeUsage attribute in function.Definition.Attributes)
+        foreach (AttributeDecorator attribute in function.Definition.Attributes)
         {
             switch (attribute.Identifier.Content)
             {
@@ -402,7 +405,7 @@ public partial class StatementCompiler
                         if (definedParameterType.Invoke(passedParameterType))
                         { continue; }
 
-                        Diagnostics.Add(DiagnosticAt.Error($"Wrong type of parameter passed to built-in function \"{stringLiteral.Value}\" at index {i}.", function.Definition.Parameters[i].Type, ignoreOnPartialSource: passedParameterType.Equals(BuiltinType.Any)));
+                        Diagnostics.Add(DiagnosticAt.Error($"Wrong type of parameter passed to built-in function \"{stringLiteral.Value}\" at index {i}.", function.Definition.Parameters[i].Type, ignoreOnPartialSource: passedParameterType.Equals(UnknownType.Instance)));
                     }
                     break;
                 }
@@ -442,7 +445,7 @@ public partial class StatementCompiler
 
     void CompileVariableAttributes(VariableDefinition variable)
     {
-        foreach (AttributeUsage attribute in variable.Attributes)
+        foreach (AttributeDecorator attribute in variable.Attributes)
         {
             switch (attribute.Identifier.Content)
             {
@@ -476,7 +479,7 @@ public partial class StatementCompiler
         }
     }
 
-    bool CompileUserAttribute(IHaveAttributes context, AttributeUsage attribute)
+    bool CompileUserAttribute(IHaveAttributes context, AttributeDecorator attribute)
     {
         foreach (UserDefinedAttribute userDefinedAttribute in UserDefinedAttributes)
         {
@@ -578,11 +581,11 @@ public partial class StatementCompiler
                 Diagnostics.Add(DiagnosticAt.Error($"Spread parameter's type must be an array", item.SpreadOperator, item.File));
             }
 
-            parameters.Add(new CompiledParameter(parameterType ?? BuiltinType.Any, item));
+            parameters.Add(new CompiledParameter(parameterType ?? UnknownType.Instance, item));
         }
 
         result = new(
-            type ?? BuiltinType.Any,
+            type ?? UnknownType.Instance,
             parameters.MoveToImmutable(),
             context,
             function
@@ -723,7 +726,7 @@ public partial class StatementCompiler
         return true;
     }
 
-    static bool TemplateEquality(TemplateInfo? a, TemplateInfo? b)
+    static bool TemplateEquality(TemplateDecorator? a, TemplateDecorator? b)
     {
         if (a is null && b is null) return true;
         if (a is null || b is null) return false;
@@ -1134,7 +1137,7 @@ public partial class StatementCompiler
             Settings.TokenizerSettings
         );
 
-        ParserResult expressionAst = Parser.Parser.ParseExpression(expressionTokens.Tokens, entryFile, Diagnostics);
+        ParserResult expressionAst = Parsing.Parser.ParseExpression(expressionTokens.Tokens, entryFile, Diagnostics);
 
         ParsedFile parsedExpression = new(entryFile, null, expressionTokens, expressionAst, new ImportIndex(), expression);
 
@@ -1181,7 +1184,7 @@ public partial class StatementCompiler
     }
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _m3 = new("LanguageCore.Compiler");
+    static readonly Unity.Profiling.ProfilerMarker _m3 = new("Vibrissa.Compiler");
 #endif
     CompilerResult CompileInternal(Uri entryFile, ImmutableArray<ParsedFile> parsedFiles, bool compileDefinitions, ImmutableHashSet<Uri> cacheHits)
     {

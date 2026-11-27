@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Text;
-using LanguageCore.Runtime;
+using Vibrissa.Runtime;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 public readonly struct ExpectedResult
 {

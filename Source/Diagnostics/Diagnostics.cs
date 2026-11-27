@@ -1,6 +1,8 @@
 ﻿using System.IO;
+using Vibrissa.Logging;
+using Vibrissa.Source;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public interface IReadOnlyDiagnosticsCollection
 {

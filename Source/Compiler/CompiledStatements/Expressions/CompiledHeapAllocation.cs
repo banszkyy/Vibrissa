@@ -1,4 +1,4 @@
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledHeapAllocation : CompiledExpression, IHaveAllocator
 {

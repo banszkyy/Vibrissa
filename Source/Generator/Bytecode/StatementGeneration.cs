@@ -1,8 +1,11 @@
 ﻿using System.Reflection.Emit;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public partial class CodeGeneratorForMain : CodeGenerator
 {
@@ -3328,7 +3331,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             Pop(FindSize(AbsGlobalAddressType)); // Pop abs global offset
         }
 
-        if (Settings.CleanupGlobalVaraibles && globalVariablesCleanup.Count > 0)
+        if (Settings.CleanupGlobalVariables && globalVariablesCleanup.Count > 0)
         {
             if (!HasCapturedGlobalVariables) throw new UnreachableException();
             AddComment("Cleanup global variables {");

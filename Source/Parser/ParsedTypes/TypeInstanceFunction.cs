@@ -1,8 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class TypeInstanceFunction : TypeInstance, IEquatable<TypeInstanceFunction?>
 {

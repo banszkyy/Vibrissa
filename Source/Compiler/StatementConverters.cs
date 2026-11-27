@@ -1,7 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Parser.Statements;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public static class StatementConverters
 {
@@ -64,6 +64,6 @@ public static class StatementConverters
             InitialValue = initialValue,
             Location = parameterDefinition.Location,
             IsGlobal = false,
-            Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, parameterDefinition.Modifiers, parameterDefinition.Type, parameterDefinition.Identifier, parameterDefinition.DefaultValue, parameterDefinition.File),
+            Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, parameterDefinition.Modifiers, parameterDefinition.Type, parameterDefinition.Identifier, parameterDefinition.DefaultValue, parameterDefinition.File),
         };
 }

@@ -1,4 +1,4 @@
-﻿namespace LanguageCore;
+﻿namespace Vibrissa;
 
 public readonly struct Range<T> :
     IEquatable<Range<T>>,

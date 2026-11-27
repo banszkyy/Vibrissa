@@ -1,10 +1,13 @@
 ﻿using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
-using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+using Vibrissa.Logging;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Preprocessing;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Source;
 
 public struct SourceManagerSettings
 {
@@ -46,7 +49,7 @@ public class ImportIndex
 
 public readonly record struct ParsedFile(
     Uri File,
-    UsingDefinition? Using,
+    UsingDirective? Using,
     TokenizerResult Tokens,
     ParserResult AST,
     ImportIndex Index,
@@ -55,7 +58,7 @@ public readonly record struct ParsedFile(
 
 record PendingFile(
     Uri Uri,
-    UsingDefinition? Initiator,
+    UsingDirective? Initiator,
 #if UNITY
     UnityEngine.Awaitable<Stream> Task,
 #else
@@ -140,7 +143,7 @@ public class SourceCodeManager
                 Settings.TokenizerSettings
             );
 
-            ParserResult ast = Parser.Parser.Parse(tokens.Tokens, finishedFile.Uri, Diagnostics);
+            ParserResult ast = Parsing.Parser.Parse(tokens.Tokens, finishedFile.Uri, Diagnostics);
 
             //if (ast.Usings.Any())
             //{ Logger?.LogDebug("Loading files ..."); }
@@ -156,14 +159,14 @@ public class SourceCodeManager
                 );
             }
 
-            foreach (UsingDefinition @using in ast.Usings)
+            foreach (UsingDirective @using in ast.Usings)
             {
                 LoadSource(@using, finishedFile.Index, @using.PathString, finishedFile.Uri, out _);
             }
         }
     }
 
-    bool LoadSource(UsingDefinition? initiator, ImportIndex initiatorIndex, string requestedFile, Uri? currentFile, [NotNullWhen(true)] out Uri? resolvedUri)
+    bool LoadSource(UsingDirective? initiator, ImportIndex initiatorIndex, string requestedFile, Uri? currentFile, [NotNullWhen(true)] out Uri? resolvedUri)
     {
         resolvedUri = null;
         bool wasHandlerFound = false;
@@ -207,7 +210,7 @@ public class SourceCodeManager
                                 //if (cache.ParserResult.Usings.Any())
                                 //{ Logger?.LogDebug("Loading files ..."); }
 
-                                foreach (UsingDefinition @using in cache.ParserResult.Usings)
+                                foreach (UsingDirective @using in cache.ParserResult.Usings)
                                 {
                                     LoadSource(@using, index, @using.PathString, query, out _);
                                 }
@@ -422,8 +425,8 @@ public class SourceCodeManager
     }
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _marker = new("LanguageCore.SourceCodeManager.Collect");
-    static readonly Unity.Profiling.ProfilerMarker _markerWait = new("LanguageCore.SourceCodeManager.WaitForFiles");
+    static readonly Unity.Profiling.ProfilerMarker _marker = new("Vibrissa.SourceCodeManager.Collect");
+    static readonly Unity.Profiling.ProfilerMarker _markerWait = new("Vibrissa.SourceCodeManager.WaitForFiles");
 #endif
 
     SourceCodeManagerResult Entry(ReadOnlySpan<string> files, ImmutableArray<string> additionalImports)

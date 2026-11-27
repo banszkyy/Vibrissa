@@ -1,7 +1,9 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public struct GeneratorStatistics
 {

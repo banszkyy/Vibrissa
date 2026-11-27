@@ -1,8 +1,6 @@
-﻿using System.IO;
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
+﻿using System.Runtime.InteropServices;
 
-namespace LanguageCore.Intel;
+namespace Vibrissa.Runtime.I8086;
 
 [Flags]
 enum Flags : ushort

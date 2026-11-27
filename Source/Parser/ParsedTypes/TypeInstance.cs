@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public abstract class TypeInstance :
     IEquatable<TypeInstance>,

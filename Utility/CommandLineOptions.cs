@@ -1,6 +1,7 @@
 using CommandLine;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore;
+namespace Vibrissa.App;
 
 public class CommandLineOptions
 {

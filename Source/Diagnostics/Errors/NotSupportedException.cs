@@ -1,4 +1,4 @@
-﻿namespace LanguageCore;
+﻿namespace Vibrissa;
 
 [ExcludeFromCodeCoverage]
 public sealed class NotSupportedException : LanguageExceptionAt

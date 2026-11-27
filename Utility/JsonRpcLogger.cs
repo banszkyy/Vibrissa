@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
 using StreamJsonRpc;
 
+namespace Vibrissa.App;
+
 class JsonRpcLogger
 {
     readonly JsonRpc Rpc;

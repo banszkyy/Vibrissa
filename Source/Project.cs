@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static class Project
 {

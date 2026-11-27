@@ -1,6 +1,6 @@
-using LanguageCore.Tokenizing;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public abstract class Statement : IPositioned, IInFile, ILocated, ISmallNode
 {

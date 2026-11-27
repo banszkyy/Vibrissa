@@ -1,5 +1,5 @@
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public enum DiagnosticsLevel
 {

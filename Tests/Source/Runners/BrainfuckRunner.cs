@@ -1,8 +1,10 @@
 using System.Text;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Brainfuck;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 public static class BrainfuckRunner
 {
@@ -18,7 +20,7 @@ public static class BrainfuckRunner
 
         public readonly byte[] Memory { get; }
 
-        public BrainfuckResult(string stdOut, Brainfuck.InterpreterBase interpreter)
+        public BrainfuckResult(string stdOut, InterpreterBase interpreter)
         {
             StdOutput = stdOut;
 
@@ -29,7 +31,7 @@ public static class BrainfuckRunner
         }
     }
 
-    public static Brainfuck.Generator.BrainfuckGeneratorSettings BrainfuckGeneratorSettings => new(Brainfuck.Generator.BrainfuckGeneratorSettings.Default)
+    public static Generators.Brainfuck.BrainfuckGeneratorSettings BrainfuckGeneratorSettings => new(Generators.Brainfuck.BrainfuckGeneratorSettings.Default)
     {
         GenerateDebugInformation = false,
         ShowProgress = false,
@@ -38,7 +40,7 @@ public static class BrainfuckRunner
     public static byte[] GenerateBrainfuckMemory(int length)
     {
         byte[] result = new byte[length];
-        int offset = Brainfuck.HeapCodeHelper.GetOffsettedStart(BrainfuckGeneratorSettings.HeapStart) + (Brainfuck.HeapCodeHelper.BlockSize * BrainfuckGeneratorSettings.HeapSize) + Brainfuck.HeapCodeHelper.DataOffset;
+        int offset = Generators.Brainfuck.HeapCodeHelper.GetOffsettedStart(BrainfuckGeneratorSettings.HeapStart) + (Generators.Brainfuck.HeapCodeHelper.BlockSize * BrainfuckGeneratorSettings.HeapSize) + Generators.Brainfuck.HeapCodeHelper.DataOffset;
         result[offset] = 126;
         return result;
     }
@@ -57,15 +59,15 @@ public static class BrainfuckRunner
 
         DiagnosticsCollection diagnostics = new();
         CompilerResult compiled;
-        Brainfuck.Generator.BrainfuckGeneratorResult generated;
+        Generators.Brainfuck.BrainfuckGeneratorResult generated;
 
         try
         {
-            compiled = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(Brainfuck.Generator.CodeGeneratorForBrainfuck.DefaultCompilerSettings))
+            compiled = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(Generators.Brainfuck.CodeGeneratorForBrainfuck.DefaultCompilerSettings))
             {
                 Optimizations = OptimizationSettings.All,
             }, diagnostics);
-            generated = Brainfuck.Generator.CodeGeneratorForBrainfuck.Generate(compiled, BrainfuckGeneratorSettings, null, diagnostics);
+            generated = Generators.Brainfuck.CodeGeneratorForBrainfuck.Generate(compiled, BrainfuckGeneratorSettings, null, diagnostics);
         }
         catch
         {
@@ -76,11 +78,11 @@ public static class BrainfuckRunner
         diagnostics.Throw();
 
         diagnostics = new DiagnosticsCollection();
-        CompilerResult compiledUnoptimized = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(Brainfuck.Generator.CodeGeneratorForBrainfuck.DefaultCompilerSettings))
+        CompilerResult compiledUnoptimized = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(Generators.Brainfuck.CodeGeneratorForBrainfuck.DefaultCompilerSettings))
         {
             Optimizations = OptimizationSettings.None,
         }, diagnostics);
-        Brainfuck.Generator.BrainfuckGeneratorResult generatedUnoptimized = Brainfuck.Generator.CodeGeneratorForBrainfuck.Generate(compiledUnoptimized, new Brainfuck.Generator.BrainfuckGeneratorSettings(BrainfuckGeneratorSettings)
+        Generators.Brainfuck.BrainfuckGeneratorResult generatedUnoptimized = Generators.Brainfuck.CodeGeneratorForBrainfuck.Generate(compiledUnoptimized, new Generators.Brainfuck.BrainfuckGeneratorSettings(BrainfuckGeneratorSettings)
         { DontOptimize = true }, null, diagnostics);
         diagnostics.Throw();
 
@@ -88,7 +90,7 @@ public static class BrainfuckRunner
             inputBuffer = new(input);
             stdOutput.Clear();
 
-            Brainfuck.Interpreter interpreter = new(OutputCallback, InputCallback);
+            Interpreter interpreter = new(OutputCallback, InputCallback);
             interpreter.LoadCode(generated.Code, generated.DebugInfo);
             interpreter.DebugInfo = new CompiledDebugInformation(generated.DebugInfo);
             interpreter.Run();
@@ -100,7 +102,7 @@ public static class BrainfuckRunner
             inputBuffer = new(input);
             stdOutput.Clear();
 
-            Brainfuck.InterpreterCompact interpreter = new(OutputCallback, InputCallback);
+            InterpreterCompact interpreter = new(OutputCallback, InputCallback);
             interpreter.LoadCode(generated.Code, generated.DebugInfo);
             interpreter.DebugInfo = new CompiledDebugInformation(generated.DebugInfo);
             interpreter.Run();
@@ -112,7 +114,7 @@ public static class BrainfuckRunner
             inputBuffer = new(input);
             stdOutput.Clear();
 
-            Brainfuck.InterpreterCompact interpreter = new(OutputCallback, InputCallback);
+            InterpreterCompact interpreter = new(OutputCallback, InputCallback);
             interpreter.LoadCode(generatedUnoptimized.Code, generatedUnoptimized.DebugInfo);
             interpreter.DebugInfo = new CompiledDebugInformation(generatedUnoptimized.DebugInfo);
             interpreter.Run();

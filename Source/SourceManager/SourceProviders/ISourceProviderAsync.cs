@@ -1,6 +1,6 @@
 using System.Threading;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public interface ISourceProviderAsync : ISourceProvider
 {

@@ -1,4 +1,4 @@
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 #if false
 

@@ -1,6 +1,7 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Assembly.Generator;
+namespace Vibrissa.Generators.Assembly;
 
 [ExcludeFromCodeCoverage]
 public static class ConverterForAsm

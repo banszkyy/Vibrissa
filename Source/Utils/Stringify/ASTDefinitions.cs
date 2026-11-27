@@ -1,13 +1,14 @@
-using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {
     public static void Stringify(StructDefinition @struct, BuilderBase builder, StringifyContext context = default)
     {
-        foreach (AttributeUsage attr in @struct.Attributes)
+        foreach (AttributeDecorator attr in @struct.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -63,7 +64,7 @@ public static partial class Stringifier
 
     public static void Stringify(FieldDefinition field, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in field.Attributes)
+        foreach (AttributeDecorator attr in field.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -83,7 +84,7 @@ public static partial class Stringifier
 
     public static void Stringify(FunctionDefinition function, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in function.Attributes)
+        foreach (AttributeDecorator attr in function.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -98,7 +99,7 @@ public static partial class Stringifier
         Stringify(function.Type, builder);
         builder.Append(' ');
         builder.Append(function.Identifier.Content);
-        TemplateInfo? template = function.Template ?? function.Context?.Template;
+        TemplateDecorator? template = function.Template ?? function.Context?.Template;
         if (template is not null)
         {
             builder.Append('<');
@@ -127,7 +128,7 @@ public static partial class Stringifier
 
     public static void Stringify(GeneralFunctionDefinition function, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in function.Attributes)
+        foreach (AttributeDecorator attr in function.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -140,7 +141,7 @@ public static partial class Stringifier
         }
 
         builder.Append(function.Identifier.Content);
-        TemplateInfo? template = function.Template ?? function.Context?.Template;
+        TemplateDecorator? template = function.Template ?? function.Context?.Template;
         if (template is not null)
         {
             builder.Append('<');
@@ -169,7 +170,7 @@ public static partial class Stringifier
 
     public static void Stringify(AliasDefinition alias, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in alias.Attributes)
+        foreach (AttributeDecorator attr in alias.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();
@@ -191,7 +192,7 @@ public static partial class Stringifier
 
     public static void Stringify(EnumDefinition @enum, BuilderBase builder)
     {
-        foreach (AttributeUsage attr in @enum.Attributes)
+        foreach (AttributeDecorator attr in @enum.Attributes)
         {
             Stringify(attr, builder);
             builder.NewLine();

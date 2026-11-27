@@ -1,7 +1,6 @@
-﻿using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledOperatorDefinition :
     ICompiledDefinition<FunctionDefinition>,
@@ -26,8 +25,8 @@ public class CompiledOperatorDefinition :
     public Location Location => Definition.Location;
     public string? ExternalFunctionName => Definition.ExposedFunctionName;
     public string Identifier => Definition.Identifier.Content;
-    CanUseOn IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
-    public ImmutableArray<AttributeUsage> Attributes => Definition.Attributes;
+    AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
+    public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
     public CompiledOperatorDefinition(GeneralType type, ImmutableArray<CompiledParameter> parameters, CompiledStruct? context, FunctionDefinition functionDefinition)
     {

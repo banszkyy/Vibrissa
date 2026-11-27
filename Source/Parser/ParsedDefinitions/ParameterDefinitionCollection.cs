@@ -1,6 +1,4 @@
-﻿using LanguageCore.Parser.Statements;
-
-namespace LanguageCore.Parser;
+﻿namespace Vibrissa.Parsing.AST;
 
 public class ParameterDefinitionCollection :
     IPositioned,

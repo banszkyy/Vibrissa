@@ -1,6 +1,7 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledStruct :
     IReferenceable<TypeInstance>,
@@ -17,8 +18,8 @@ public class CompiledStruct :
     public string Identifier => Definition.Identifier.Content;
     public Uri File => Definition.File;
     public Location Location => Definition.Location;
-    CanUseOn IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
-    public ImmutableArray<AttributeUsage> Attributes => Definition.Attributes;
+    AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
+    public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
     public CompiledStruct(ImmutableArray<CompiledField> fields, StructDefinition definition)
     {

@@ -1,4 +1,6 @@
-namespace LanguageCore;
+using Vibrissa.Source;
+
+namespace Vibrissa.Logging;
 
 public interface IDiagnosticsLogger
 {

@@ -1,8 +1,8 @@
-﻿using LanguageCore.Tokenizing;
+﻿using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
-public class UsingDefinition :
+public class UsingDirective :
     INode,
     IPositioned,
     IInFile,
@@ -37,7 +37,7 @@ public class UsingDefinition :
 
     public Location Location => new(Position, File);
 
-    public UsingDefinition(Token keyword, ImmutableArray<Token> path, Uri file)
+    public UsingDirective(Token keyword, ImmutableArray<Token> path, Uri file)
     {
         Path = path;
         Keyword = keyword;

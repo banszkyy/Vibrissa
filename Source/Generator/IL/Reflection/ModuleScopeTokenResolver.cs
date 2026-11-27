@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace LanguageCore.IL.Reflection;
+namespace Vibrissa.Generators.MSIL.Reflection;
 
 [RequiresUnreferencedCode("Trimming changes metadata tokens")]
 public class ModuleScopeTokenResolver : ITokenResolver

@@ -1,4 +1,4 @@
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public interface INode : IPositioned
 {

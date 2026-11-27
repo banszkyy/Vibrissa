@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static class PackedValues
 {

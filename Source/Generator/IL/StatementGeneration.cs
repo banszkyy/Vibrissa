@@ -2,12 +2,13 @@
 
 using System.Reflection;
 using System.Reflection.Emit;
-using LanguageCore.Compiler;
-using LanguageCore.IL.Reflection;
-using LanguageCore.Parser;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Generators.MSIL.Reflection;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.IL.Generator;
+namespace Vibrissa.Generators.MSIL;
 
 [RequiresUnreferencedCode("Complex")]
 public partial class CodeGeneratorForIL : CodeGenerator
@@ -2033,6 +2034,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
     }
     bool ToType(GeneralType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error) => type switch
     {
+        UnknownType v => ToType(v, out result, out error),
         AliasType v => ToType(v.Value, out result, out error),
         EnumType v => ToType(v.Definition.Type, out result, out error),
         BuiltinType v => ToType(v, out result, out error),
@@ -2044,6 +2046,13 @@ public partial class CodeGeneratorForIL : CodeGenerator
         TupleType v => ToType(v, out result, out error),
         _ => throw new UnreachableException(),
     };
+
+    bool ToType(UnknownType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        result = null;
+        error = new PossibleDiagnostic($"Unknown type");
+        return false;
+    }
 
     bool ToType(PointerType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
@@ -2469,6 +2478,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         return type switch
         {
+            UnknownType => false,
             BuiltinType => false,
             PointerType => true,
             ReferenceType => true,
@@ -2505,6 +2515,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         if (type switch
         {
+            UnknownType => false,
             BuiltinType => false,
             PointerType v => ScanForPointer(v.To), // Top-level pointers are okay
             ReferenceType v => ScanForPointer(v.To), // Top-level pointers are okay

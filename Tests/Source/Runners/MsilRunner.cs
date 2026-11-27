@@ -2,10 +2,11 @@ using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 static class MsilRunner
 {
@@ -31,7 +32,7 @@ static class MsilRunner
     {
         DiagnosticsCollection diagnostics = new();
 
-        CompilerResult compiled = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(IL.Generator.CodeGeneratorForIL.DefaultCompilerSettings))
+        CompilerResult compiled = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(Generators.MSIL.CodeGeneratorForIL.DefaultCompilerSettings))
         {
             ExternalFunctions = BytecodeProcessor.GetExternalFunctions(new FixedIO(input)).ToImmutableArray(),
             PreprocessorVariables = PreprocessorVariables.IL,
@@ -39,7 +40,7 @@ static class MsilRunner
 
         diagnostics.Throw();
 
-        Func<int> generatedCode = IL.Generator.CodeGeneratorForIL.Generate(compiled, diagnostics, new()
+        Func<int> generatedCode = Generators.MSIL.CodeGeneratorForIL.Generate(compiled, diagnostics, new()
         {
             AllowCrash = true,
             AllowHeap = true,

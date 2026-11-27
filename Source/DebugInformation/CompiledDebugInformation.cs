@@ -1,4 +1,6 @@
-namespace LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
+
+namespace Vibrissa.Runtime.Debug;
 
 [ExcludeFromCodeCoverage]
 public readonly struct CompiledDebugInformation
@@ -9,7 +11,7 @@ public readonly struct CompiledDebugInformation
     public readonly ImmutableArray<FunctionInformation> FunctionInformation;
     public readonly ImmutableArray<ScopeInformation> ScopeInformation;
     public readonly FrozenDictionary<int, ImmutableArray<string>> CodeComments;
-    public readonly FrozenDictionary<Uri, ImmutableArray<Tokenizing.Token>> OriginalFiles;
+    public readonly FrozenDictionary<Uri, ImmutableArray<Tokens.Token>> OriginalFiles;
     public readonly StackOffsets StackOffsets;
 
     public CompiledDebugInformation(DebugInformation? debugInformation)
@@ -20,7 +22,7 @@ public readonly struct CompiledDebugInformation
             FunctionInformation = ImmutableArray<FunctionInformation>.Empty;
             ScopeInformation = ImmutableArray<ScopeInformation>.Empty;
             CodeComments = FrozenDictionary<int, ImmutableArray<string>>.Empty;
-            OriginalFiles = FrozenDictionary<Uri, ImmutableArray<Tokenizing.Token>>.Empty;
+            OriginalFiles = FrozenDictionary<Uri, ImmutableArray<Tokens.Token>>.Empty;
             StackOffsets = new StackOffsets(0, 0);
             HasValue = false;
         }

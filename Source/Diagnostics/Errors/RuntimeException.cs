@@ -1,6 +1,8 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime;
 
 [ExcludeFromCodeCoverage]
 public class RuntimeException : LanguageException
@@ -41,7 +43,7 @@ public class RuntimeException : LanguageException
             file = sourcePosition.Location.File;
             if (details
                 && sourcePosition.Location.File is not null
-                && DebugInformation.OriginalFiles.TryGetValue(sourcePosition.Location.File, out ImmutableArray<Tokenizing.Token> tokens))
+                && DebugInformation.OriginalFiles.TryGetValue(sourcePosition.Location.File, out ImmutableArray<Tokens.Token> tokens))
             { arrows = LanguageExceptionAt.GetArrows(sourcePosition.Location.Position, tokens); }
         }
         else
@@ -81,6 +83,9 @@ public class RuntimeException : LanguageException
         {
             switch (type)
             {
+                case UnknownType v:
+                    result.Append(v.ToString());
+                    break;
                 case ArrayType v:
                     AppendType(v.Of);
 

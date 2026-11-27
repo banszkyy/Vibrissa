@@ -1,14 +1,14 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
-public class AttributeUsage :
+public class AttributeDecorator :
     IPositioned,
     IIdentifiable<Token>,
     IInFile,
-    ILocated
+    ILocated,
+    IDecorator
 {
     public Token Identifier { get; }
     public ImmutableArray<LiteralExpression> Parameters { get; }
@@ -22,7 +22,7 @@ public class AttributeUsage :
 
     public Location Location => new(Position, File);
 
-    public AttributeUsage(Token identifier, ImmutableArray<LiteralExpression> parameters, TokenPair brackets, Uri file)
+    public AttributeDecorator(Token identifier, ImmutableArray<LiteralExpression> parameters, TokenPair brackets, Uri file)
     {
         Identifier = identifier;
         Parameters = parameters;

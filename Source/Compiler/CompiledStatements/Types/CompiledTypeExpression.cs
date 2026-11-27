@@ -1,7 +1,7 @@
-﻿using LanguageCore.Parser;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public abstract class CompiledTypeExpression : CompiledStatement,
     IEquatable<CompiledTypeExpression>,
@@ -22,6 +22,7 @@ public abstract class CompiledTypeExpression : CompiledStatement,
 
     public static CompiledTypeExpression CreateAnonymous(GeneralType type, ILocated location) => type switch
     {
+        UnknownType v => CompiledUnknownTypeExpression.CreateAnonymous(v, location),
         AliasType v => CompiledAliasTypeExpression.CreateAnonymous(v, location),
         EnumType v => CompiledEnumTypeExpression.CreateAnonymous(v, location),
         ArrayType v => CompiledArrayTypeExpression.CreateAnonymous(v, location),
@@ -80,8 +81,8 @@ public abstract class CompiledTypeExpression : CompiledStatement,
     public abstract override bool Equals(object? obj);
     public abstract bool Equals(CompiledTypeExpression? other);
     public abstract bool Equals(TypeInstance? other);
-    public abstract override int GetHashCode();
     public abstract override string ToString();
+    public override int GetHashCode() => base.GetHashCode();
     public bool Equals(BasicType other) => FinalValue is CompiledBuiltinTypeExpression builtinType && builtinType.Type == other;
     public bool Equals(RuntimeType other) => FinalValue switch
     {

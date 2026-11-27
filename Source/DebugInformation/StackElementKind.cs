@@ -1,4 +1,4 @@
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Debug;
 
 public enum StackElementKind
 {

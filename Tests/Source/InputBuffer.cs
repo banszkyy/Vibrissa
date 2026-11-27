@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 public sealed class InputBuffer(string buffer)
 {

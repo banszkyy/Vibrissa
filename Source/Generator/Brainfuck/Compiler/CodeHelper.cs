@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Generators.Brainfuck;
 
 public interface IBrainfuckGenerator
 {
@@ -544,7 +544,7 @@ public class CodeHelper : IDuplicatable<CodeHelper>
 
     public override string ToString() => _code.ToString();
 
-    public string ToString(Runtime.DebugInformation? debugInformation)
+    public string ToString(Runtime.Debug.DebugInformation? debugInformation)
     {
         if (debugInformation is null)
         {

@@ -1,7 +1,7 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public static partial class StatementWalkerFilter
 {
@@ -20,7 +20,7 @@ public static partial class StatementWalker
 {
     public static IEnumerable<INode> EnumerateNodes(ParserResult parserResult, StatementWalkerFilter.NodePredicate predicate, int depth = 0)
     {
-        foreach (UsingDefinition v in parserResult.Usings.IsDefault ? Enumerable.Empty<UsingDefinition>() : parserResult.Usings)
+        foreach (UsingDirective v in parserResult.Usings.IsDefault ? Enumerable.Empty<UsingDirective>() : parserResult.Usings)
         {
             if (!predicate(v, depth)) continue;
             yield return v;

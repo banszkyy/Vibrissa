@@ -1,13 +1,13 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public static class CompiledAttributes
 {
-    public static bool TryGetAttribute(this IEnumerable<AttributeUsage> attributes, string key, [NotNullWhen(true)] out AttributeUsage? value)
+    public static bool TryGetAttribute(this IEnumerable<AttributeDecorator> attributes, string key, [NotNullWhen(true)] out AttributeDecorator? value)
     {
         value = null;
-        foreach (AttributeUsage attribute in attributes)
+        foreach (AttributeDecorator attribute in attributes)
         {
             if (attribute.Identifier.Content != key) continue;
             if (value is not null) return false;

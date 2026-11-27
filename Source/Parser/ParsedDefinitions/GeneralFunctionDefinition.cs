@@ -1,7 +1,7 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class GeneralFunctionDefinition : FunctionThingDefinition,
     IInContext<StructDefinition>
@@ -10,7 +10,7 @@ public class GeneralFunctionDefinition : FunctionThingDefinition,
     /// Set by the <see cref="StructDefinition"/>
     /// </summary>
     [NotNull] public StructDefinition? Context { get; set; }
-    public override ImmutableArray<AttributeUsage> Attributes { get; }
+    public override ImmutableArray<AttributeDecorator> Attributes { get; }
 
     public override bool IsTemplate => Template is not null || Context.Template is not null;
 
@@ -24,11 +24,11 @@ public class GeneralFunctionDefinition : FunctionThingDefinition,
         Token identifier,
         ImmutableArray<Token> modifiers,
         ParameterDefinitionCollection parameters,
-        Statements.Block? block,
+        AST.Block? block,
         Uri file)
         : base(modifiers, identifier, parameters, null, block, file)
     {
-        Attributes = ImmutableArray<AttributeUsage>.Empty;
+        Attributes = ImmutableArray<AttributeDecorator>.Empty;
     }
 
     public override string ToString()

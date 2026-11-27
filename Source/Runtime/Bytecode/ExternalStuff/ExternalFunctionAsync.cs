@@ -1,4 +1,4 @@
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 public delegate ExternalFunctionAsyncReturnChecker ExternalFunctionAsyncCallback(ref ProcessorState processor, ReadOnlySpan<byte> arguments);
 public delegate bool ExternalFunctionAsyncReturnChecker(ref ProcessorState processor, Span<byte> returnValue);

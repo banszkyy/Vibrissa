@@ -1,7 +1,7 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class FunctionDefinition : FunctionThingDefinition,
     IHaveType,
@@ -13,19 +13,19 @@ public class FunctionDefinition : FunctionThingDefinition,
     /// </summary>
     public StructDefinition? Context { get; set; }
 
-    public override ImmutableArray<AttributeUsage> Attributes { get; }
+    public override ImmutableArray<AttributeDecorator> Attributes { get; }
     public TypeInstance Type { get; }
 
     public override Position Position => base.Position.Union(Type);
 
-    public string? ExternalFunctionName => Attributes.TryGetAttribute(AttributeConstants.ExternalIdentifier, out AttributeUsage? attribute) && attribute.TryGetValue(out string? name) ? name : null;
+    public string? ExternalFunctionName => Attributes.TryGetAttribute(AttributeConstants.ExternalIdentifier, out AttributeDecorator? attribute) && attribute.TryGetValue(out string? name) ? name : null;
 
     [MemberNotNullWhen(true, nameof(BuiltinFunctionName))]
     public bool IsBuiltin => Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out _);
-    public string? BuiltinFunctionName => Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeUsage? attribute) && attribute.TryGetValue(out string? name) ? name : null;
+    public string? BuiltinFunctionName => Attributes.TryGetAttribute(AttributeConstants.BuiltinIdentifier, out AttributeDecorator? attribute) && attribute.TryGetValue(out string? name) ? name : null;
 
     public string? ExposedFunctionName =>
-        Attributes.TryGetAttribute(AttributeConstants.ExposeIdentifier, out AttributeUsage? attribute)
+        Attributes.TryGetAttribute(AttributeConstants.ExposeIdentifier, out AttributeDecorator? attribute)
             ? attribute.TryGetValue(out string? name) ? name : Identifier.Content
             : null;
 
@@ -39,13 +39,13 @@ public class FunctionDefinition : FunctionThingDefinition,
     }
 
     public FunctionDefinition(
-        ImmutableArray<AttributeUsage> attributes,
+        ImmutableArray<AttributeDecorator> attributes,
         ImmutableArray<Token> modifiers,
         TypeInstance type,
         Token identifier,
         ParameterDefinitionCollection parameters,
-        TemplateInfo? templateInfo,
-        Statements.Block? block,
+        TemplateDecorator? templateInfo,
+        AST.Block? block,
         Uri file)
         : base(modifiers, identifier, parameters, templateInfo, block, file)
     {

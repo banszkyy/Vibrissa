@@ -1,6 +1,6 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledLambda : CompiledExpression,
     ICompiledFunctionDefinition,
@@ -21,8 +21,8 @@ public class CompiledLambda : CompiledExpression,
 
     public FunctionThingDefinition Definition => throw new InvalidOperationException(); // FIXME
     public bool ReturnSomething => !Type.SameAs(BasicType.Void);
-    CanUseOn IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
-    public ImmutableArray<AttributeUsage> Attributes => Definition.Attributes;
+    AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
+    public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
     public CompiledLambda(GeneralType type, ImmutableArray<CompiledParameter> parameters, CompiledBlock block, ParameterDefinitionCollection parameterDefinitions, ImmutableArray<CapturedLocal> capturedLocals, Uri file)
     {

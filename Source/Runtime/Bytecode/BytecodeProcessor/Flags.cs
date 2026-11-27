@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Runtime;
+﻿namespace Vibrissa.Runtime.Bytecode;
 
 [Flags]
 public enum Flags

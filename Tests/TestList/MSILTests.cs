@@ -1,4 +1,4 @@
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 //[Ignore]
 [DoNotParallelize]

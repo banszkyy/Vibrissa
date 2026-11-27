@@ -1,8 +1,8 @@
 ﻿using System.Threading;
-using LanguageCore.IL.Generator;
-using LanguageCore.Runtime;
+using Vibrissa.Generators.MSIL;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 [Flags]
 public enum GeneratorOptimizationSettings : uint
@@ -26,7 +26,7 @@ public struct MainGeneratorSettings
     public bool CheckNullPointers;
     public int PointerSize;
     public readonly BitWidth PointerBitWidth => (BitWidth)PointerSize;
-    public bool CleanupGlobalVaraibles;
+    public bool CleanupGlobalVariables;
     public ILGeneratorSettings? ILGeneratorSettings;
     public bool IsExpression;
     public CancellationToken CancellationToken;
@@ -37,7 +37,7 @@ public struct MainGeneratorSettings
         Optimizations = other.Optimizations;
         CheckNullPointers = other.CheckNullPointers;
         PointerSize = other.PointerSize;
-        CleanupGlobalVaraibles = other.CleanupGlobalVaraibles;
+        CleanupGlobalVariables = other.CleanupGlobalVariables;
         ILGeneratorSettings = other.ILGeneratorSettings;
         IsExpression = other.IsExpression;
         CancellationToken = other.CancellationToken;
@@ -49,7 +49,7 @@ public struct MainGeneratorSettings
         Optimizations = GeneratorOptimizationSettings.All,
         CheckNullPointers = true,
         PointerSize = 4,
-        CleanupGlobalVaraibles = true,
+        CleanupGlobalVariables = true,
         ILGeneratorSettings = null,
         CancellationToken = CancellationToken.None,
     };

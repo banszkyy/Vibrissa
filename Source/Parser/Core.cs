@@ -1,4 +1,6 @@
-﻿namespace LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
+
+namespace Vibrissa.Parsing;
 
 public static class ExportableExtensions
 {

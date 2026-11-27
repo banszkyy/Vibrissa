@@ -1,8 +1,11 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.IL.Generator;
-using LanguageCore.Runtime;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Generators.MSIL;
+using Vibrissa.Logging;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
+using Vibrissa.Source;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public class InstructionLabel
 {
@@ -265,7 +268,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         UndefinedFunctionOffsets = new();
         Settings = settings;
         Registers = new(this);
-        DebugInfo = new(compilerResult.RawTokens.Select(v => new KeyValuePair<Uri, ImmutableArray<Tokenizing.Token>>(v.File, v.Tokens.Tokens)))
+        DebugInfo = new(compilerResult.RawTokens.Select(v => new KeyValuePair<Uri, ImmutableArray<Tokens.Token>>(v.File, v.Tokens.Tokens)))
         {
             StackOffsets = new()
             {

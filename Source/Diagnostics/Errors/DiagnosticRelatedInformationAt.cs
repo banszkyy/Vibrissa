@@ -1,5 +1,5 @@
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 [ExcludeFromCodeCoverage]
 public class DiagnosticRelatedInformationAt : DiagnosticRelatedInformation

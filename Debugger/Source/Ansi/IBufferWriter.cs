@@ -1,4 +1,4 @@
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 public interface IBufferWriter<TSelf> where TSelf : IBufferWriter<TSelf>
 {

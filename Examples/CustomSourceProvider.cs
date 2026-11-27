@@ -7,10 +7,13 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Logging;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
 namespace Examples;
 
@@ -57,7 +60,7 @@ public static class CustomSourceProvider
 
             // On success, return the content of the requested script.
             // There are overloads for this "Success" function that accepts a "byte[]" or "string",
-            // but those only avaliable on "sync providers".
+            // but those only available on "sync providers".
             // For "async providers", you can only return a "Stream".
             return SourceProviderResultSync.Success(uri, new MemoryStream(Encoding.UTF8.GetBytes(source)));
         }

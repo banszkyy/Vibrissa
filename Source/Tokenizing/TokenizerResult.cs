@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Tokenizing;
+﻿namespace Vibrissa.Tokens;
 
 [ExcludeFromCodeCoverage]
 public readonly struct TokenizerResult

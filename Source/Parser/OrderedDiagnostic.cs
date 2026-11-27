@@ -1,4 +1,4 @@
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 class OrderedDiagnosticCollection : IEnumerable<OrderedDiagnostic>
 {

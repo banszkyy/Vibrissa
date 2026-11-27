@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Brainfuck;
+﻿namespace Vibrissa.Generators.Brainfuck;
 
 public class HeapCodeHelper
 {

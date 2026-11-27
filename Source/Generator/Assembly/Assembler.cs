@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace LanguageCore.Native.Generator;
+namespace Vibrissa.Generators.Native;
 
 #if NET
 [SupportedOSPlatform("linux")]

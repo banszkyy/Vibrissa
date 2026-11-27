@@ -1,7 +1,6 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledEnumMember :
     IReferenceable<FieldExpression>,

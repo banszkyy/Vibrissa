@@ -1,7 +1,7 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public sealed partial class Parser
 {
@@ -204,7 +204,7 @@ public sealed partial class Parser
         variableDeclaration = null;
         ParseRestorePoint savepoint = SavePoint();
 
-        ImmutableArray<AttributeUsage> attributes = ExpectAttributes();
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
 
         ImmutableArray<Token> modifiers = ExpectModifiers(VariableModifiers);
 

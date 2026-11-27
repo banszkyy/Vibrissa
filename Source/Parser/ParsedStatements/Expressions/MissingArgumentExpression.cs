@@ -1,4 +1,4 @@
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public class MissingArgumentExpression : ArgumentExpression, IMissingNode
 {

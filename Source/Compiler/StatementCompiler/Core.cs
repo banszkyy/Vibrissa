@@ -1,6 +1,7 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Logging;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public partial class StatementCompiler
 {

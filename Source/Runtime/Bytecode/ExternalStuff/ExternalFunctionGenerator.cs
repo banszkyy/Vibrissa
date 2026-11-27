@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
-using LanguageCore.Compiler;
+using Vibrissa.Compiler;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 [SuppressMessage("CodeQuality", "IDE0051:Remove unused private members")]
 [SuppressMessage("Style", "IDE0059:Unnecessary assignment of a value")]

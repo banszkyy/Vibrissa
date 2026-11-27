@@ -1,6 +1,7 @@
-using LanguageCore.Runtime;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 [TestClass, TestCategory("Bytecode"), TestCategory("Generic")]
 public class BytecodeTests

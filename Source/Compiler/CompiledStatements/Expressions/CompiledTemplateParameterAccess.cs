@@ -1,6 +1,6 @@
-using LanguageCore.Tokenizing;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledTemplateParameterAccess : CompiledConstantAccess
 {

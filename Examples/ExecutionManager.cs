@@ -3,10 +3,12 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
 namespace Examples;
 
@@ -46,7 +48,7 @@ public static class ExecutionManager
         }, diagnostics);
         BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, new MainGeneratorSettings(MainGeneratorSettings.Default)
         {
-            CleanupGlobalVaraibles = false,
+            CleanupGlobalVariables = false,
         }, null, diagnostics);
         diagnostics.Throw();
 

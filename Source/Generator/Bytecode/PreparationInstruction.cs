@@ -1,7 +1,7 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public readonly struct LabelInstructionOperand : IEquatable<LabelInstructionOperand>
 {

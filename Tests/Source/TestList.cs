@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 [TestClass]
 public class SetupAssemblyInitializer

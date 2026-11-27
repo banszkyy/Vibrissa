@@ -1,8 +1,8 @@
 ﻿using System.Reflection.Emit;
-using LanguageCore.Compiler;
-using LanguageCore.IL.Reflection;
+using Vibrissa.Compiler;
+using Vibrissa.Generators.MSIL.Reflection;
 
-namespace LanguageCore.IL.Generator;
+namespace Vibrissa.Generators.MSIL;
 
 public partial class CodeGeneratorForIL : CodeGenerator
 {
@@ -12,6 +12,11 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         switch (type.FinalValue)
         {
+            case UnknownType:
+            {
+                error = new PossibleDiagnostic($"Unknown type");
+                return false;
+            }
             case BuiltinType v:
                 switch (v.Type)
                 {
@@ -61,6 +66,11 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         switch (type.FinalValue)
         {
+            case UnknownType:
+            {
+                error = new PossibleDiagnostic($"Unknown type");
+                return false;
+            }
             case BuiltinType v:
                 switch (v.Type)
                 {
@@ -218,6 +228,10 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         switch (type.FinalValue)
         {
+            case UnknownType:
+            {
+                throw new InvalidOperationException();
+            }
             case BuiltinType v:
             {
                 return EmitDefaultValue(v.Type, il, out error);

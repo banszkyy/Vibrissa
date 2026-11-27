@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 public readonly record struct StackOffsets(int SavedCodePointer, int SavedBasePointer);
 

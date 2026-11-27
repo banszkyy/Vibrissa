@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Runtime;
+﻿namespace Vibrissa.Runtime;
 
 [ExcludeFromCodeCoverage]
 public sealed class UserException : RuntimeException

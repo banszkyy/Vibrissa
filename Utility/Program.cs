@@ -1,7 +1,7 @@
 ﻿using CommandLine;
 using CommandLine.Text;
 
-namespace LanguageCore;
+namespace Vibrissa.App;
 
 public static class Program
 {

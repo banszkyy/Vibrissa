@@ -1,7 +1,6 @@
-using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
 
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public class InitializationExpression : Statement
 {

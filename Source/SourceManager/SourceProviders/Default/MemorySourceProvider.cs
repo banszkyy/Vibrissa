@@ -1,4 +1,4 @@
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public class MemorySourceProvider : ISourceProviderSync, IVersionProvider
 {

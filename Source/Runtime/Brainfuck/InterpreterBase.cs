@@ -1,6 +1,7 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Logging;
+using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Runtime.Brainfuck;
 
 public delegate void OutputCallback(byte data);
 public delegate byte InputCallback();

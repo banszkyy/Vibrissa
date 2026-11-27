@@ -1,7 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser.Statements;
+namespace Vibrissa.Parsing.AST;
 
 public class VariableDefinition : Statement,
     IHaveType,
@@ -23,14 +23,14 @@ public class VariableDefinition : Statement,
     /// </summary>
     public object? Reference { get; set; }
 
-    public ImmutableArray<AttributeUsage> Attributes { get; }
+    public ImmutableArray<AttributeDecorator> Attributes { get; }
     public TypeInstance Type { get; }
     public Token Identifier { get; }
     public Expression? InitialValue { get; }
     public ImmutableArray<Token> Modifiers { get; }
 
-    public string? ExternalConstantName => Attributes.TryGetAttribute(AttributeConstants.ExternalIdentifier, out AttributeUsage? attribute) && attribute.TryGetValue(out string? name) ? name : null;
-    public string? InternalConstantName => Attributes.TryGetAttribute(AttributeConstants.InternalIdentifier, out AttributeUsage? attribute) && attribute.TryGetValue(out string? name) ? name : null;
+    public string? ExternalConstantName => Attributes.TryGetAttribute(AttributeConstants.ExternalIdentifier, out AttributeDecorator? attribute) && attribute.TryGetValue(out string? name) ? name : null;
+    public string? InternalConstantName => Attributes.TryGetAttribute(AttributeConstants.InternalIdentifier, out AttributeDecorator? attribute) && attribute.TryGetValue(out string? name) ? name : null;
 
     public override Position Position =>
         new Position(Type, Identifier, InitialValue)
@@ -38,7 +38,7 @@ public class VariableDefinition : Statement,
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
     public bool IsConst => Modifiers.Contains(ModifierKeywords.Const);
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.Variable;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Variable;
 
     public VariableDefinition(VariableDefinition other) : base(other)
     {
@@ -51,7 +51,7 @@ public class VariableDefinition : Statement,
     }
 
     public VariableDefinition(
-        ImmutableArray<AttributeUsage> attributes,
+        ImmutableArray<AttributeDecorator> attributes,
         ImmutableArray<Token> modifiers,
         TypeInstance type,
         Token variableName,

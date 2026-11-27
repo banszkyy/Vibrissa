@@ -1,7 +1,8 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public class StructDefinition :
     INode,
@@ -12,14 +13,14 @@ public class StructDefinition :
     IHaveAttributes,
     ITemplateable
 {
-    public ImmutableArray<AttributeUsage> Attributes { get; }
+    public ImmutableArray<AttributeDecorator> Attributes { get; }
     public Token Identifier { get; }
     public Token BracketStart { get; }
     public Token BracketEnd { get; }
     public Uri File { get; }
     public ImmutableArray<FieldDefinition> Fields { get; }
     public ImmutableArray<Token> Modifiers { get; }
-    public TemplateInfo? Template { get; }
+    public TemplateDecorator? Template { get; }
     public ImmutableArray<FunctionDefinition> Functions { get; }
     public ImmutableArray<GeneralFunctionDefinition> GeneralFunctions { get; }
     public ImmutableArray<FunctionDefinition> Operators { get; }
@@ -28,7 +29,7 @@ public class StructDefinition :
     public virtual Position Position => new(Identifier, BracketStart, BracketEnd);
     public Location Location => new(Position, File);
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.Struct;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Struct;
 
     public StructDefinition(StructDefinition other)
     {
@@ -49,9 +50,9 @@ public class StructDefinition :
         Token name,
         Token bracketStart,
         Token bracketEnd,
-        ImmutableArray<AttributeUsage> attributes,
+        ImmutableArray<AttributeDecorator> attributes,
         ImmutableArray<Token> modifiers,
-        TemplateInfo? template,
+        TemplateDecorator? template,
         ImmutableArray<FieldDefinition> fields,
         ImmutableArray<FunctionDefinition> methods,
         ImmutableArray<GeneralFunctionDefinition> generalMethods,

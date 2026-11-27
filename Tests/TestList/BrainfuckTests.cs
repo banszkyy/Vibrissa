@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Tests;
+﻿namespace Vibrissa.Tests;
 
 [TestClass, TestCategory("Brainfuck"), TestCategory("Generic")]
 public class BrainfuckTests

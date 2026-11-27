@@ -1,9 +1,8 @@
-﻿using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
-public class TemplateInfo : IPositioned
+public class TemplateDecorator : IPositioned, IDecorator
 {
     public TokenPair Brackets { get; }
     public ImmutableArray<Token> Parameters { get; }
@@ -12,7 +11,7 @@ public class TemplateInfo : IPositioned
         new Position(Parameters.As<IPositioned>().DefaultIfEmpty(Brackets))
         .Union(Brackets);
 
-    public TemplateInfo(TokenPair brackets, ImmutableArray<Token> parameters)
+    public TemplateDecorator(TokenPair brackets, ImmutableArray<Token> parameters)
     {
         Brackets = brackets;
         Parameters = parameters;

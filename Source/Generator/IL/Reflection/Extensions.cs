@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 
-namespace LanguageCore.IL;
+namespace Vibrissa.Generators.MSIL.Reflection;
 
 [SuppressMessage("Quality", "MY003")]
 public static class Extensions

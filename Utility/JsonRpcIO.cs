@@ -2,8 +2,11 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Timers;
 using StreamJsonRpc;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime;
 
 public sealed class JsonRpcIO : IO, IDisposable
 {

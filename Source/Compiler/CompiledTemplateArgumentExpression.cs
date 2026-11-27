@@ -1,6 +1,4 @@
-using LanguageCore.Tokenizing;
-
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public abstract class CompiledTemplateArgumentExpression
 {

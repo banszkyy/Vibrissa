@@ -1,6 +1,6 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class ReferenceType : GeneralType,
     IEquatable<ReferenceType>,

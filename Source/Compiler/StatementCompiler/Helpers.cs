@@ -1,9 +1,10 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
-using LanguageCore.Tokenizing;
+using Vibrissa.Logging;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public partial class StatementCompiler
 {
@@ -1793,7 +1794,7 @@ public partial class StatementCompiler
 
     bool GetUsedBy(string by, [NotNullWhen(true)] out GeneralType? type, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
-        string? ParseAttribute(AttributeUsage attribute)
+        string? ParseAttribute(AttributeDecorator attribute)
         {
             if (!attribute.TryGetValue(out string? literalTypeName))
             {
@@ -1814,7 +1815,7 @@ public partial class StatementCompiler
 
         foreach (AliasDefinition aliasDefinition in AliasDefinitions)
         {
-            if (aliasDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? attribute))
+            if (aliasDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? attribute))
             {
                 if (ParseAttribute(attribute) == by)
                 {
@@ -1842,7 +1843,7 @@ public partial class StatementCompiler
 
         foreach (EnumDefinition enumDefinition in EnumDefinitions)
         {
-            if (enumDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? attribute))
+            if (enumDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? attribute))
             {
                 if (ParseAttribute(attribute) == by)
                 {
@@ -1865,7 +1866,7 @@ public partial class StatementCompiler
 
         foreach (StructDefinition structDefinition in StructDefinitions)
         {
-            if (structDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? attribute))
+            if (structDefinition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? attribute))
             {
                 if (ParseAttribute(attribute) == by)
                 {
@@ -4717,6 +4718,11 @@ public partial class StatementCompiler
 
         switch (typeExpression)
         {
+            case CompiledUnknownTypeExpression:
+            {
+                type = UnknownType.Instance;
+                return true;
+            }
             case CompiledAliasTypeExpression v:
             {
                 if (!CompileType(v.Value, out GeneralType? aliasValue, out error, ignoreValues)) return false;

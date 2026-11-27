@@ -1,9 +1,11 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Logging;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
+using Vibrissa.Source;
 
-namespace LanguageCore.Brainfuck.Generator;
+namespace Vibrissa.Generators.Brainfuck;
 
 [Flags]
 public enum BrainfuckCompilerFlags
@@ -302,7 +304,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
         VariableCleanupStack = new Stack<int>();
         Returns = new Stack<ControlFlowBlock>();
         Breaks = new Stack<ControlFlowBlock>();
-        DebugInfo = brainfuckSettings.GenerateDebugInformation ? new DebugInformation(compilerResult.RawTokens.Select(v => new KeyValuePair<Uri, ImmutableArray<Tokenizing.Token>>(v.File, v.Tokens.Tokens))) : null;
+        DebugInfo = brainfuckSettings.GenerateDebugInformation ? new DebugInformation(compilerResult.RawTokens.Select(v => new KeyValuePair<Uri, ImmutableArray<Tokens.Token>>(v.File, v.Tokens.Tokens))) : null;
         MaxRecursiveDepth = 4;
         Settings = brainfuckSettings;
 
@@ -747,10 +749,10 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
     BrainfuckGeneratorResult GenerateCode(CompilerResult compilerResult)
     {
         VariableDefinition implicitReturnValueVariable = new(
-            ImmutableArray<AttributeUsage>.Empty,
-            ImmutableArray<Tokenizing.Token>.Empty,
-            new TypeInstanceSimple(new Tokenizing.PhantomToken("u8"), compilerResult.File),
-            new Tokenizing.PhantomToken(ReturnVariableName),
+            ImmutableArray<AttributeDecorator>.Empty,
+            ImmutableArray<Tokens.Token>.Empty,
+            new TypeInstanceSimple(new Tokens.PhantomToken("u8"), compilerResult.File),
+            new Tokens.PhantomToken(ReturnVariableName),
             null,
             compilerResult.File
         );

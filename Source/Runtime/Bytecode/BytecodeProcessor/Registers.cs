@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)]
 public struct Registers

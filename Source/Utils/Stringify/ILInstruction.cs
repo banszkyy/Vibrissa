@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using LanguageCore.IL.Reflection;
+using Vibrissa.Generators.MSIL.Reflection;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {

@@ -1,9 +1,9 @@
 ﻿using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Native.Generator;
+namespace Vibrissa.Generators.Native;
 
 /*
 [ number ]

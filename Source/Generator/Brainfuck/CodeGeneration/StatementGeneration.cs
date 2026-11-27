@@ -1,9 +1,10 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Logging;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Brainfuck.Generator;
+namespace Vibrissa.Generators.Brainfuck;
 
 public partial class CodeGeneratorForBrainfuck : CodeGenerator
 {
@@ -48,9 +49,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
     }
 
     #region PrecompileVariables2
-    int PrecompileVariables(CompiledBlock block, bool ignoreRedefinition, List<Runtime.StackElementInformation>? debugInfo = null)
+    int PrecompileVariables(CompiledBlock block, bool ignoreRedefinition, List<Runtime.Debug.StackElementInformation>? debugInfo = null)
     { return PrecompileVariables(block.Statements, ignoreRedefinition, debugInfo); }
-    int PrecompileVariables(IEnumerable<CompiledStatement>? statements, bool ignoreRedefinition, List<Runtime.StackElementInformation>? debugInfo = null)
+    int PrecompileVariables(IEnumerable<CompiledStatement>? statements, bool ignoreRedefinition, List<Runtime.Debug.StackElementInformation>? debugInfo = null)
     {
         if (statements is null) return 0;
 
@@ -59,16 +60,16 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         { result += PrecompileVariables(statement, ignoreRedefinition, debugInfo); }
         return result;
     }
-    int PrecompileVariables(CompiledStatement statement, bool ignoreRedefinition, List<Runtime.StackElementInformation>? debugInfo = null)
+    int PrecompileVariables(CompiledStatement statement, bool ignoreRedefinition, List<Runtime.Debug.StackElementInformation>? debugInfo = null)
     {
         if (statement is not CompiledVariableDefinition instruction)
         { return 0; }
 
         return PrecompileVariable(instruction, ignoreRedefinition, debugInfo);
     }
-    int PrecompileVariable(CompiledVariableDefinition variableDeclaration, bool ignoreRedefinition, List<Runtime.StackElementInformation>? debugInfo = null)
+    int PrecompileVariable(CompiledVariableDefinition variableDeclaration, bool ignoreRedefinition, List<Runtime.Debug.StackElementInformation>? debugInfo = null)
         => PrecompileVariable(CompiledVariables, variableDeclaration, ignoreRedefinition, null, debugInfo);
-    int PrecompileVariable(Stack<BrainfuckVariable> variables, CompiledVariableDefinition variableDeclaration, bool ignoreRedefinition, GeneralType? type = null, List<Runtime.StackElementInformation>? debugInfo = null)
+    int PrecompileVariable(Stack<BrainfuckVariable> variables, CompiledVariableDefinition variableDeclaration, bool ignoreRedefinition, GeneralType? type = null, List<Runtime.Debug.StackElementInformation>? debugInfo = null)
     {
         //if (variables.Any(other =>
         //        other.Identifier == variableDeclaration.Identifier &&
@@ -130,7 +131,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                             Identifier = variableDeclaration.Identifier,
                             Address = address2,
                             Size = size,
-                            Kind = Runtime.StackElementKind.Variable,
+                            Kind = Runtime.Debug.StackElementKind.Variable,
                             Type = variableDeclaration.Type,
                         });
 
@@ -155,7 +156,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                         Identifier = variableDeclaration.Identifier,
                         Address = address2,
                         Size = size,
-                        Kind = Runtime.StackElementKind.Variable,
+                        Kind = Runtime.Debug.StackElementKind.Variable,
                         Type = variableDeclaration.Type,
                     });
                 }
@@ -183,7 +184,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 Identifier = variableDeclaration.Identifier,
                 Address = address,
                 Size = FindSize(type, variableDeclaration),
-                Kind = Runtime.StackElementKind.Variable,
+                Kind = Runtime.Debug.StackElementKind.Variable,
                 Type = variableDeclaration.Type,
             });
             return 1;
@@ -207,7 +208,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     Identifier = variableDeclaration.Identifier,
                     Address = address2,
                     Size = size,
-                    Kind = Runtime.StackElementKind.Variable,
+                    Kind = Runtime.Debug.StackElementKind.Variable,
                     Type = variableDeclaration.Type,
                 });
                 return 1;
@@ -220,7 +221,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 Identifier = variableDeclaration.Identifier,
                 Address = address,
                 Size = FindSize(type, variableDeclaration),
-                Kind = Runtime.StackElementKind.Variable,
+                Kind = Runtime.Debug.StackElementKind.Variable,
                 Type = variableDeclaration.Type,
             });
             return 1;
@@ -250,6 +251,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
 
     bool GenerateSize(GeneralType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => type switch
     {
+        UnknownType v => GenerateSize(v, result, out error),
         PointerType v => GenerateSize(v, result, out error),
         ArrayType v => GenerateSize(v, result, out error),
         FunctionType v => GenerateSize(v, result, out error),
@@ -261,6 +263,11 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         TupleType v => GenerateSize(v, result, out error),
         _ => throw new UnreachableException(type.GetType().Name),
     };
+    bool GenerateSize(UnknownType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        error = new PossibleDiagnostic($"Unknown type");
+        return false;
+    }
     bool GenerateSize(PointerType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         error = null;
@@ -2162,14 +2169,14 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
     {
         using IDisposableProgress<float>? progressBar = Logger?.Progress(LogType.Debug);
 
-        Runtime.ScopeInformation scopeInformation = new()
+        Runtime.Debug.ScopeInformation scopeInformation = new()
         {
-            Location = new Runtime.SourceCodeLocation()
+            Location = new Runtime.Debug.SourceCodeLocation()
             {
                 Instructions = (Code.Length, Code.Length + 1),
                 Location = block.Location,
             },
-            Stack = new List<Runtime.StackElementInformation>(),
+            Stack = new List<Runtime.Debug.StackElementInformation>(),
         };
 
         using (DebugBlock(block.Location.Before()))
@@ -2974,7 +2981,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     TrashType = GeneralType.TryInsertTemplateParameters(function.Type, templateArguments),
                     Location = function.Definition.Location,
                 },
-                Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, ImmutableArray<Tokenizing.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
+                Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, ImmutableArray<Tokens.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
             };
             returnVariable = new BrainfuckVariable(Stack.PushVirtual(FindSize(GeneralType.TryInsertTemplateParameters(function.Type, templateArguments), function.Definition), callerPosition), false, false, null, FindSize(GeneralType.TryInsertTemplateParameters(function.Type, templateArguments), function.Definition), variableDeclaration);
         }
@@ -2992,32 +2999,32 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         CompiledVariables.PushIf(returnVariable);
         CompiledVariables.PushRange(compiledParameters);
 
-        Runtime.ScopeInformation scopeInformation = new()
+        Runtime.Debug.ScopeInformation scopeInformation = new()
         {
-            Location = new Runtime.SourceCodeLocation()
+            Location = new Runtime.Debug.SourceCodeLocation()
             {
                 Instructions = (Code.Length, Code.Length + 1),
                 Location = f.Body.Location,
             },
-            Stack = new List<Runtime.StackElementInformation>(),
+            Stack = new List<Runtime.Debug.StackElementInformation>(),
         };
 
         if (returnVariable is not null)
         {
-            scopeInformation.Stack.Add(new Runtime.StackElementInformation()
+            scopeInformation.Stack.Add(new Runtime.Debug.StackElementInformation()
             {
                 Address = returnVariable.Address,
                 Identifier = returnVariable.Identifier,
-                Kind = Runtime.StackElementKind.Internal,
+                Kind = Runtime.Debug.StackElementKind.Internal,
                 Size = returnVariable.Size,
                 Type = returnVariable.Type,
             });
         }
-        scopeInformation.Stack.AddRange(compiledParameters.Select(v => new Runtime.StackElementInformation()
+        scopeInformation.Stack.AddRange(compiledParameters.Select(v => new Runtime.Debug.StackElementInformation()
         {
             Address = v.Address,
             Identifier = v.Identifier,
-            Kind = Runtime.StackElementKind.Parameter,
+            Kind = Runtime.Debug.StackElementKind.Parameter,
             Size = v.Size,
             Type = v.Type,
         }));
@@ -3161,7 +3168,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     TrashType = function.Type,
                     Location = function.Definition.Location,
                 },
-                Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, ImmutableArray<Tokenizing.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
+                Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, ImmutableArray<Tokens.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
             };
             returnVariable = new BrainfuckVariable(Stack.PushVirtual(FindSize(function.Type, function.Definition.Type), callerPosition), false, false, null, FindSize(function.Type, function.Definition.Type), variableDeclaration);
         }
@@ -3179,29 +3186,29 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         CompiledVariables.PushIf(returnVariable);
         CompiledVariables.PushRange(compiledParameters);
 
-        Runtime.ScopeInformation scopeInformation = new()
+        Runtime.Debug.ScopeInformation scopeInformation = new()
         {
-            Location = new Runtime.SourceCodeLocation()
+            Location = new Runtime.Debug.SourceCodeLocation()
             {
                 Instructions = (Code.Length, Code.Length + 1),
                 Location = f.Body.Location,
             },
-            Stack = new List<Runtime.StackElementInformation>(),
+            Stack = new List<Runtime.Debug.StackElementInformation>(),
         };
 
-        scopeInformation.Stack.Add(new Runtime.StackElementInformation()
+        scopeInformation.Stack.Add(new Runtime.Debug.StackElementInformation()
         {
             Address = returnVariable.Address,
             Identifier = returnVariable.Identifier,
-            Kind = Runtime.StackElementKind.Internal,
+            Kind = Runtime.Debug.StackElementKind.Internal,
             Size = returnVariable.Size,
             Type = returnVariable.Type,
         });
-        scopeInformation.Stack.AddRange(compiledParameters.Select(v => new Runtime.StackElementInformation()
+        scopeInformation.Stack.AddRange(compiledParameters.Select(v => new Runtime.Debug.StackElementInformation()
         {
             Address = v.Address,
             Identifier = v.Identifier,
-            Kind = Runtime.StackElementKind.Parameter,
+            Kind = Runtime.Debug.StackElementKind.Parameter,
             Size = v.Size,
             Type = v.Type,
         }));
@@ -3297,7 +3304,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     TrashType = function.Type,
                     Location = function.Definition.Location,
                 },
-                Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, ImmutableArray<Tokenizing.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
+                Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, ImmutableArray<Tokens.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
             };
             GeneralType returnType = GeneralType.TryInsertTemplateParameters(function.Type, templateArguments);
             returnVariable = new BrainfuckVariable(Stack.PushVirtual(FindSize(returnType, function.Definition), callerPosition), false, false, null, FindSize(returnType, function.Definition), variableDeclaration);
@@ -3424,7 +3431,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     TrashType = newInstanceType,
                     Location = function.Location,
                 },
-                Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, ImmutableArray<Tokenizing.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
+                Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, ImmutableArray<Tokens.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
             }));
         }
         else if (newInstanceType.Is<StructType>())
@@ -3442,7 +3449,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                     TrashType = new PointerType(newInstanceType),
                     Location = function.Location,
                 },
-                Definition = new VariableDefinition(ImmutableArray<AttributeUsage>.Empty, ImmutableArray<Tokenizing.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
+                Definition = new VariableDefinition(ImmutableArray<AttributeDecorator>.Empty, ImmutableArray<Tokens.Token>.Empty, new MissingTypeInstance(function.Definition), new MissingToken(TokenType.Identifier, function.Definition.Position), null, function.File),
             }));
         }
         else

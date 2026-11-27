@@ -1,6 +1,6 @@
-﻿using LanguageCore.Runtime;
+﻿using Vibrissa.Runtime.Debug;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Generators.Brainfuck;
 
 public static class BrainfuckCode
 {

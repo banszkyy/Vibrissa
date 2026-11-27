@@ -1,7 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class TypeInstanceReference : TypeInstance, IEquatable<TypeInstanceReference?>
 {

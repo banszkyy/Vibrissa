@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 
-namespace LanguageCore.IL.Reflection;
+namespace Vibrissa.Generators.MSIL.Reflection;
 
 public class ILProxy
 {

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 [TestClass, TestCategory("Examples"), DoNotParallelize]
 public class ExampleTests

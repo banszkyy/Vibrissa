@@ -1,8 +1,8 @@
-using LanguageCore.Compiler;
-using LanguageCore.IR;
-using LanguageCore.Runtime;
+using Vibrissa.Compiler;
+using Vibrissa.IR;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Bytecode.Generator;
+namespace Vibrissa.Generators.Bytecode;
 
 public partial class CodeGeneratorForMain : CodeGenerator
 {

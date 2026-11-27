@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime.Bytecode;
 
 public readonly struct ExternalFunctionManaged : IExternalFunction
 {

@@ -1,9 +1,10 @@
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public partial class StatementCompiler
 {
@@ -588,7 +589,7 @@ public partial class StatementCompiler
                     Arguments = null,
                     RelevantFile = functionCall.File,
                     Identifier = functionCall.Identifier.Content,
-                    Converter = v => BuiltinType.Any,
+                    Converter = v => BuiltinType.Any, // FIXME why any?
                     AddCompilable = null,
                     ReturnType = null,
                 }, out FunctionQueryResult<CompiledFunctionDefinition>? result2, out _))
@@ -1992,7 +1993,7 @@ public partial class StatementCompiler
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
-                Type = BuiltinType.Any,
+                Type = BuiltinType.Any, // FIXME why any?
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
             };
@@ -2004,7 +2005,7 @@ public partial class StatementCompiler
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
-                Type = BuiltinType.Any,
+                Type = BuiltinType.Any, // FIXME why any?
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
             };
@@ -2586,7 +2587,7 @@ public partial class StatementCompiler
 
         if (!prevType.Is(out StructType? structType))
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Type `{prevType}` doesn't have any fields", field.Identifier, field.File, ignoreOnPartialSource: prevType.Equals(BuiltinType.Any)));
+            Diagnostics.Add(DiagnosticAt.Error($"Type `{prevType}` doesn't have any fields", field.Identifier, field.File, ignoreOnPartialSource: prevType.Equals(UnknownType.Instance)));
             return false;
         }
 
@@ -2752,7 +2753,7 @@ public partial class StatementCompiler
         if (itemType is null)
         {
             Diagnostics.Add(DiagnosticAt.Warning($"Could not infer the list element type", listValue));
-            itemType = BuiltinType.Any;
+            itemType = UnknownType.Instance;
         }
 
         ArrayType type = new(itemType, new CompiledConstantValue()

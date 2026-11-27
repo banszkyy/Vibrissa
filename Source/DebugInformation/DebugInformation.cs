@@ -1,4 +1,6 @@
-﻿namespace LanguageCore.Runtime;
+﻿using Vibrissa.Runtime.Bytecode;
+
+namespace Vibrissa.Runtime.Debug;
 
 [ExcludeFromCodeCoverage]
 public class DebugInformation : IDuplicatable<DebugInformation>
@@ -7,16 +9,16 @@ public class DebugInformation : IDuplicatable<DebugInformation>
     public readonly List<FunctionInformation> FunctionInformation;
     public readonly List<ScopeInformation> ScopeInformation;
     public readonly Dictionary<int, List<string>> CodeComments;
-    public readonly Dictionary<Uri, ImmutableArray<Tokenizing.Token>> OriginalFiles;
+    public readonly Dictionary<Uri, ImmutableArray<Tokens.Token>> OriginalFiles;
     public StackOffsets StackOffsets;
 
-    public DebugInformation(IEnumerable<KeyValuePair<Uri, ImmutableArray<Tokenizing.Token>>> originalFiles)
+    public DebugInformation(IEnumerable<KeyValuePair<Uri, ImmutableArray<Tokens.Token>>> originalFiles)
     {
         SourceCodeLocations = new List<SourceCodeLocation>();
         FunctionInformation = new List<FunctionInformation>();
         ScopeInformation = new List<ScopeInformation>();
         CodeComments = new Dictionary<int, List<string>>();
-        OriginalFiles = new Dictionary<Uri, ImmutableArray<Tokenizing.Token>>(originalFiles);
+        OriginalFiles = new Dictionary<Uri, ImmutableArray<Tokens.Token>>(originalFiles);
         StackOffsets = new StackOffsets(0, 0);
     }
 

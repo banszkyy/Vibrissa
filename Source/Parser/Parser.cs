@@ -1,7 +1,7 @@
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing;
 
 public sealed partial class Parser
 {
@@ -128,7 +128,7 @@ public sealed partial class Parser
     readonly List<FunctionDefinition> Functions = new();
     readonly List<FunctionDefinition> Operators = new();
     readonly List<StructDefinition> Structs = new();
-    readonly List<UsingDefinition> Usings = new();
+    readonly List<UsingDirective> Usings = new();
     readonly List<AliasDefinition> AliasDefinitions = new();
     readonly List<EnumDefinition> EnumDefinitions = new();
     readonly List<Statement> TopLevelStatements = new();
@@ -168,7 +168,7 @@ public sealed partial class Parser
         => new Parser(tokens, file, diagnostics, true).ParseInternal();
 
 #if UNITY
-    static readonly Unity.Profiling.ProfilerMarker _marker = new("LanguageCore.Parser");
+    static readonly Unity.Profiling.ProfilerMarker _marker = new("Vibrissa.Parser");
 #endif
     ParserResult ParseInternal()
     {
@@ -208,7 +208,7 @@ public sealed partial class Parser
         );
     }
 
-    bool ExpectUsing([NotNullWhen(true)] out UsingDefinition? usingDefinition)
+    bool ExpectUsing([NotNullWhen(true)] out UsingDirective? usingDefinition)
     {
         usingDefinition = null;
 
@@ -243,11 +243,11 @@ public sealed partial class Parser
         if (tokens.Count == 0)
         {
             Diagnostics.Add(DiagnosticAt.Error($"Expected identifier or string literal after keyword `{DeclarationKeywords.Using}`", keyword.Position.After(), File, false));
-            usingDefinition = new UsingDefinition(keyword, ImmutableArray.Create<Token>(new MissingToken(TokenType.Identifier, keyword.Position.After())), File);
+            usingDefinition = new UsingDirective(keyword, ImmutableArray.Create<Token>(new MissingToken(TokenType.Identifier, keyword.Position.After())), File);
             return true;
         }
 
-        usingDefinition = new UsingDefinition(keyword, tokens.ToImmutableArray(), File);
+        usingDefinition = new UsingDirective(keyword, tokens.ToImmutableArray(), File);
 
         if (!ExpectOperator(";"))
         { Diagnostics.Add(DiagnosticAt.Warning($"You forgot the semicolon", usingDefinition.Position.After(), File)); }
@@ -259,7 +259,7 @@ public sealed partial class Parser
     {
         while (true)
         {
-            if (!ExpectUsing(out UsingDefinition? usingDefinition)) break;
+            if (!ExpectUsing(out UsingDirective? usingDefinition)) break;
 
             Usings.Add(usingDefinition);
         }

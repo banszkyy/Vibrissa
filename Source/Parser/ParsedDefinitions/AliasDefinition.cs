@@ -1,7 +1,7 @@
-using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public class AliasDefinition :
     INode,
@@ -12,7 +12,7 @@ public class AliasDefinition :
     IExportable,
     IHaveAttributes
 {
-    public ImmutableArray<AttributeUsage> Attributes { get; }
+    public ImmutableArray<AttributeDecorator> Attributes { get; }
     public ImmutableArray<Token> Modifiers { get; }
     public Token Keyword { get; }
     public Token Identifier { get; }
@@ -23,9 +23,9 @@ public class AliasDefinition :
     public Location Location => new(Position, File);
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.TypeAlias;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.TypeAlias;
 
-    public AliasDefinition(ImmutableArray<AttributeUsage> attributes, ImmutableArray<Token> modifiers, Token keyword, Token identifier, TypeInstance value, Uri file)
+    public AliasDefinition(ImmutableArray<AttributeDecorator> attributes, ImmutableArray<Token> modifiers, Token keyword, Token identifier, TypeInstance value, Uri file)
     {
         Attributes = attributes;
         Modifiers = modifiers;

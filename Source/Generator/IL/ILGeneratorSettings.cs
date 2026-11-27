@@ -1,4 +1,4 @@
-namespace LanguageCore.IL.Generator;
+namespace Vibrissa.Generators.MSIL;
 
 public struct ILGeneratorSettings
 {

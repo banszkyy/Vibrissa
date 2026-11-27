@@ -1,7 +1,8 @@
 using System.Threading;
-using LanguageCore.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 [Flags]
 public enum OptimizationSettings : uint
@@ -42,7 +43,7 @@ public struct CompilerSettings
     public required ImmutableArray<ISourceProvider> SourceProviders { get; set; }
     public required RuntimeInfo RuntimeInfo { get; set; }
 
-    public Tokenizing.TokenizerSettings? TokenizerSettings { get; set; }
+    public Tokens.TokenizerSettings? TokenizerSettings { get; set; }
     public ImmutableHashSet<string> PreprocessorVariables { get; set; }
     public ImmutableArray<string> AdditionalImports { get; set; }
     public ImmutableArray<UserDefinedAttribute> UserDefinedAttributes { get; set; }

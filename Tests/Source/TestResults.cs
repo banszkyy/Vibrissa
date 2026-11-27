@@ -1,6 +1,7 @@
 using System.Xml;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Tests;
+namespace Vibrissa.Tests;
 
 static class TestResults
 {

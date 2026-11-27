@@ -1,7 +1,7 @@
-﻿using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public delegate bool ComputeValue(Expression value, out CompiledValue computedValue);
 public delegate bool FindType(Token token, Uri relevantFile, [NotNullWhen(true)] out GeneralType? computedValue, [NotNullWhen(false)] out PossibleDiagnostic? error);

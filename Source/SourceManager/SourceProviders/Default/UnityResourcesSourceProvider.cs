@@ -2,7 +2,7 @@
 using System.IO;
 using UnityEngine;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 public class UnityResourcesSourceProvider : ISourceProviderSync
 {

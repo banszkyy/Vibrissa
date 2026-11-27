@@ -1,9 +1,7 @@
-using LanguageCore.Runtime;
-
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 [Flags]
-public enum CanUseOn
+public enum AttributeScope
 {
     Function = 0x1,
     Struct = 0x2,

@@ -1,8 +1,8 @@
 ﻿#pragma warning disable IDE0059 // Unnecessary assignment of a value
 
-using LanguageCore.Compiler;
+using Vibrissa.Compiler;
 
-namespace LanguageCore.Brainfuck;
+namespace Vibrissa.Generators.Brainfuck;
 
 public static class Snippets
 {

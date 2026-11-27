@@ -1,7 +1,6 @@
-﻿using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public class CompiledGeneralFunctionDefinition :
     ICompiledDefinition<GeneralFunctionDefinition>,
@@ -24,8 +23,8 @@ public class CompiledGeneralFunctionDefinition :
     public Uri File => Definition.File;
     public Location Location => Definition.Location;
     public string Identifier => Definition.Identifier.Content;
-    CanUseOn IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
-    public ImmutableArray<AttributeUsage> Attributes => Definition.Attributes;
+    AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
+    public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
     public CompiledGeneralFunctionDefinition(GeneralType type, ImmutableArray<CompiledParameter> parameters, CompiledStruct context, GeneralFunctionDefinition functionDefinition)
     {

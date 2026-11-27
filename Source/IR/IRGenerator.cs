@@ -1,8 +1,16 @@
-using LanguageCore.Compiler;
+using System.IO;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.IR;
+namespace Vibrissa.IR;
 
-abstract class IRValue
+public sealed class IRResult
+{
+    public required IRBlock Root { get; init; }
+    public required List<(TemplateInstance<ICompiledFunctionDefinition> Function, IRBlock Body)> Functions { get; init; }
+}
+
+public abstract class IRValue
 {
     public readonly GeneralType Type;
 
@@ -11,7 +19,7 @@ abstract class IRValue
     public abstract override string ToString();
 }
 
-class IRTemporary : IRValue
+public class IRTemporary : IRValue
 {
     public readonly int Id;
 
@@ -23,7 +31,19 @@ class IRTemporary : IRValue
     public override string ToString() => $"t{Id}";
 }
 
-class IRVoid : IRValue
+public class IRFunctionRef : IRValue
+{
+    public readonly TemplateInstance<ICompiledFunctionDefinition> Function;
+
+    public IRFunctionRef(TemplateInstance<ICompiledFunctionDefinition> function) : base(new FunctionType(GeneralType.TryInsertTemplateParameters(function.Template.Type, function.TemplateArguments), function.Template.Parameters.ToImmutableArray(v => GeneralType.TryInsertTemplateParameters(v.Type, function.TemplateArguments)), false))
+    {
+        Function = function;
+    }
+
+    public override string ToString() => Function.Template.ToReadable();
+}
+
+public class IRVoid : IRValue
 {
     public IRVoid() : base(BuiltinType.Void)
     {
@@ -32,7 +52,7 @@ class IRVoid : IRValue
     public override string ToString() => $"void";
 }
 
-class IRConstant : IRValue
+public class IRConstant : IRValue
 {
     public required CompiledValue Value;
 
@@ -43,13 +63,35 @@ class IRConstant : IRValue
     public override string ToString() => Value.ToString();
 }
 
-class IRPhi : IRValue
+public class IRBigConstant : IRValue
+{
+    public required ImmutableArray<CompiledValue> Values;
+
+    public IRBigConstant(GeneralType type) : base(type)
+    {
+    }
+
+    public override string ToString() => string.Join(' ', Values);
+}
+
+public class IRString : IRValue
+{
+    public required CompiledString Value;
+
+    public IRString(GeneralType type) : base(type)
+    {
+    }
+
+    public override string ToString() => Value.ToString();
+}
+
+public class IRPhi : IRValue
 {
     public List<IRValue> Operands;
     public ImmutableArray<IRValue> Users;
     public IRBlock Block;
 
-    public IRPhi(IRBlock block) : base(BuiltinType.Any)
+    public IRPhi(IRBlock block) : base(UnknownType.Instance)
     {
         Operands = new();
         Users = ImmutableArray<IRValue>.Empty;
@@ -64,7 +106,7 @@ class IRPhi : IRValue
     public override string ToString() => $"phi()";
 }
 
-class IRCompilerVariable : IRValue
+public class IRCompilerVariable : IRValue
 {
     public readonly string Identifier;
 
@@ -76,12 +118,29 @@ class IRCompilerVariable : IRValue
     public override string ToString() => $"@{Identifier}";
 }
 
-abstract class IRStatement
+public class IRParameter : IRValue
+{
+    public readonly CompiledParameter Parameter;
+
+    public IRParameter(CompiledParameter parameter) : base(parameter.Type)
+    {
+        Parameter = parameter;
+    }
+
+    public override string ToString() => Parameter.Identifier;
+}
+
+public abstract class IRStatement
 {
     public abstract override string ToString();
 }
 
-enum IROperatorOp
+public abstract class IRAnyAssignment : IRStatement
+{
+    public required IRTemporary Target;
+}
+
+public enum IROperatorOp
 {
     Add,
     Subtract,
@@ -103,9 +162,8 @@ enum IROperatorOp
     CompareNEQ,
 }
 
-class IROperator : IRStatement
+public class IROperator : IRAnyAssignment
 {
-    public required IRTemporary Target;
     public required IROperatorOp Operator;
     public required IRValue Left;
     public required IRValue Right;
@@ -134,33 +192,32 @@ class IROperator : IRStatement
     }} {Right}";
 }
 
-class IRAssignment : IRStatement
+public class IRAssignment : IRAnyAssignment
 {
-    public required IRTemporary Target;
     public required IRValue Value;
 
     public override string ToString() => $"{Target} = {Value}";
 }
 
-class IRFunctionCall : IRStatement
+public class IRFunctionCall : IRStatement
 {
     public required IRTemporary? ReturnValue;
     public required ImmutableArray<IRValue> Arguments;
-    public required TemplateInstance<ICompiledFunctionDefinition> Function;
+    public required IRValue Function;
 
-    public override string ToString() => $"{(ReturnValue is null ? null : $"{ReturnValue} = ")}...({string.Join(", ", Arguments)})";
+    public override string ToString() => $"{(ReturnValue is null ? null : $"{ReturnValue} = ")}{Function}({string.Join(", ", Arguments)})";
 }
 
-class IRExternalFunctionCall : IRStatement
+public class IRExternalFunctionCall : IRStatement
 {
     public required IRTemporary? ReturnValue;
     public required ImmutableArray<IRValue> Arguments;
-    public required Runtime.IExternalFunction Function;
+    public required Runtime.Bytecode.IExternalFunction Function;
 
-    public override string ToString() => $"{(ReturnValue is null ? null : $"{ReturnValue} = ")}...({string.Join(", ", Arguments)})";
+    public override string ToString() => $"{(ReturnValue is null ? null : $"{ReturnValue} = ")}{Function}({string.Join(", ", Arguments)})";
 }
 
-class IRIndirectAssignment : IRStatement
+public class IRIndirectAssignment : IRStatement
 {
     public required IRValue TargetAddress;
     public required IRValue Value;
@@ -168,18 +225,26 @@ class IRIndirectAssignment : IRStatement
     public override string ToString() => $"*({TargetAddress}) = {Value}";
 }
 
-class IRReturn : IRStatement
+public class IRCrash : IRStatement
+{
+    public required IRValue Value;
+
+    public override string ToString() => $"{StatementKeywords.Crash} {Value}";
+}
+
+public class IRReturn : IRStatement
 {
     public IRValue? Value;
 
     public override string ToString() => Value is null ? $"return" : $"return {Value}";
 }
 
-abstract class IRBlock
+public abstract class IRBlock
 {
-    public int Id;
-    public ImmutableArray<IRStatement> Statements;
-    public readonly List<IRBlock> Preds;
+    public int Id { get; }
+    public ImmutableArray<IRStatement> Statements { get; set; }
+    public List<IRBlock> Preds { get; }
+    public abstract ImmutableArray<IRBlock> Nexts { get; }
 
     protected IRBlock(int id, ImmutableArray<IRStatement> statements)
     {
@@ -189,38 +254,41 @@ abstract class IRBlock
     }
 }
 
-class IRSimpleBlock : IRBlock
+public class IRSimpleBlock : IRBlock
 {
-    public IRBlock? Next;
+    public IRBlock? Next { get; set; }
+    public override ImmutableArray<IRBlock> Nexts => Next is null ? ImmutableArray<IRBlock>.Empty : ImmutableArray.Create(Next);
 
     public IRSimpleBlock(int id, ImmutableArray<IRStatement> statements) : base(id, statements)
     {
     }
 }
 
-class IRBranch : IRBlock
+public class IRBranch : IRBlock
 {
-    public required IRValue Condition;
-    public required IRBlock True;
-    public required IRBlock False;
+    public required IRValue Condition { get; init; }
+    public required IRBlock True { get; set; }
+    public required IRBlock False { get; set; }
+
+    public override ImmutableArray<IRBlock> Nexts => ImmutableArray.Create(True, False);
 
     public IRBranch(int id, ImmutableArray<IRStatement> statements) : base(id, statements)
     {
     }
 }
 
-class IRLocalVersion
+public class IRLocalVersion
 {
     public required IRTemporary Temporary;
-    public IRBlock? Block;
+    public required IRBlock? Block;
 }
 
-class IRLocal
+public class IRLocal
 {
     public readonly List<IRLocalVersion> Values = new();
 }
 
-class IRBuilder
+public class IRBuilder
 {
     public IRBlock? PreviousBlock;
     public readonly List<IRStatement> Statements;
@@ -247,7 +315,7 @@ class IRBuilder
 
     public void FinishLocals(IRBlock block)
     {
-        foreach (IRAssignment statement in block.Statements.OfType<IRAssignment>())
+        foreach (IRAnyAssignment statement in block.Statements.OfType<IRAnyAssignment>())
         {
             for (int i = 0; i < UnfinishedLocals.Count; i++)
             {
@@ -287,11 +355,13 @@ class IRBuilder
     }
 }
 
-class IRGenerator
+public class IRGenerator
 {
     readonly CompilerResult CompilerResult;
     readonly Dictionary<string, Dictionary<IRBlock, IRValue>> Variables = new();
     readonly HashSet<IRBlock> SealedBlocks = new();
+    readonly Queue<TemplateInstance<ICompiledFunctionDefinition>> FunctionsQueue = new();
+    readonly HashSet<TemplateInstance<ICompiledFunctionDefinition>> CompiledFunctions = new();
 
     void WriteVariable(string variable, IRBlock block, IRValue value)
     {
@@ -381,7 +451,81 @@ class IRGenerator
         CompilerResult = compilerResult;
     }
 
-    IRValue EmitExpression(CompiledSizeof expression, IRBuilder builder) { throw new NotImplementedException(); }
+    IRValue EmitSizeof(CompiledTypeExpression expression, IRBuilder builder)
+    {
+        switch (expression)
+        {
+            case CompiledAliasTypeExpression v: return EmitSizeof(v.Value, builder);
+            case CompiledArrayTypeExpression v:
+            {
+                IRTemporary res = builder.NewTemporary(BuiltinType.I32);
+                IRValue a = EmitSizeof(v.Of, builder);
+                builder.Statements.Add(new IRAssignment()
+                {
+                    Target = res,
+                    Value = a,
+                });
+                if (v.Length is null) throw new NotImplementedException();
+                IRValue b = EmitExpression(v.Length, builder);
+                IRTemporary res1 = builder.NewTemporary(BuiltinType.I32);
+                builder.Statements.Add(new IROperator()
+                {
+                    Target = res1,
+                    Left = res,
+                    Right = b,
+                    Operator = IROperatorOp.Multiply,
+                });
+                return res1;
+            }
+            case CompiledBuiltinTypeExpression v:
+                return v.RuntimeType switch
+                {
+                    RuntimeType.Null => new IRConstant(BuiltinType.I32) { Value = 0 },
+                    RuntimeType.U8 => new IRConstant(BuiltinType.I32) { Value = 1 },
+                    RuntimeType.I8 => new IRConstant(BuiltinType.I32) { Value = 1 },
+                    RuntimeType.U16 => new IRConstant(BuiltinType.I32) { Value = 2 },
+                    RuntimeType.I16 => new IRConstant(BuiltinType.I32) { Value = 2 },
+                    RuntimeType.U32 => new IRConstant(BuiltinType.I32) { Value = 4 },
+                    RuntimeType.I32 => new IRConstant(BuiltinType.I32) { Value = 4 },
+                    RuntimeType.F32 => new IRConstant(BuiltinType.I32) { Value = 4 },
+                    _ => throw new UnreachableException(),
+                };
+            case CompiledEnumTypeExpression: throw new NotImplementedException();
+            case CompiledFunctionTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
+            case CompiledUnresolvedTemplateTypeExpression: throw new UnreachableException();
+            case CompiledPointerTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
+            case CompiledReferenceTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
+            case CompiledStructTypeExpression:
+            {
+                throw new NotImplementedException();
+                //IRTemporary res = builder.NewTemporary(BuiltinType.I32);
+                //builder.Statements.Add(new IRAssignment()
+                //{
+                //    Target = res,
+                //    Value = new IRConstant(BuiltinType.I32) { Value = 0 },
+                //});
+                //foreach (CompiledField field in v.Struct.Fields)
+                //{
+                //    IRValue s = EmitSizeof(GeneralType.TryInsertTemplateParameters(field.Type, v.TemplateArguments));
+                //    IRTemporary res1 = builder.NewTemporary(BuiltinType.I32);
+                //    builder.Statements.Add(new IROperator()
+                //    {
+                //        Target = res1,
+                //        Left = res,
+                //        Right = s,
+                //        Operator = IROperatorOp.Add,
+                //    });
+                //    res = res1;
+                //}
+                //return res;
+            }
+            default: throw new UnreachableException();
+        }
+    }
+    IRValue EmitExpression(CompiledSizeof expression, IRBuilder builder)
+    {
+        return EmitSizeof(expression.Of, builder);
+    }
     IRValue EmitExpression(CompiledBinaryOperatorCall expression, IRBuilder builder)
     {
         IRValue left = EmitExpression(expression.Left, builder);
@@ -404,10 +548,10 @@ class IRGenerator
             ">" => IROperatorOp.CompareGT,
             ">=" => IROperatorOp.CompareGEQ,
             "<" => IROperatorOp.CompareLT,
-            "</" => IROperatorOp.CompareLEQ,
+            "<=" => IROperatorOp.CompareLEQ,
             "==" => IROperatorOp.CompareEQ,
             "!=" => IROperatorOp.CompareNEQ,
-            _ => throw new NotImplementedException(expression.Operator),
+            _ => throw new UnreachableException(expression.Operator),
         };
 
         IRTemporary target = builder.NewTemporary(expression.Type);
@@ -443,6 +587,7 @@ class IRGenerator
         else
         {
             IRTemporary temp = builder.NewTemporary(expression.Type);
+            bool ok = false;
             foreach (IRLocalVersion item in local.Values)
             {
                 if (item.Block is null) continue;
@@ -452,12 +597,18 @@ class IRGenerator
                     Target = temp,
                     Value = item.Temporary,
                 });
+                //if (ok) throw new NotImplementedException();
+                ok = true;
             }
+            if (!ok) throw new NotImplementedException();
             return temp;
         }
     }
     IRValue EmitExpression(CompiledExpressionVariableAccess expression, IRBuilder builder) { throw new NotImplementedException(); }
-    IRValue EmitExpression(CompiledParameterAccess expression, IRBuilder builder) { throw new NotImplementedException(); }
+    IRValue EmitExpression(CompiledParameterAccess expression, IRBuilder builder)
+    {
+        return new IRParameter(expression.Parameter);
+    }
     IRValue EmitExpression(CompiledFunctionReference expression, IRBuilder builder) { throw new NotImplementedException(); }
     IRValue EmitExpression(CompiledLabelReference expression, IRBuilder builder) { throw new NotImplementedException(); }
     IRValue EmitExpression(CompiledFieldAccess expression, IRBuilder builder) { throw new NotImplementedException(); }
@@ -486,14 +637,15 @@ class IRGenerator
         IRTemporary? returnValue = null;
         if (expression.SaveValue && expression.Function.Template.ReturnSomething)
         {
-            returnValue = builder.NewTemporary(GeneralType.TryInsertTypeParameters(expression.Function.Template.Type, expression.Function.TypeArguments));
+            returnValue = builder.NewTemporary(GeneralType.TryInsertTemplateParameters(expression.Function.Template.Type, expression.Function.TemplateArguments));
         }
         builder.Statements.Add(new IRFunctionCall()
         {
-            Function = expression.Function,
+            Function = new IRFunctionRef(expression.Function),
             Arguments = arguments.ToImmutableArray(),
             ReturnValue = returnValue,
         });
+        FunctionsQueue.Enqueue(expression.Function);
         return returnValue as IRValue ?? new IRVoid();
     }
     void EmitDeallocator(IRTemporary value, CompiledCleanup cleanup, IRBuilder builder)
@@ -555,10 +707,10 @@ class IRGenerator
             }
         }
 
-        CompiledFunction? f = Functions.FirstOrDefault(v => Utils.ReferenceEquals(v.Function, cleanup.Destructor.Template) && StatementCompiler.TypeArgumentsEquals(v.TypeArguments, cleanup.Destructor.TypeArguments));
+        CompiledFunction? f = Functions.FirstOrDefault(v => Utils.ReferenceEquals(v.Function, cleanup.Destructor.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, cleanup.Destructor.TemplateArguments));
         if (f is null)
         {
-            Diagnostics.Add(DiagnosticAt.Internal($"Function \"{cleanup.Destructor.Template.ToReadable()}\" wasn't compiled", cleanup));
+            Diagnostics.Add(DiagnosticAt.Internal($"Function `{cleanup.Destructor.Template.ToReadable()}` wasn't compiled", cleanup));
             return;
         }
 
@@ -612,8 +764,26 @@ class IRGenerator
         EmitStatement(expression.Statement, builder);
         return new IRVoid();
     }
-    IRValue EmitExpression(CompiledString expression, IRBuilder builder) { throw new NotImplementedException(); }
-    IRValue EmitExpression(CompiledStackString expression, IRBuilder builder) { throw new NotImplementedException(); }
+    IRValue EmitExpression(CompiledString expression, IRBuilder builder)
+    {
+        return new IRString(expression.Type)
+        {
+            Value = expression
+        };
+    }
+    IRValue EmitExpression(CompiledStackString expression, IRBuilder builder)
+    {
+        CompiledValue[] res = new CompiledValue[expression.Value.Length + (expression.IsNullTerminated ? 1 : 0)];
+        for (int i = 0; i < expression.Value.Length; i++)
+        {
+            res[i] = expression.IsUTF8 ? CompiledValue.CreateUnsafe(expression.Value[i], RuntimeType.U8) : CompiledValue.CreateUnsafe(expression.Value[i], RuntimeType.U16);
+        }
+        if (expression.IsNullTerminated) res[^1] = expression.IsUTF8 ? CompiledValue.CreateUnsafe(0, RuntimeType.U8) : CompiledValue.CreateUnsafe(0, RuntimeType.U16);
+        return new IRBigConstant(expression.Type)
+        {
+            Values = res.ToImmutableArray(),
+        };
+    }
     IRValue EmitExpression(CompiledLambda expression, IRBuilder builder) { throw new NotImplementedException(); }
     IRValue EmitExpression(CompiledCompilerVariableAccess expression, IRBuilder builder)
     {
@@ -652,33 +822,27 @@ class IRGenerator
         CompiledLambda v => EmitExpression(v, builder),
         CompiledCompilerVariableAccess v => EmitExpression(v, builder),
         CompiledArgument v => EmitExpression(v, builder),
-        _ => throw new NotImplementedException($"Unimplemented expression \"{expression.GetType().Name}\""),
+        _ => throw new NotImplementedException($"Unimplemented expression `{expression.GetType().Name}`"),
     };
 
     void EmitStatement(CompiledVariableDefinition statement, IRBuilder builder)
     {
-        IRLocal local = new();
-
         if (statement.InitialValue is not null)
         {
-            IRValue value = EmitExpression(statement.InitialValue, builder);
-            IRTemporary temp = builder.NewTemporary(statement.Type);
-            builder.Statements.Add(new IRAssignment()
+            EmitStatement(new CompiledSetter()
             {
-                Target = temp,
-                Value = value,
-            });
-
-            IRLocalVersion newVersion = new()
-            {
-                Temporary = temp,
-                Block = null,
-            };
-            builder.UnfinishedLocals.Add(newVersion);
-            local.Values.Add(newVersion);
+                Target = new CompiledVariableAccess()
+                {
+                    Variable = statement,
+                    Type = statement.Type,
+                    Location = statement.Location,
+                    SaveValue = true,
+                },
+                Value = statement.InitialValue,
+                IsCompoundAssignment = false,
+                Location = statement.Location,
+            }, builder);
         }
-
-        builder.Locals.Add(statement.Identifier, local);
     }
     void EmitStatement(CompiledReturn statement, IRBuilder builder)
     {
@@ -695,7 +859,14 @@ class IRGenerator
             builder.Statements.Add(new IRReturn());
         }
     }
-    void EmitStatement(CompiledCrash statement, IRBuilder builder) { throw new NotImplementedException(); }
+    void EmitStatement(CompiledCrash statement, IRBuilder builder)
+    {
+        IRValue value = EmitExpression(statement.Value, builder);
+        builder.Statements.Add(new IRCrash()
+        {
+            Value = value,
+        });
+    }
     void EmitStatement(CompiledBreak statement, IRBuilder builder) { throw new NotImplementedException(); }
     void EmitStatement(CompiledDelete statement, IRBuilder builder) { throw new NotImplementedException(); }
     void EmitStatement(CompiledGoto statement, IRBuilder builder) { throw new NotImplementedException(); }
@@ -708,7 +879,10 @@ class IRGenerator
                 IRValue value = EmitExpression(statement.Value, builder);
 
                 IRTemporary target = builder.NewTemporary(value.Type);
-                IRLocal local = builder.Locals[v.Variable.Identifier];
+                if (!builder.Locals.TryGetValue(v.Variable.Identifier, out IRLocal? local))
+                {
+                    local = builder.Locals[v.Variable.Identifier] = new IRLocal();
+                }
 
                 IRLocalVersion newVersion = new()
                 {
@@ -738,17 +912,14 @@ class IRGenerator
                 break;
             }
             default:
-                throw new NotImplementedException(statement.Target.GetType().Name);
+                throw new UnreachableException(statement.Target.GetType().Name);
         }
     }
     void EmitStatement(CompiledWhileLoop statement, IRBuilder builder)
     {
-        IRSimpleBlock previousBlock = new(builder.NextBlockId(), builder.CompileStatements());
-        builder.FinishLocals(previousBlock);
-        builder.FinishBlocks(previousBlock);
-
         IRValue condition = EmitExpression(statement.Condition, builder);
-        ImmutableArray<IRStatement> conditionStatements = builder.CompileStatements();
+
+        ImmutableArray<IRStatement> previousStatements = builder.CompileStatements();
 
         EmitStatement(statement.Body, builder);
         IRSimpleBlock trueBranch = new(builder.NextBlockId(), builder.CompileStatements());
@@ -756,16 +927,16 @@ class IRGenerator
 
         IRSimpleBlock falseBranch = new(builder.NextBlockId(), ImmutableArray<IRStatement>.Empty);
 
-        IRBranch branch = new(builder.NextBlockId(), conditionStatements)
+        IRBranch block = new(builder.NextBlockId(), previousStatements)
         {
             Condition = condition,
             True = trueBranch,
             False = falseBranch,
         };
-        builder.FinishLocals(branch);
+        builder.FinishLocals(block);
+        builder.FinishBlocks(block);
 
-        previousBlock.Next = branch;
-        trueBranch.Next = branch;
+        trueBranch.Next = block;
 
         builder.UnfinishedBlocks.Add(falseBranch);
     }
@@ -837,17 +1008,17 @@ class IRGenerator
             case CompiledBlock v: EmitStatement(v, builder); break;
             case CompiledLabelDeclaration v: EmitStatement(v, builder); break;
             case CompiledEmptyStatement: break;
-            default: throw new NotImplementedException($"Unimplemented statement \"{statement.GetType().Name}\"");
+            default: throw new UnreachableException(statement.GetType().Name);
         }
     }
 
-    IRSimpleBlock Generate()
+    IRBlock EmitFullBlock(ImmutableArray<CompiledStatement> statements)
     {
         IRBuilder builder = new();
         IRSimpleBlock root = new(builder.NextBlockId(), ImmutableArray<IRStatement>.Empty);
         builder.UnfinishedBlocks.Add(root);
 
-        foreach (CompiledStatement statement in CompilerResult.Statements)
+        foreach (CompiledStatement statement in statements)
         {
             EmitStatement(statement, builder);
         }
@@ -856,59 +1027,166 @@ class IRGenerator
         builder.FinishLocals(end);
         builder.FinishBlocks(end);
 
-        HashSet<int> printedBlocks = new();
+        return Collapse(root);
+    }
 
-        static void PrintBlock(IRBlock? block, HashSet<int> printedBlocks)
+    static IRBlock Collapse(IRBlock root)
+    {
+        HashSet<IRBlock> allBlocks = new();
+        Queue<IRBlock> r = new();
+        r.Enqueue(root);
+        while (r.TryDequeue(out IRBlock? b))
         {
+            if (!allBlocks.Add(b)) continue;
+            switch (b)
+            {
+                case IRSimpleBlock simpleBlock:
+                    if (simpleBlock.Next is not null) r.Enqueue(simpleBlock.Next);
+                    break;
+                case IRBranch branch:
+                    if (branch.True is not null) r.Enqueue(branch.True);
+                    if (branch.False is not null) r.Enqueue(branch.False);
+                    break;
+                default:
+                    throw new UnreachableException();
+            }
+        }
+
+        foreach (IRBlock block in allBlocks)
+        {
+            if (block.Statements.Length > 0) continue;
+
+            IRBlock? endShortcut = null;
             switch (block)
             {
-                case IRSimpleBlock v: PrintSimpleBlock(v, printedBlocks); break;
-                case IRBranch v: PrintBranch(v, printedBlocks); break;
-                default: break;
+                case IRSimpleBlock simpleBlock:
+                    if (simpleBlock.Next is null) break;
+                    endShortcut = simpleBlock.Next;
+                    break;
+                case IRBranch branch:
+                    if (branch.Condition is IRConstant constant)
+                    {
+                        if (constant.Value)
+                        {
+                            endShortcut = branch.True;
+                        }
+                        else
+                        {
+                            endShortcut = branch.False;
+                        }
+                    }
+                    break;
+                default:
+                    throw new UnreachableException();
             }
-        }
 
-        static void PrintBranch(IRBranch branch, HashSet<int> printedBlocks)
-        {
-            if (!printedBlocks.Add(branch.Id)) return;
+            if (endShortcut is null) continue;
 
-            Debug.WriteLine(null);
-            Debug.WriteLine($"{branch.Id}:");
-
-            foreach (IRStatement item in branch.Statements)
+            if (root == block) root = endShortcut;
+            foreach (IRBlock other in allBlocks)
             {
-                Debug.WriteLine(item.ToString());
+                switch (other)
+                {
+                    case IRSimpleBlock otherSimpleBlock:
+                        if (otherSimpleBlock.Next == block) otherSimpleBlock.Next = endShortcut;
+                        break;
+                    case IRBranch otherBranch:
+                        if (otherBranch.True == block) otherBranch.True = endShortcut;
+                        if (otherBranch.False == block) otherBranch.False = endShortcut;
+                        break;
+                    default:
+                        throw new UnreachableException();
+                }
             }
-
-            Debug.WriteLine($"if {branch.Condition} -> {branch.True.Id}");
-            Debug.WriteLine($"else -> {branch.False.Id}");
-
-            PrintBlock(branch.True, printedBlocks);
-            PrintBlock(branch.False, printedBlocks);
         }
-
-        static void PrintSimpleBlock(IRSimpleBlock block, HashSet<int> printedBlocks)
-        {
-            if (!printedBlocks.Add(block.Id)) return;
-
-            Debug.WriteLine(null);
-            Debug.WriteLine($"{block.Id}:");
-
-            foreach (IRStatement item in block.Statements)
-            {
-                Debug.WriteLine(item.ToString());
-            }
-
-            Debug.WriteLine($"-> {block.Next?.Id.ToString() ?? "null"}");
-
-            PrintBlock(block.Next, printedBlocks);
-        }
-
-        PrintSimpleBlock(root, printedBlocks);
 
         return root;
     }
 
-    public static IRSimpleBlock Generate(CompilerResult compilerResult) => new IRGenerator(compilerResult).Generate();
-}
+    IRResult Generate()
+    {
+        IRBlock root = EmitFullBlock(CompilerResult.Statements);
 
+        List<(TemplateInstance<ICompiledFunctionDefinition> Function, IRBlock Body)> fs = new();
+        while (FunctionsQueue.TryDequeue(out TemplateInstance<ICompiledFunctionDefinition>? f))
+        {
+            if (CompiledFunctions.Contains(f)) continue;
+            CompiledFunctions.Add(f);
+
+            CompiledFunction? w = CompilerResult.Functions.FirstOrDefault(v => Utils.ReferenceEquals(v.Function, f.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, f.TemplateArguments));
+            if (w is null) continue;
+
+            IRBlock block = EmitFullBlock(w.Body.Statements);
+            fs.Add((f, block));
+        }
+
+        return new()
+        {
+            Root = root,
+            Functions = fs,
+        };
+    }
+
+    static void Dump(IRBlock? block, HashSet<int> printedBlocks, TextWriter writer)
+    {
+        switch (block)
+        {
+            case IRSimpleBlock v: Dump(v, printedBlocks, writer); break;
+            case IRBranch v: Dump(v, printedBlocks, writer); break;
+            default: break;
+        }
+    }
+
+    static void Dump(IRBranch branch, HashSet<int> printedBlocks, TextWriter writer)
+    {
+        if (!printedBlocks.Add(branch.Id)) return;
+
+        writer.WriteLine();
+        writer.WriteLine($"{branch.Id}:");
+
+        foreach (IRStatement item in branch.Statements)
+        {
+            writer.WriteLine(item.ToString());
+        }
+
+        writer.WriteLine($"if {branch.Condition} -> {branch.True.Id}");
+        writer.WriteLine($"else -> {branch.False.Id}");
+
+        Dump(branch.True, printedBlocks, writer);
+        Dump(branch.False, printedBlocks, writer);
+    }
+
+    static void Dump(IRSimpleBlock block, HashSet<int> printedBlocks, TextWriter writer)
+    {
+        if (!printedBlocks.Add(block.Id)) return;
+
+        writer.WriteLine();
+        writer.WriteLine($"{block.Id}:");
+
+        foreach (IRStatement item in block.Statements)
+        {
+            writer.WriteLine(item.ToString());
+        }
+
+        writer.WriteLine($"-> {block.Next?.Id.ToString() ?? "null"}");
+
+        Dump(block.Next, printedBlocks, writer);
+    }
+
+    public static void Dump(IRSimpleBlock root, TextWriter writer) => Dump(root, new(), writer);
+
+    public static void Dump(IRResult result, TextWriter writer)
+    {
+        foreach ((TemplateInstance<ICompiledFunctionDefinition> function, IRBlock block) in result.Functions)
+        {
+            writer.WriteLine(function.Template.ToReadable());
+            writer.WriteLine('{');
+            Dump(block, new(), writer);
+            writer.WriteLine('}');
+            writer.WriteLine();
+        }
+        Dump(result.Root, new(), writer);
+    }
+
+    public static IRResult Generate(CompilerResult compilerResult) => new IRGenerator(compilerResult).Generate();
+}

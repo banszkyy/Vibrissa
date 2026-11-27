@@ -1,6 +1,7 @@
 using Logger;
+using Vibrissa.Source;
 
-namespace LanguageCore;
+namespace Vibrissa.Logging;
 
 [ExcludeFromCodeCoverage]
 public class PrettyConsoleLogger : IDiagnosticsLogger, ITraceLogger

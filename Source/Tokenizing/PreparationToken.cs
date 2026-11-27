@@ -1,4 +1,4 @@
-﻿namespace LanguageCore.Tokenizing;
+﻿namespace Vibrissa.Tokens;
 
 sealed class PreparationToken :
     IPositioned,

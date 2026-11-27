@@ -1,4 +1,4 @@
-﻿namespace LanguageCore;
+﻿namespace Vibrissa;
 
 public struct MutableRange<T> :
     IEquatable<MutableRange<T>>,

@@ -1,6 +1,7 @@
-using LanguageCore.Compiler;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 public static partial class Stringifier
 {

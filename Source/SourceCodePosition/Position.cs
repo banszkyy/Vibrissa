@@ -1,4 +1,4 @@
-﻿namespace LanguageCore;
+﻿namespace Vibrissa;
 
 public readonly struct Position :
     IEquatable<Position>,

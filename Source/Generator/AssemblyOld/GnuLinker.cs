@@ -1,6 +1,6 @@
 ﻿using System.IO;
 
-namespace LanguageCore.Assembly;
+namespace Vibrissa.Generators.Assembly;
 
 [ExcludeFromCodeCoverage]
 public class GnuLinkerException : Exception

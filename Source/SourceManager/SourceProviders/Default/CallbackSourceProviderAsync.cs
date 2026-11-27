@@ -2,7 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace LanguageCore;
+namespace Vibrissa.Source;
 
 #if UNITY
 public delegate UnityEngine.Awaitable<Stream>? FileParser(Uri file, CancellationToken cancellationToken);

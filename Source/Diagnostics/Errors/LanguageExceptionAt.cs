@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Source;
 
-namespace LanguageCore;
+namespace Vibrissa;
 
 [ExcludeFromCodeCoverage]
 public class LanguageExceptionAt : LanguageException
@@ -110,7 +110,7 @@ public class LanguageExceptionAt : LanguageException
         return (line, result.ToString());
     }
 
-    public static string? GetArrows(Position position, IEnumerable<Tokenizing.Token> text)
+    public static string? GetArrows(Position position, IEnumerable<Tokens.Token> text)
     {
         if (position.AbsoluteRange == 0) return null;
         if (position == Position.UnknownPosition) return null;
@@ -118,8 +118,8 @@ public class LanguageExceptionAt : LanguageException
         { return null; }
 
         StringBuilder lineBuilder = new();
-        Tokenizing.Token? prevToken = null;
-        foreach (Tokenizing.Token token in text)
+        Tokens.Token? prevToken = null;
+        foreach (Tokens.Token token in text)
         {
             if (token.Position.Range.Start.Line != position.Range.Start.Line)
             {

@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime;
 
 [SuppressMessage("Quality", "MY003")]
 public static unsafe class MemoryUtils

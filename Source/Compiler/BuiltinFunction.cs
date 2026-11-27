@@ -1,6 +1,4 @@
-using LanguageCore.Compiler;
-
-namespace LanguageCore;
+namespace Vibrissa.Compiler;
 
 public class BuiltinFunction
 {

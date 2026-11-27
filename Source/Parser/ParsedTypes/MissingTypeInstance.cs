@@ -1,6 +1,6 @@
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
-public class MissingTypeInstance : TypeInstance
+public class MissingTypeInstance : TypeInstance, IMissingNode
 {
     public override Position Position { get; }
 

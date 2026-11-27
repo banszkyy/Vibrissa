@@ -1,6 +1,6 @@
-﻿using LanguageCore.Compiler;
+﻿using Vibrissa.Compiler;
 
-namespace LanguageCore.Brainfuck.Generator;
+namespace Vibrissa.Generators.Brainfuck;
 
 public class BrainfuckVariable :
     IIdentifiable<string>,

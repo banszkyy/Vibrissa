@@ -1,7 +1,7 @@
-﻿using LanguageCore.Compiler;
-using LanguageCore.Tokenizing;
+﻿using Vibrissa.Compiler;
+using Vibrissa.Tokens;
 
-namespace LanguageCore.Parser;
+namespace Vibrissa.Parsing.AST;
 
 public abstract class FunctionThingDefinition :
     INode,
@@ -17,10 +17,10 @@ public abstract class FunctionThingDefinition :
     public ImmutableArray<Token> Modifiers { get; }
     public Token Identifier { get; }
     public ParameterDefinitionCollection Parameters { get; }
-    public Statements.Block? Block { get; }
-    public TemplateInfo? Template { get; }
+    public AST.Block? Block { get; }
+    public TemplateDecorator? Template { get; }
     public Uri File { get; }
-    public abstract ImmutableArray<AttributeUsage> Attributes { get; }
+    public abstract ImmutableArray<AttributeDecorator> Attributes { get; }
 
     public Location Location => new(Position, File);
     /// <summary>
@@ -32,7 +32,7 @@ public abstract class FunctionThingDefinition :
     public bool IsInline => Modifiers.Contains(ModifierKeywords.Inline);
     public virtual bool IsTemplate => Template is not null;
 
-    CanUseOn IHaveAttributes.AttributeUsageKind => CanUseOn.Function;
+    AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Function;
 
     public virtual Position Position =>
         new Position(Identifier)
@@ -54,8 +54,8 @@ public abstract class FunctionThingDefinition :
         ImmutableArray<Token> modifiers,
         Token identifier,
         ParameterDefinitionCollection parameters,
-        TemplateInfo? template,
-        Statements.Block? block,
+        TemplateDecorator? template,
+        AST.Block? block,
         Uri file)
     {
         Modifiers = modifiers;

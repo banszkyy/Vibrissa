@@ -1,6 +1,8 @@
 ﻿using System.Runtime.InteropServices;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
 
-namespace LanguageCore.Runtime;
+namespace Vibrissa.Runtime;
 
 public static class HeapUtils
 {

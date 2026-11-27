@@ -1,6 +1,6 @@
-﻿using LanguageCore.Parser;
+﻿using Vibrissa.Parsing.AST;
 
-namespace LanguageCore.Compiler;
+namespace Vibrissa.Compiler;
 
 public abstract class GeneralType :
     IEquatable<GeneralType>,
@@ -57,8 +57,8 @@ public abstract class GeneralType :
     public abstract override bool Equals(object? obj);
     public abstract bool Equals(GeneralType? other);
     public abstract bool Equals(TypeInstance? other);
-    public abstract override int GetHashCode();
     public abstract override string ToString();
+    public override int GetHashCode() => base.GetHashCode();
     public bool Equals(BasicType other) => FinalValue is BuiltinType builtinType && builtinType.Type == other;
     public bool Equals(RuntimeType other) => FinalValue switch
     {
@@ -223,6 +223,9 @@ public abstract class GeneralType :
 
         switch (type)
         {
+            case UnknownType:
+                return type;
+
             case UnresolvedTemplateType templateType:
             {
                 if (!templateArguments.TryGetValue(templateType.Identifier, out CompiledTemplateArgument? passedTemplateArgument))

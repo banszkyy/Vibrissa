@@ -1,6 +1,7 @@
 ﻿using System.IO;
+using Vibrissa.Logging;
 
-namespace LanguageCore.Assembly;
+namespace Vibrissa.Generators.Assembly;
 
 [ExcludeFromCodeCoverage]
 public static class Assembler

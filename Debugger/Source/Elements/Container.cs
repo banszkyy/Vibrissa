@@ -2,7 +2,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 
-namespace LanguageCore.TUI;
+namespace Vibrissa.TUI;
 
 enum FlowDirection
 {

@@ -1,10 +1,10 @@
-﻿namespace LanguageCore.Tokenizing;
+﻿namespace Vibrissa.Tokens;
 
 public class PreprocessorTag :
     IPositioned
 {
     /// <summary>
-    /// Set by the <see cref="Parser"/>
+    /// Set by the <see cref="Parsing"/>
     /// </summary>
     public Token? Semicolon { get; internal set; }
     public Token Identifier { get; }

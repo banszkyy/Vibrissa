@@ -8,7 +8,7 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <StartupObject>LanguageCore.Tests.Program</StartupObject>
+    <StartupObject>Vibrissa.Tests.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>

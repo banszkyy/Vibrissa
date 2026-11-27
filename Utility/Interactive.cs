@@ -1,8 +1,11 @@
-﻿using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+﻿using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
+using Vibrissa.Logging;
 
-namespace LanguageCore;
+namespace Vibrissa.App;
 
 public static class Interactive
 {

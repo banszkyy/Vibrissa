@@ -1,11 +1,14 @@
-﻿namespace LanguageCore.Brainfuck;
+﻿using Vibrissa.Generators.Brainfuck;
+using Vibrissa.Logging;
+
+namespace Vibrissa.Runtime.Brainfuck;
 
 public class InterpreterCompact : InterpreterBase<CompactCodeSegment>
 {
     public InterpreterCompact(OutputCallback? onOutput = null, InputCallback? onInput = null)
         : base(onOutput, onInput) { }
 
-    protected override ImmutableArray<CompactCodeSegment> ParseCode(string code, Runtime.DebugInformation? debugInformation, ITraceLogger? logger = null)
+    protected override ImmutableArray<CompactCodeSegment> ParseCode(string code, Runtime.Debug.DebugInformation? debugInformation, ITraceLogger? logger = null)
     {
         IDisposableProgress<float>? progress = logger?.Progress(LogType.Debug);
         code = BrainfuckCode.RemoveNoncodes(code, debugInformation, progress);

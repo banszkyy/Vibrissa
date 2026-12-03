@@ -2,7 +2,7 @@ using System;
 
 inline void print_stack_string<T>(T text)
 {
-	for (int i = 0; i < text.Length; i++)
+	for (int i = 0; i < (&text).length(); i++)
 	{
 		print(text[i]);
 	}

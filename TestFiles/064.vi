@@ -2,4 +2,4 @@ using System;
 
 char[] b = "你好";
 
-return b.Length;
+return b.length();

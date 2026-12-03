@@ -143,7 +143,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 {
                     if (!arrayType.TryGetLength(out int arraySize))
                     {
-                        Diagnostics.Add(DiagnosticAt.Error($"This aint supported", variableDeclaration));
+                        Diagnostics.Add(DiagnosticAt.Error($"This is not supported", variableDeclaration));
                         return default;
                     }
 
@@ -195,7 +195,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
             {
                 if (!arrayType.TryGetLength(out int arraySize))
                 {
-                    Diagnostics.Add(DiagnosticAt.Error($"This aint supported", variableDeclaration));
+                    Diagnostics.Add(DiagnosticAt.Error($"This is not supported", variableDeclaration));
                     return default;
                 }
 

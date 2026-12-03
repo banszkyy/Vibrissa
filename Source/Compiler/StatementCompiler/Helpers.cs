@@ -1293,10 +1293,17 @@ public partial class StatementCompiler
         Equals,
     }
 
-    public static bool IsAssignable(GeneralType source, GeneralType destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel)
+    public static bool IsAssignable(GeneralType source, GeneralType destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
     {
         error = null;
         castLevel = CastLevel.None;
+
+        if (templateArguments is not null)
+        {
+            ResolveTemplateParameters(destination, source, out _, templateArguments);
+            source = GeneralType.TryInsertTemplateParameters(source, templateArguments);
+            destination = GeneralType.TryInsertTemplateParameters(destination, templateArguments);
+        }
 
         if (destination.Equals(source))
         {
@@ -1310,73 +1317,62 @@ public partial class StatementCompiler
             return true;
         }
 
+        switch (source.FinalValue, destination.FinalValue)
         {
-            if (destination.Is(out IReferenceType? dstPointer) &&
-                source.Is(out IReferenceType? srcPointer))
-            {
+            case (ArrayType srcArrayType, ArrayType dstArrayType):
+                if (IsAssignable(srcArrayType.Of, dstArrayType.Of, out error, out castLevel, templateArguments))
+                {
+                    if (dstArrayType.Length is not null)
+                    {
+                        if (srcArrayType.Length is null)
+                        {
+                            error = new PossibleDiagnostic($"Cannot assign array without length to an array with length");
+                        }
+                        else if (!srcArrayType.Length.SameAs(dstArrayType.Length))
+                        {
+                            error = new PossibleDiagnostic($"Cannot assign {srcArrayType.Length} to {dstArrayType.Length}");
+                        }
+                        else
+                        {
+                            return true;
+                        }
+                    }
+
+                    if (srcArrayType.Length is not null && dstArrayType.Length is null)
+                    {
+                        castLevel = castLevel > CastLevel.Assignable ? CastLevel.Assignable : castLevel;
+                        return true;
+                    }
+                }
+                break;
+            case (PointerType srcPointerType, ReferenceType destReferenceType):
+                if (destReferenceType.To.Equals(srcPointerType.To))
+                {
+                    castLevel = CastLevel.Equals;
+                    return true;
+                }
+                break;
+            case (IReferenceType srcPointer, IReferenceType dstPointer):
+                if (IsAssignable(srcPointer.To, dstPointer.To, out error, out castLevel, templateArguments))
+                {
+                    return true;
+                }
+                break;
+            case (FunctionType, PointerType dstPointer):
                 if (dstPointer.To.SameAs(BasicType.Any))
                 {
                     castLevel = CastLevel.Assignable;
                     return true;
                 }
-
-                if (dstPointer.To.Is(out ArrayType? dstArray) &&
-                    srcPointer.To.Is(out ArrayType? srcArray))
-                {
-                    if (dstArray.Length is not null &&
-                        srcArray.Length is not null &&
-                        !dstArray.Length.SameAs(srcArray.Length))
-                    {
-                        error = new($"Cannot assign an array pointer with length of `{dstArray.Length}` to an array pointer with length of `{srcArray.Length}`");
-                        return false;
-                    }
-
-                    if (dstArray.Length is null)
-                    {
-                        castLevel = CastLevel.Assignable;
-                        return true;
-                    }
-                }
-            }
-        }
-
-        {
-            if (destination.Is(out PointerType? dstPointer) &&
-                source.Is(out FunctionType? _)
-                && dstPointer.To.SameAs(BasicType.Any))
-            {
-                castLevel = CastLevel.Assignable;
-                return true;
-            }
-        }
-
-        {
-            if (destination.Is(out ReferenceType? destReferenceType)
-                && source.Is(out PointerType? srcPointerType)
-                && destReferenceType.To.Equals(srcPointerType.To))
-            {
-                castLevel = CastLevel.Equals;
-                return true;
-            }
-        }
-
-        {
-            if (destination.Is(out ArrayType? destArrayType)
-                && source.Is(out ArrayType? srcArrayType))
-            {
-                if (srcArrayType.Length is not null && destArrayType.Length is null)
-                {
-                    castLevel = CastLevel.Assignable;
-                    return true;
-                }
-            }
+                break;
+            default: break;
         }
 
         error = new($"Cannot assign value of type `{source}` to target of type `{destination}`");
         return false;
     }
 
-    public bool IsAssignable(CompiledExpression value, GeneralType? destination, out CompiledExpression assignedValue, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel)
+    public bool IsAssignable(CompiledExpression value, GeneralType? destination, out CompiledExpression assignedValue, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
     {
         assignedValue = value;
         error = null;
@@ -1384,11 +1380,11 @@ public partial class StatementCompiler
 
         if (destination is null) return true;
 
-        if (IsAssignable(value.Type, destination, out error, out castLevel)) return true;
+        if (IsAssignable(value.Type, destination, out error, out castLevel, templateArguments)) return true;
 
         if (destination.Is(out ReferenceType? definitionRefType))
         {
-            if (IsAssignable(value.Type, definitionRefType.To, out PossibleDiagnostic? suberror, out CastLevel subcastLevel))
+            if (IsAssignable(value.Type, definitionRefType.To, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments))
             {
                 if (!IsLValue(value, out PossibleDiagnostic? lvalueError))
                 {
@@ -1415,7 +1411,7 @@ public partial class StatementCompiler
 
         if (value.Type.Is(out ReferenceType? valueRefType))
         {
-            if (IsAssignable(valueRefType.To, destination, out PossibleDiagnostic? suberror, out CastLevel subcastLevel))
+            if (IsAssignable(valueRefType.To, destination, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments))
             {
                 assignedValue = new CompiledDereference()
                 {
@@ -1541,7 +1537,7 @@ public partial class StatementCompiler
                 if (destination.Is(out ArrayType? arrayType1)
                     && value.Type.Is(out PointerType? pointerType1)
                     && pointerType1.To.Is(out ArrayType? arrayType2)
-                    && IsAssignable(arrayType1.Of, arrayType2.Of, out _, out _))
+                    && IsAssignable(arrayType1.Of, arrayType2.Of, out _, out _, templateArguments))
                 {
                     assignedValue = new CompiledStackString()
                     {
@@ -1724,7 +1720,7 @@ public partial class StatementCompiler
                 return true;
         }
 
-        error = new($"Can't cast `{value.Type}` to `{destination}` implicitly", value);
+        error = new($"Can't cast `{value.Type}` to `{destination}` implicitly", value, error);
         return false;
     }
 
@@ -4024,6 +4020,7 @@ public partial class StatementCompiler
 
     public static bool FindSize(GeneralType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime) => type switch
     {
+        UnknownType v => FindSize(v, out size, out error, runtime),
         PointerType v => FindSize(v, out size, out error, runtime),
         ReferenceType v => FindSize(v, out size, out error, runtime),
         ArrayType v => FindSize(v, out size, out error, runtime),
@@ -4036,6 +4033,12 @@ public partial class StatementCompiler
         TupleType v => FindSize(v, out size, out error, runtime),
         _ => throw new UnreachableException(type.GetType().Name),
     };
+    static bool FindSize(UnknownType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    {
+        size = 0;
+        error = new PossibleDiagnostic($"Unknown type");
+        return false;
+    }
     static bool FindSize(PointerType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
     {
         size = runtime.PointerSize;

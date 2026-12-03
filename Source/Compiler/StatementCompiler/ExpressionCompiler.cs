@@ -283,7 +283,6 @@ public partial class StatementCompiler
         {
             Frames.LastRef.IsMsilCompatible = false;
         }
-        Frames.Last.CapturesGlobalVariables = null;
 
         compiledStatement = null;
         SetStatementType(caller, GeneralType.TryInsertTemplateParameters(callee.Type, templateArguments));
@@ -311,7 +310,18 @@ public partial class StatementCompiler
             }
         }
 
-        CompileFunction(callee, templateArguments);
+        if (CompileFunction(callee, templateArguments, out CompiledFrame? functionFrame))
+        {
+            if (functionFrame.CapturesGlobalVariables ?? false)
+            {
+                Frames.LastRef.CapturesGlobalVariables = true;
+            }
+
+            if (!functionFrame.IsMsilCompatible)
+            {
+                Frames.LastRef.IsMsilCompatible = false;
+            }
+        }
 
         if ((Settings.Optimizations.HasFlag(OptimizationSettings.FunctionEvaluating) || Settings.OptimizationDiagnostics)
             && TryEvaluate(callee, compiledArguments, new EvaluationContext(), out CompiledValue? returnValue, out ImmutableArray<RuntimeStatement2> runtimeStatements, out PossibleDiagnostic? evaluateError))
@@ -1278,7 +1288,7 @@ public partial class StatementCompiler
             }
             else if (_body is CompiledExpression _compiledStatementWithValue)
             {
-                if (frame.Value.CurrentReturnType is not null && frame.Value.CurrentReturnType.SameAs(BasicType.Void))
+                if ((frame.Value.CurrentReturnType ?? _compiledStatementWithValue.Type).SameAs(BasicType.Void))
                 {
                     _compiledStatementWithValue.SaveValue = false;
                     block = new CompiledBlock()
@@ -1286,6 +1296,15 @@ public partial class StatementCompiler
                         Location = _body.Location,
                         Statements = ImmutableArray.Create<CompiledStatement>(_compiledStatementWithValue),
                     };
+
+                    if (frame.Value.CurrentReturnType is null)
+                    {
+                        frame.Value.CurrentReturnType = _compiledStatementWithValue.Type;
+                    }
+                    else if (!frame.Value.CurrentReturnType.Equals(_compiledStatementWithValue.Type))
+                    {
+                        Diagnostics.Add(DiagnosticAt.Error($"Lambda expression value's type ({_compiledStatementWithValue.Type}) doesn't match the return type {frame.Value.CurrentReturnType}", _compiledStatementWithValue));
+                    }
                 }
                 else
                 {
@@ -2561,21 +2580,6 @@ public partial class StatementCompiler
         {
             Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", field.Identifier, field.File, false));
             return false;
-        }
-
-        if (prev.Type.Is(out ArrayType? arrayType) && field.Identifier.Content == "Length")
-        {
-            if (arrayType.Length is null)
-            {
-                Diagnostics.Add(DiagnosticAt.Error("I will eventually implement this", field));
-                return false;
-            }
-
-            field.Identifier.AnalyzedType = TokenAnalyzedType.ConstantName;
-            SetStatementType(field, ArrayLengthType);
-
-            compiledStatement = arrayType.Length;
-            return true;
         }
 
         GeneralType prevType = prev.Type;

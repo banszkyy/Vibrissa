@@ -13,13 +13,13 @@ int[]* map(this int[]& values, int length, temp @int(int) converter)
 void main()
 {
     int[] values = [2,6,4,3,8,6,97,9,6,5353,53,45,4];
-    printline(&values, values.Length);
+    printline(&values, values.length());
     int k = 1;
     temp @int(int) converter = (int v) => {
         return v + k;
     };
-    temp int[]* converted = values.map(values.Length, converter);
-    printline(converted, values.Length);
+    temp int[]* converted = values.map(values.length(), converter);
+    printline(converted, values.length());
 }
 
 main();

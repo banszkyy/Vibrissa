@@ -251,7 +251,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
             if (!HasCapturedGlobalVariables)
             {
-                error = new($"Unexpected global variable reference to `{variable}`");
+                error = new($"Unexpected global variable reference to `{variable}`", new PossibleDiagnostic("This is not implemented yet"));
                 return false;
             }
 

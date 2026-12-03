@@ -2,4 +2,4 @@ using System;
 
 u8[] a = "hey";
 
-return a.Length;
+return a.length();

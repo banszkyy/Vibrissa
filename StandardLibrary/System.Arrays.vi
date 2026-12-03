@@ -1,5 +1,7 @@
 using Primitives;
 
+export inline int length<L>(this any[L]& array) { return L; }
+
 export inline int binary_search<T>(T[]* values, T element, int length)
 {
     return binary_search(values, element, 0, length - 1);

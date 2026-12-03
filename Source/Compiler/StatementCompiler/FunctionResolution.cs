@@ -551,9 +551,9 @@ public partial class StatementCompiler
             }
         }
 
-        void GetArgumentExpressionMatch(ref CastLevel typeMatch, out CompiledExpression? compiledPassedArgument, GeneralType definedType, ParameterDefinition definition, CompiledExpression passed, List<PossibleDiagnostic> errors)
+        void GetArgumentExpressionMatch(ref CastLevel typeMatch, out CompiledExpression? compiledPassedArgument, GeneralType definedType, ParameterDefinition definition, CompiledExpression passed, List<PossibleDiagnostic> errors, Dictionary<string, CompiledTemplateArgument>? templateArguments)
         {
-            if (IsAssignable(passed, definedType, out compiledPassedArgument, out PossibleDiagnostic? castError, out CastLevel castLevel))
+            if (IsAssignable(passed, definedType, out compiledPassedArgument, out PossibleDiagnostic? castError, out CastLevel castLevel, templateArguments))
             {
                 if (definition.Modifiers.Contains(ModifierKeywords.This) && castLevel == CastLevel.GotReferenceOf) castLevel = CastLevel.GotReferenceOfObject;
 
@@ -666,7 +666,7 @@ public partial class StatementCompiler
                                 passed = query.Arguments.Value[pi];
                                 if (passed is not CompiledExpression passedExpression0) throw new UnreachableException();
 
-                                GetArgumentExpressionMatch(ref v, out CompiledExpression? assignedArgumentItem, definedArrayType.Of, defined.Definition, passedExpression0, result.Errors);
+                                GetArgumentExpressionMatch(ref v, out CompiledExpression? assignedArgumentItem, definedArrayType.Of, defined.Definition, passedExpression0, result.Errors, _templateArguments);
                                 if (v < result.ParameterTypeMatch) result.ParameterTypeMatch = v;
 
                                 assignedSpreadList.Add(assignedArgumentItem ?? passedExpression);
@@ -721,7 +721,7 @@ public partial class StatementCompiler
 
                     if (passed is CompiledExpression passedExpression1)
                     {
-                        GetArgumentExpressionMatch(ref v, out CompiledExpression? assignedArgument, definedType, defined.Definition, passedExpression1, result.Errors);
+                        GetArgumentExpressionMatch(ref v, out CompiledExpression? assignedArgument, definedType, defined.Definition, passedExpression1, result.Errors, _templateArguments);
                         if (v < result.ParameterTypeMatch) result.ParameterTypeMatch = v;
 
                         arguments ??= new();

@@ -1500,12 +1500,6 @@ public partial class StatementCompiler
 
         GeneralType prevType = prev.Type;
 
-        if (prevType.Is<ArrayType>() && target.Identifier.Content == "Length")
-        {
-            Diagnostics.Add(DiagnosticAt.Error("Array type's length is readonly", target));
-            return false;
-        }
-
         if (prevType.Is<IReferenceType>())
         {
             while (prevType.Is(out IReferenceType? referenceType))
@@ -1779,9 +1773,11 @@ public partial class StatementCompiler
 #if UNITY
     static readonly Unity.Profiling.ProfilerMarker _m2 = new("Vibrissa.Compiler.Function");
 #endif
-    bool CompileFunction<TFunction>(TFunction function, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments)
+    bool CompileFunction<TFunction>(TFunction function, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments, [NotNullWhen(true)] out CompiledFrame? frame)
         where TFunction : ICompiledFunctionDefinition, ICompiledDefinition<FunctionThingDefinition>
     {
+        frame = null;
+
         foreach (TemplateInstance<FunctionThingDefinition> item in _generatedFunctions)
         {
             if (Utils.ReferenceEquals(item.Template, function.Definition) && TemplateArgumentsEquals(item.TemplateArguments, templateArguments))
@@ -1838,7 +1834,7 @@ public partial class StatementCompiler
             });
         }
 
-        using (StackAuto<CompiledFrame> frame = Frames.PushAuto(new CompiledFrame()
+        using (StackAuto<CompiledFrame> _frame = Frames.PushAuto(new CompiledFrame()
         {
             TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
             IsTemplateInstance = templateArguments is not null,
@@ -1852,13 +1848,13 @@ public partial class StatementCompiler
         }))
         {
             CompiledBlock? body;
-            using (frame.Value.Scopes.PushAuto(new Scope(ImmutableArray<CompiledVariableConstant>.Empty)))
+            using (_frame.Value.Scopes.PushAuto(new Scope(ImmutableArray<CompiledVariableConstant>.Empty)))
             {
                 if (!CompileStatement(function.Definition.Block, out body)) return false;
             }
 
-            ImmutableArray<CapturedLocal>.Builder closureBuilder = ImmutableArray.CreateBuilder<CapturedLocal>(frame.Value.CapturedVariables.Count + frame.Value.CapturedParameters.Count);
-            foreach (CompiledParameter item in frame.Value.CapturedParameters)
+            ImmutableArray<CapturedLocal>.Builder closureBuilder = ImmutableArray.CreateBuilder<CapturedLocal>(_frame.Value.CapturedVariables.Count + _frame.Value.CapturedParameters.Count);
+            foreach (CompiledParameter item in _frame.Value.CapturedParameters)
             {
                 closureBuilder.Add(new()
                 {
@@ -1867,7 +1863,7 @@ public partial class StatementCompiler
                     Variable = null,
                 });
             }
-            foreach (CompiledVariableDefinition item in frame.Value.CapturedVariables)
+            foreach (CompiledVariableDefinition item in _frame.Value.CapturedVariables)
             {
                 closureBuilder.Add(new()
                 {
@@ -1878,7 +1874,7 @@ public partial class StatementCompiler
             }
             ImmutableArray<CapturedLocal> closure = closureBuilder.MoveToImmutable();
 
-            function.IsMsilCompatible = function.IsMsilCompatible && frame.Value.IsMsilCompatible;
+            function.IsMsilCompatible = function.IsMsilCompatible && _frame.Value.IsMsilCompatible;
 
             GeneratedFunctions.Add(new(function, body, closure, templateArguments));
 
@@ -1891,6 +1887,7 @@ public partial class StatementCompiler
                         new DiagnosticRelatedInformation("meow"))));
             }
 
+            frame = _frame.Value;
             return true;
         }
 
@@ -1911,7 +1908,7 @@ public partial class StatementCompiler
                 { continue; }
             }
 
-            if (CompileFunction(function, null))
+            if (CompileFunction(function, null, out _))
             { compiledAnything = true; }
         }
         return compiledAnything;
@@ -1926,7 +1923,7 @@ public partial class StatementCompiler
             TemplateInstance<T> function = functions[i];
             i++;
 
-            if (CompileFunction(function.Template, function.TemplateArguments))
+            if (CompileFunction(function.Template, function.TemplateArguments, out _))
             { compiledAnything = true; }
         }
         return compiledAnything;

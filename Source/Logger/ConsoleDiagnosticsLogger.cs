@@ -172,7 +172,7 @@ public class ConsoleDiagnosticsLogger : IDiagnosticsLogger
         if (diagnostic.SubErrors.Length > 0)
         {
             Console.Write(new string(' ', depth * 2));
-            Console.WriteLine("Caused by:");
+            Console.WriteLine("-->");
         }
 
         foreach (Diagnostic subdiagnostic in diagnostic.SubErrors)

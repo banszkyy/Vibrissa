@@ -18,826 +18,826 @@ public ref partial struct ProcessorState
     static readonly Unity.Profiling.ProfilerMarker _ProcessMarkerExternal = new("Processor.Instructions.External");
 #endif
 
-        #region Memory Operations
+    #region Memory Operations
 
-        void Move()
-        {
+    void Move()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerDataMove.Auto();
 #endif
 
-                int value = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, value);
+        int value = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, value);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Flow Control
+    #region Flow Control
 
-        void CRASH()
-        {
+    void CRASH()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                int pointer = GetData(CurrentInstruction.Operand1);
-                Crash = pointer;
-                Signal = Signal.UserCrash;
+        int pointer = GetData(CurrentInstruction.Operand1);
+        Crash = pointer;
+        Signal = Signal.UserCrash;
 #if !UNITY_BURST
-                string? value = HeapUtils.GetString(Memory, pointer);
-                throw new UserException(value ?? string.Empty);
+        string? value = HeapUtils.GetString(Memory, pointer);
+        throw new UserException(value ?? string.Empty);
 #endif
-        }
+    }
 
-        void CALL()
-        {
+    void CALL()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                int relativeAddress = GetData(CurrentInstruction.Operand1);
+        int relativeAddress = GetData(CurrentInstruction.Operand1);
 
-                Push(Registers.CodePointer, Register.CodePointer.BitWidth());
+        Push(Registers.CodePointer, Register.CodePointer.BitWidth());
 
-                Step(relativeAddress);
-        }
+        Step(relativeAddress);
+    }
 
-        void RETURN()
-        {
+    void RETURN()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                int codePointer = Pop(BitWidth._32);
+        int codePointer = Pop(BitWidth._32);
 
-                if (codePointer < 0 || codePointer > Code.Length)
-                { throw new RuntimeException($"Invalid jump"); }
+        if (codePointer < 0 || codePointer > Code.Length)
+        { throw new RuntimeException($"Invalid jump"); }
 
-                Registers.CodePointer = codePointer;
-        }
+        Registers.CodePointer = codePointer;
+    }
 
-        void JUMP_BY()
-        {
+    void JUMP_BY()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                int relativeAddress = GetData(CurrentInstruction.Operand1);
+        int relativeAddress = GetData(CurrentInstruction.Operand1);
 
-                Step(relativeAddress);
-        }
+        Step(relativeAddress);
+    }
 
-        void EXIT()
-        {
+    void EXIT()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                Registers.CodePointer = Code.Length;
-                Signal = Signal.Halt;
-        }
+        Registers.CodePointer = Code.Length;
+        Signal = Signal.Halt;
+    }
 
-        void JumpIfEqual()
-        {
+    void JumpIfEqual()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                if (Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        if (Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfNotEqual()
-        {
+    void JumpIfNotEqual()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                if (!Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        if (!Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfGreaterU()
-        {
+    void JumpIfGreaterU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // CF = 0 and ZF = 0
-                if (!Registers.Flags.Get(Flags.Carry) && !Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // CF = 0 and ZF = 0
+        if (!Registers.Flags.Get(Flags.Carry) && !Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfGreaterOrEqualU()
-        {
+    void JumpIfGreaterOrEqualU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // CF = 0
-                if (!Registers.Flags.Get(Flags.Carry))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // CF = 0
+        if (!Registers.Flags.Get(Flags.Carry))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfLessU()
-        {
+    void JumpIfLessU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // CF = 1
-                if (Registers.Flags.Get(Flags.Carry))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // CF = 1
+        if (Registers.Flags.Get(Flags.Carry))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfLessOrEqualU()
-        {
+    void JumpIfLessOrEqualU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // CF = 1 or ZF = 1
-                if (Registers.Flags.Get(Flags.Carry) || Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // CF = 1 or ZF = 1
+        if (Registers.Flags.Get(Flags.Carry) || Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfGreaterS()
-        {
+    void JumpIfGreaterS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // SF = OF and ZF = 0
-                if (Registers.Flags.Get(Flags.Sign) == Registers.Flags.Get(Flags.Overflow) && !Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // SF = OF and ZF = 0
+        if (Registers.Flags.Get(Flags.Sign) == Registers.Flags.Get(Flags.Overflow) && !Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfGreaterOrEqualS()
-        {
+    void JumpIfGreaterOrEqualS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // SF = OF
-                if (Registers.Flags.Get(Flags.Sign) == Registers.Flags.Get(Flags.Overflow))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // SF = OF
+        if (Registers.Flags.Get(Flags.Sign) == Registers.Flags.Get(Flags.Overflow))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfLessS()
-        {
+    void JumpIfLessS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // SF ≠ OF
-                if (Registers.Flags.Get(Flags.Sign) != Registers.Flags.Get(Flags.Overflow))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // SF ≠ OF
+        if (Registers.Flags.Get(Flags.Sign) != Registers.Flags.Get(Flags.Overflow))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        void JumpIfLessOrEqualS()
-        {
+    void JumpIfLessOrEqualS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerControlFlow.Auto();
 #endif
 
-                // SF ≠ OF or ZF = 1
-                if ((Registers.Flags.Get(Flags.Sign) != Registers.Flags.Get(Flags.Overflow)) || Registers.Flags.Get(Flags.Zero))
-                { Step(GetData(CurrentInstruction.Operand1)); }
-                else
-                { Step(); }
-        }
+        // SF ≠ OF or ZF = 1
+        if ((Registers.Flags.Get(Flags.Sign) != Registers.Flags.Get(Flags.Overflow)) || Registers.Flags.Get(Flags.Zero))
+        { Step(GetData(CurrentInstruction.Operand1)); }
+        else
+        { Step(); }
+    }
 
-        #endregion
+    #endregion
 
-        #region Comparison Operations
+    #region Comparison Operations
 
-        void Compare()
-        {
+    void Compare()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int dst = GetData(CurrentInstruction.Operand1);
-                int src = GetData(CurrentInstruction.Operand2);
+        int dst = GetData(CurrentInstruction.Operand1);
+        int src = GetData(CurrentInstruction.Operand2);
 
-                ALU.Subtract(dst, src, CurrentInstruction.BitWidth, ref Registers.Flags);
+        ALU.Subtract(dst, src, CurrentInstruction.BitWidth, ref Registers.Flags);
 
-                Step();
-        }
+        Step();
+    }
 
-        void CompareF()
-        {
+    void CompareF()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
 
-                float result = a - b;
+        float result = a - b;
 
-                Registers.Flags.Set(Flags.Sign, result < 0);
-                Registers.Flags.Set(Flags.Zero, result == 0f);
-                Registers.Flags.Set(Flags.Carry, false);
-                // Registers.Flags.Set(Flags.Overflow, ((result ^ _a) & (result ^ _b) & (long)SignBit32) == (long)SignBit32);
+        Registers.Flags.Set(Flags.Sign, result < 0);
+        Registers.Flags.Set(Flags.Zero, result == 0f);
+        Registers.Flags.Set(Flags.Carry, false);
+        // Registers.Flags.Set(Flags.Overflow, ((result ^ _a) & (result ^ _b) & (long)SignBit32) == (long)SignBit32);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Logic Operations
+    #region Logic Operations
 
-        void LogicAND()
-        {
+    void LogicAND()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int dst = GetData(CurrentInstruction.Operand1);
-                int src = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, ((dst != 0) && (src != 0)) ? 1 : 0);
+        int dst = GetData(CurrentInstruction.Operand1);
+        int src = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, ((dst != 0) && (src != 0)) ? 1 : 0);
 
-                Registers.Flags.SetSign(dst, CurrentInstruction.BitWidth);
-                Registers.Flags.SetZero(dst, CurrentInstruction.BitWidth);
-                Registers.Flags.Set(Flags.Carry, false);
+        Registers.Flags.SetSign(dst, CurrentInstruction.BitWidth);
+        Registers.Flags.SetZero(dst, CurrentInstruction.BitWidth);
+        Registers.Flags.Set(Flags.Carry, false);
 
-                Step();
-        }
+        Step();
+    }
 
-        void LogicOR()
-        {
+    void LogicOR()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int dst = GetData(CurrentInstruction.Operand1);
-                int src = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, ((dst != 0) || (src != 0)) ? 1 : 0);
+        int dst = GetData(CurrentInstruction.Operand1);
+        int src = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, ((dst != 0) || (src != 0)) ? 1 : 0);
 
-                Registers.Flags.SetSign(dst, CurrentInstruction.BitWidth);
-                Registers.Flags.SetZero(dst, CurrentInstruction.BitWidth);
-                Registers.Flags.Set(Flags.Carry, false);
+        Registers.Flags.SetSign(dst, CurrentInstruction.BitWidth);
+        Registers.Flags.SetZero(dst, CurrentInstruction.BitWidth);
+        Registers.Flags.Set(Flags.Carry, false);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsShiftLeft()
-        {
+    void BitsShiftLeft()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int dst = GetData(CurrentInstruction.Operand1);
-                int src = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, dst << src);
+        int dst = GetData(CurrentInstruction.Operand1);
+        int src = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, dst << src);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsShiftRight()
-        {
+    void BitsShiftRight()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int dst = GetData(CurrentInstruction.Operand1);
-                int src = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, dst >> src);
+        int dst = GetData(CurrentInstruction.Operand1);
+        int src = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, dst >> src);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsOR()
-        {
+    void BitsOR()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
-                a = ALU.BitwiseOr(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
+        a = ALU.BitwiseOr(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsXOR()
-        {
+    void BitsXOR()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
-                a = ALU.BitwiseXor(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
+        a = ALU.BitwiseXor(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsNOT()
-        {
+    void BitsNOT()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                a = ALU.BitwiseNot(a, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        int a = GetData(CurrentInstruction.Operand1);
+        a = ALU.BitwiseNot(a, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void BitsAND()
-        {
+    void BitsAND()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerLogic.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
-                a = ALU.BitwiseAnd(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
+        a = ALU.BitwiseAnd(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Math Operations
+    #region Math Operations
 
-        void MathAdd()
-        {
+    void MathAdd()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.Add(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        a = ALU.Add(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
 
-                SetData(CurrentInstruction.Operand1, a);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathDivS()
-        {
+    void MathDivS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.DivSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out _);
-                SetData(CurrentInstruction.Operand1, a);
+        a = ALU.DivSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out _);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathDivU()
-        {
+    void MathDivU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.DivUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out _);
-                SetData(CurrentInstruction.Operand1, a);
+        a = ALU.DivUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out _);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathSub()
-        {
+    void MathSub()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.Subtract(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        a = ALU.Subtract(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
 
-                SetData(CurrentInstruction.Operand1, a);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathMultS()
-        {
+    void MathMultS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.MulSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        a = ALU.MulSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Registers.Flags.SetCarry(a, CurrentInstruction.BitWidth);
+        Registers.Flags.SetCarry(a, CurrentInstruction.BitWidth);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathMultU()
-        {
+    void MathMultU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                a = ALU.MulUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
-                SetData(CurrentInstruction.Operand1, a);
+        a = ALU.MulUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Registers.Flags.SetCarry(a, CurrentInstruction.BitWidth);
+        Registers.Flags.SetCarry(a, CurrentInstruction.BitWidth);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathModS()
-        {
+    void MathModS()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                ALU.DivSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out a);
-                SetData(CurrentInstruction.Operand1, a);
+        ALU.DivSigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out a);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        void MathModU()
-        {
+    void MathModU()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMath.Auto();
 #endif
 
-                int a = GetData(CurrentInstruction.Operand1);
-                int b = GetData(CurrentInstruction.Operand2);
+        int a = GetData(CurrentInstruction.Operand1);
+        int b = GetData(CurrentInstruction.Operand2);
 
-                ALU.DivUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out a);
-                SetData(CurrentInstruction.Operand1, a);
+        ALU.DivUnsigned(a, b, CurrentInstruction.BitWidth, ref Registers.Flags, out a);
+        SetData(CurrentInstruction.Operand1, a);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Float Math Operations
+    #region Float Math Operations
 
-        void FMathAdd()
-        {
+    void FMathAdd()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
-                SetData(CurrentInstruction.Operand1, (a + b).I32());
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
+        SetData(CurrentInstruction.Operand1, (a + b).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        void FMathDiv()
-        {
+    void FMathDiv()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
-                SetData(CurrentInstruction.Operand1, (a / b).I32());
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
+        SetData(CurrentInstruction.Operand1, (a / b).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        void FMathSub()
-        {
+    void FMathSub()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
-                SetData(CurrentInstruction.Operand1, (a - b).I32());
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
+        SetData(CurrentInstruction.Operand1, (a - b).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        void FMathMult()
-        {
+    void FMathMult()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
-                SetData(CurrentInstruction.Operand1, (a * b).I32());
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
+        SetData(CurrentInstruction.Operand1, (a * b).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        void FMathMod()
-        {
+    void FMathMod()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                float a = GetData(CurrentInstruction.Operand1).F32();
-                float b = GetData(CurrentInstruction.Operand2).F32();
-                SetData(CurrentInstruction.Operand1, (a % b).I32());
+        float a = GetData(CurrentInstruction.Operand1).F32();
+        float b = GetData(CurrentInstruction.Operand2).F32();
+        SetData(CurrentInstruction.Operand1, (a % b).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Stack Operations
+    #region Stack Operations
 
-        void PUSH_VALUE()
-        {
+    void PUSH_VALUE()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerPush.Auto();
 #endif
 
-                Push(GetData(CurrentInstruction.Operand1), CurrentInstruction.Operand1.BitWidth);
+        Push(GetData(CurrentInstruction.Operand1), CurrentInstruction.Operand1.BitWidth);
 
-                Step();
-        }
+        Step();
+    }
 
-        void POP_TO_VALUE(BitWidth size)
-        {
+    void POP_TO_VALUE(BitWidth size)
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerPop.Auto();
 #endif
 
-                int v = Pop(size);
-                SetData(CurrentInstruction.Operand1, v);
+        int v = Pop(size);
+        SetData(CurrentInstruction.Operand1, v);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region Utility Operations
+    #region Utility Operations
 
-        void FTo()
-        {
+    void FTo()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                int data = GetData(CurrentInstruction.Operand2);
-                SetData(CurrentInstruction.Operand1, ((float)data.I32()).I32());
+        int data = GetData(CurrentInstruction.Operand2);
+        SetData(CurrentInstruction.Operand1, ((float)data.I32()).I32());
 
-                Step();
-        }
+        Step();
+    }
 
-        void FFrom()
-        {
+    void FFrom()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerMathF.Auto();
 #endif
 
-                int data = GetData(CurrentInstruction.Operand2);
-                float f = data.F32();
-                if (f <= int.MinValue) SetData(CurrentInstruction.Operand1, int.MinValue);
-                else if (f >= int.MaxValue) SetData(CurrentInstruction.Operand1, int.MaxValue);
-                else SetData(CurrentInstruction.Operand1, (int)f);
+        int data = GetData(CurrentInstruction.Operand2);
+        float f = data.F32();
+        if (f <= int.MinValue) SetData(CurrentInstruction.Operand1, int.MinValue);
+        else if (f >= int.MaxValue) SetData(CurrentInstruction.Operand1, int.MaxValue);
+        else SetData(CurrentInstruction.Operand1, (int)f);
 
-                Step();
-        }
+        Step();
+    }
 
-        #endregion
+    #endregion
 
-        #region External Calls
+    #region External Calls
 
-        unsafe void CALL_EXTERNAL()
-        {
+    unsafe void CALL_EXTERNAL()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerExternal.Auto();
 #endif
 
-                int functionId = GetData(CurrentInstruction.Operand1);
+        int functionId = GetData(CurrentInstruction.Operand1);
 
 #if !UNITY_BURST
-                IExternalFunction? function = null;
+        IExternalFunction? function = null;
 
-                for (int i = 0; i < ExternalFunctions.Length; i++)
-                {
-                        if (ExternalFunctions[i].Id != functionId) continue;
-                        function = ExternalFunctions[i];
-                        break;
-                }
-
-                if (function is not null)
-                {
-                        Span<byte> parameters = Memory.Slice(Registers.StackPointer, function.ParametersSize);
-                        Span<byte> returnValue = Memory.Slice(Registers.StackPointer + function.ParametersSize, function.ReturnValueSize);
-
-                        switch (function)
-                        {
-                                case ExternalFunctionAsync managedFunction:
-                                        PendingExternalFunction = new PendingExternalFunction()
-                                        {
-                                                Checker = managedFunction.Callback(
-                                                ref this,
-                                                parameters),
-                                                ReturnValue = returnValue,
-                                        };
-                                        break;
-                                case ExternalFunctionSync simpleFunction:
-                                        simpleFunction.MarshaledCallback(parameters, returnValue);
-                                        break;
-                        }
-
-                        Step();
-                        return;
-                }
-#endif
-
-                for (int i = 0; i < ScopedExternalFunctions.Length; i++)
-                {
-                        ref readonly ExternalFunctionScopedSync scopedExternalFunction = ref ScopedExternalFunctions[i];
-                        if (scopedExternalFunction.Id != functionId) continue;
-
-                        Span<byte> parameters = Memory.Slice(Registers.StackPointer, scopedExternalFunction.ParametersSize);
-                        Span<byte> returnValue = Memory.Slice(Registers.StackPointer + scopedExternalFunction.ParametersSize, scopedExternalFunction.ReturnValueSize);
-                        nint scope = scopedExternalFunction.Scope;
-
-                        if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
-                        {
-                                // todo: Unity burst compatibility
-                                if (scope != 0) throw new RuntimeException("Invalid MSIL marshal function (the scope must be null)");
-                                scope = (nint)Unsafe.AsPointer(ref Memory[0]);
-                        }
-
-                        fixed (byte* parametersPtr = parameters)
-                        fixed (byte* returnValuePtr = returnValue)
-                        {
-                                scopedExternalFunction.Callback(scope, (nint)parametersPtr, (nint)returnValuePtr);
-                        }
-
-                        Step();
-                        return;
-                }
-
-                Crash = functionId;
-                Signal = Signal.UndefinedExternalFunction;
-#if !UNITY_BURST
-                throw new RuntimeException($"Undefined external function `{functionId}`");
-#endif
+        for (int i = 0; i < ExternalFunctions.Length; i++)
+        {
+            if (ExternalFunctions[i].Id != functionId) continue;
+            function = ExternalFunctions[i];
+            break;
         }
 
-        unsafe void CALL_MSIL()
+        if (function is not null)
         {
+            Span<byte> parameters = Memory.Slice(Registers.StackPointer, function.ParametersSize);
+            Span<byte> returnValue = Memory.Slice(Registers.StackPointer + function.ParametersSize, function.ReturnValueSize);
+
+            switch (function)
+            {
+                case ExternalFunctionAsync managedFunction:
+                    PendingExternalFunction = new PendingExternalFunction()
+                    {
+                        Checker = managedFunction.Callback(
+                            ref this,
+                            parameters),
+                        ReturnValue = returnValue,
+                    };
+                    break;
+                case ExternalFunctionSync simpleFunction:
+                    simpleFunction.MarshaledCallback(parameters, returnValue);
+                    break;
+            }
+
+            Step();
+            return;
+        }
+#endif
+
+        for (int i = 0; i < ScopedExternalFunctions.Length; i++)
+        {
+            ref readonly ExternalFunctionScopedSync scopedExternalFunction = ref ScopedExternalFunctions[i];
+            if (scopedExternalFunction.Id != functionId) continue;
+
+            Span<byte> parameters = Memory.Slice(Registers.StackPointer, scopedExternalFunction.ParametersSize);
+            Span<byte> returnValue = Memory.Slice(Registers.StackPointer + scopedExternalFunction.ParametersSize, scopedExternalFunction.ReturnValueSize);
+            nint scope = scopedExternalFunction.Scope;
+
+            if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
+            {
+                // todo: Unity burst compatibility
+                if (scope != 0) throw new RuntimeException("Invalid MSIL marshal function (the scope must be null)");
+                scope = (nint)Unsafe.AsPointer(ref Memory[0]);
+            }
+
+            fixed (byte* parametersPtr = parameters)
+            fixed (byte* returnValuePtr = returnValue)
+            {
+                scopedExternalFunction.Callback(scope, (nint)parametersPtr, (nint)returnValuePtr);
+            }
+
+            Step();
+            return;
+        }
+
+        Crash = functionId;
+        Signal = Signal.UndefinedExternalFunction;
+#if !UNITY_BURST
+        throw new RuntimeException($"Undefined external function `{functionId}`");
+#endif
+    }
+
+    unsafe void CALL_MSIL()
+    {
 #if UNITY_PROFILER
         using Unity.Profiling.ProfilerMarker.AutoScope marker = _ProcessMarkerExternal.Auto();
 #endif
 
-                int functionId = GetData(CurrentInstruction.Operand1);
+        int functionId = GetData(CurrentInstruction.Operand1);
 
-                for (int i = 0; i < ScopedExternalFunctions.Length; i++)
+        for (int i = 0; i < ScopedExternalFunctions.Length; i++)
+        {
+            ref readonly ExternalFunctionScopedSync scopedExternalFunction = ref ScopedExternalFunctions[i];
+            if (scopedExternalFunction.Id != functionId) continue;
+
+            if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILSafe) != default)
+            {
+                Span<byte> parameters = Memory.Slice(Registers.StackPointer, scopedExternalFunction.ParametersSize);
+                Span<byte> returnValue = Memory.Slice(Registers.StackPointer + scopedExternalFunction.ParametersSize, scopedExternalFunction.ReturnValueSize);
+                nint scope = scopedExternalFunction.Scope;
+
+                if (true || (scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
                 {
-                        ref readonly ExternalFunctionScopedSync scopedExternalFunction = ref ScopedExternalFunctions[i];
-                        if (scopedExternalFunction.Id != functionId) continue;
+                    // todo: Unity burst compatibility
+                    if (scope != 0) throw new RuntimeException("Invalid MSIL marshal function (the scope must be null)");
+                    scope = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetReference(Memory));
+                }
 
-                        if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILSafe) != default)
-                        {
-                                Span<byte> parameters = Memory.Slice(Registers.StackPointer, scopedExternalFunction.ParametersSize);
-                                Span<byte> returnValue = Memory.Slice(Registers.StackPointer + scopedExternalFunction.ParametersSize, scopedExternalFunction.ReturnValueSize);
-                                nint scope = scopedExternalFunction.Scope;
-
-                                if (true || (scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
-                                {
-                                        // todo: Unity burst compatibility
-                                        if (scope != 0) throw new RuntimeException("Invalid MSIL marshal function (the scope must be null)");
-                                        scope = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetReference(Memory));
-                                }
-
-                                fixed (byte* parametersPtr = parameters)
-                                fixed (byte* returnValuePtr = returnValue)
-                                {
+                fixed (byte* parametersPtr = parameters)
+                fixed (byte* returnValuePtr = returnValue)
+                {
 #if UNITY
                     //UnityEngine.Debug.Log($"CALLING {scopedExternalFunction} ({Convert.ToString(scope, 16)}) !!!");
 #else
-                                        //Debug.WriteLine($"CALLING {scopedExternalFunction} ({Convert.ToString(scope, 16)}) !!!");
+                    //Debug.WriteLine($"CALLING {scopedExternalFunction} ({Convert.ToString(scope, 16)}) !!!");
 #endif
-                                        try
-                                        {
-                                                scopedExternalFunction.Callback(scope, (nint)parametersPtr, (nint)returnValuePtr);
-                                        }
-                                        catch (InvalidProgramException ex)
-                                        {
-                                                StackTrace stackTrace = new(ex, true);
-                                                int offset = stackTrace.GetFrame(0)!.GetILOffset();
-                                        }
-                                }
-
-                                if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
-                                {
-                                        if (scope != (nint)Unsafe.AsPointer(ref MemoryMarshal.GetReference(Memory)))
-                                        {
-                                                throw new UnreachableException();
-                                        }
-                                }
-
-                                Push<byte>(1);
-                        }
-                        else
-                        {
-                                HotFunctions.CurrentHotFunctionDepth++;
-                                if (HotFunctions.CurrentHotFunctionDepth == 1 && HotFunctions.HotFunctionStarted == 0 && HotFunctions.CurrentHotFunction == 0)
-                                {
-                                        HotFunctions.HotFunctionStarted = HotFunctions.Cycle;
-                                        HotFunctions.CurrentHotFunction = functionId;
-                                }
-
-                                Push<byte>(0);
-                        }
-
-                        Step();
-                        return;
+                    try
+                    {
+                        scopedExternalFunction.Callback(scope, (nint)parametersPtr, (nint)returnValuePtr);
+                    }
+                    catch (InvalidProgramException ex)
+                    {
+                        StackTrace stackTrace = new(ex, true);
+                        int offset = stackTrace.GetFrame(0)!.GetILOffset();
+                    }
                 }
 
-                Crash = functionId;
-                Signal = Signal.UndefinedExternalFunction;
-#if !UNITY_BURST
-                throw new RuntimeException($"Undefined MSIL function `{functionId}`");
-#endif
-        }
-
-        void HOT_FUNC_END()
-        {
-                int functionId = GetData(CurrentInstruction.Operand1.Int);
-
-                HotFunctions.CurrentHotFunctionDepth--;
-                if (HotFunctions.CurrentHotFunctionDepth == 0)
+                if ((scopedExternalFunction.Flags & ExternalFunctionScopedSyncFlags.MSILPointerMarshal) != default)
                 {
-                        if (HotFunctions.HotFunctionStarted == default) throw new InternalExceptionWithoutContext($"Invalid program");
-                        if (HotFunctions.CurrentHotFunction != functionId) throw new InternalExceptionWithoutContext($"Invalid program");
-
-                        if (HotFunctions.Cycle > HotFunctions.HotFunctionStarted)
-                        {
-                                ulong elapsed = HotFunctions.Cycle - HotFunctions.HotFunctionStarted;
-                                if (elapsed < 50000)
-                                {
-                                        for (int i = 0; i < ScopedExternalFunctions.Length; i++)
-                                        {
-                                                if (ScopedExternalFunctions[i].Id != HotFunctions.CurrentHotFunction) continue;
-                                                ScopedExternalFunctions[i].Flags |= ExternalFunctionScopedSyncFlags.MSILSafe;
-                                                break;
-                                        }
-                                }
-                                else
-                                {
-                                        for (int i = 0; i < ScopedExternalFunctions.Length; i++)
-                                        {
-                                                if (ScopedExternalFunctions[i].Id != HotFunctions.CurrentHotFunction) continue;
-                                                ScopedExternalFunctions[i].Flags |= ExternalFunctionScopedSyncFlags.MSILUnsafe;
-                                                break;
-                                        }
-                                }
-                        }
-
-                        HotFunctions.HotFunctionStarted = default;
-                        HotFunctions.CurrentHotFunction = default;
+                    if (scope != (nint)Unsafe.AsPointer(ref MemoryMarshal.GetReference(Memory)))
+                    {
+                        throw new UnreachableException();
+                    }
                 }
 
-                Step();
+                Push<byte>(1);
+            }
+            else
+            {
+                HotFunctions.CurrentHotFunctionDepth++;
+                if (HotFunctions.CurrentHotFunctionDepth == 1 && HotFunctions.HotFunctionStarted == 0 && HotFunctions.CurrentHotFunction == 0)
+                {
+                    HotFunctions.HotFunctionStarted = HotFunctions.Cycle;
+                    HotFunctions.CurrentHotFunction = functionId;
+                }
+
+                Push<byte>(0);
+            }
+
+            Step();
+            return;
         }
 
-        #endregion
+        Crash = functionId;
+        Signal = Signal.UndefinedExternalFunction;
+#if !UNITY_BURST
+        throw new RuntimeException($"Undefined MSIL function `{functionId}`");
+#endif
+    }
+
+    void HOT_FUNC_END()
+    {
+        int functionId = GetData(CurrentInstruction.Operand1.Int);
+
+        HotFunctions.CurrentHotFunctionDepth--;
+        if (HotFunctions.CurrentHotFunctionDepth == 0)
+        {
+            if (HotFunctions.HotFunctionStarted == default) throw new InternalExceptionWithoutContext($"Invalid program");
+            if (HotFunctions.CurrentHotFunction != functionId) throw new InternalExceptionWithoutContext($"Invalid program");
+
+            if (HotFunctions.Cycle > HotFunctions.HotFunctionStarted)
+            {
+                ulong elapsed = HotFunctions.Cycle - HotFunctions.HotFunctionStarted;
+                if (elapsed < 50000)
+                {
+                    for (int i = 0; i < ScopedExternalFunctions.Length; i++)
+                    {
+                        if (ScopedExternalFunctions[i].Id != HotFunctions.CurrentHotFunction) continue;
+                        ScopedExternalFunctions[i].Flags |= ExternalFunctionScopedSyncFlags.MSILSafe;
+                        break;
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < ScopedExternalFunctions.Length; i++)
+                    {
+                        if (ScopedExternalFunctions[i].Id != HotFunctions.CurrentHotFunction) continue;
+                        ScopedExternalFunctions[i].Flags |= ExternalFunctionScopedSyncFlags.MSILUnsafe;
+                        break;
+                    }
+                }
+            }
+
+            HotFunctions.HotFunctionStarted = default;
+            HotFunctions.CurrentHotFunction = default;
+        }
+
+        Step();
+    }
+
+    #endregion
 }

@@ -64,6 +64,13 @@ public readonly partial struct CompiledValue
 
     public static CompiledValue CreateUnsafe(int value, RuntimeType type) => new(value, type);
 
+    public static CompiledValue CreateUnsafe(int value, GeneralType type)
+    {
+        if (type.FinalValue is not BuiltinType builtinType) throw new ArgumentException($"Must be builtin type", nameof(type));
+        if (!builtinType.TryGetRuntimeType(out RuntimeType runtimeType)) throw new ArgumentException($"Must have runtime type", nameof(type));
+        return CreateUnsafe(value, runtimeType);
+    }
+
     #endregion
 
     public override int GetHashCode() => Type switch

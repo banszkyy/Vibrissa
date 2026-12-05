@@ -5,7 +5,7 @@ namespace Vibrissa.Tests;
 [TestClass, TestCategory("MSIL"), TestCategory("Generic")]
 public class ILTests
 {
-    const int Timeout = 5000 * 1000;
+    const int Timeout = 60 * 1000;
 
     [TestMethod, Timeout(Timeout)] public void Test001() => TestList.GetTest(01).DoIL();
     [TestMethod, Timeout(Timeout)] public void Test002() => TestList.GetTest(02).DoIL();

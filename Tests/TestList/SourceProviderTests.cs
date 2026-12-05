@@ -122,7 +122,7 @@ public class SourceProviderTests
         while (interpreter.Tick()) ;
 
         Assert.AreEqual(
-            "Hello world!\r\n",
+            "Hello world!\n",
             output.ToString()
         );
     }
@@ -166,7 +166,7 @@ public class SourceProviderTests
         while (interpreter.Tick()) ;
 
         Assert.AreEqual(
-            "Hello world!\r\n",
+            "Hello world!\n",
             output.ToString()
         );
     }
@@ -214,7 +214,7 @@ public class SourceProviderTests
         while (interpreter.Tick()) ;
 
         Assert.AreEqual(
-            "Hello world!\r\n",
+            "Hello world!\n",
             output.ToString()
         );
     }

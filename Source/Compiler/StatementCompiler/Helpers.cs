@@ -1479,7 +1479,7 @@ public partial class StatementCompiler
                             return false;
                         }
 
-                        if (!arrayType.Length.SameAs(stringInstance.Value.Length))
+                        if (!arrayType.Length.SameAs(CompiledValue.CreateUnsafe(stringInstance.Value.Length, ArrayLengthType)))
                         {
                             error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{stringInstance.Value.Length}`) to array `{destination}` (length of `{arrayType.Length}`)", stringInstance);
                             return false;
@@ -1514,7 +1514,7 @@ public partial class StatementCompiler
                             return false;
                         }
 
-                        if (!arrayType.Length.SameAs(byteCount))
+                        if (!arrayType.Length.SameAs(CompiledValue.CreateUnsafe(byteCount, ArrayLengthType)))
                         {
                             error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{byteCount}`) to array `{destination}` (length of `{arrayType.Length}`)", stringInstance);
                             return false;
@@ -1545,7 +1545,7 @@ public partial class StatementCompiler
                         Value = stringInstance.Value,
                         Type = new ArrayType(arrayType2.Of, new CompiledConstantValue()
                         {
-                            Value = stringInstance.Value.Length + 1,
+                            Value = CompiledValue.CreateUnsafe(stringInstance.Value.Length + 1, ArrayLengthType),
                             Location = stringInstance.Location,
                             SaveValue = true,
                             Type = ArrayLengthType,
@@ -1576,7 +1576,7 @@ public partial class StatementCompiler
                         return false;
                     }
 
-                    if (!destArrayType.Length.SameAs(stackStringInstance.Value.Length))
+                    if (!destArrayType.Length.SameAs(CompiledValue.CreateUnsafe(stackStringInstance.Value.Length, ArrayLengthType)))
                     {
                         error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to stack array `{destination}` (length of `{destArrayType.Length}`)", stackStringInstance);
                         return false;
@@ -1611,7 +1611,7 @@ public partial class StatementCompiler
                         return false;
                     }
 
-                    if (!destArrayType2.Length.SameAs(bytes.Length))
+                    if (!destArrayType2.Length.SameAs(CompiledValue.CreateUnsafe(bytes.Length, ArrayLengthType)))
                     {
                         error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{bytes.Length}`) to stack array `{destination}` (length of `{destArrayType2.Length}`)", stackStringInstance);
                         return false;
@@ -1635,9 +1635,7 @@ public partial class StatementCompiler
 
             case CompiledConstantValue constantValue:
             {
-                if (destination.Is(out BuiltinType? builtinDstType)
-                    && builtinDstType.TryGetRuntimeType(out RuntimeType runtimeDstType)
-                    && constantValue.Value.TryCast(runtimeDstType, out CompiledValue assignedConstValue))
+                if (constantValue.Value.TryCast(destination, out CompiledValue assignedConstValue))
                 {
                     assignedValue = new CompiledConstantValue()
                     {

@@ -14,7 +14,7 @@ static class MsilRunner
     {
         public CollectibleAssemblyLoadContext() : base(isCollectible: true) { }
 
-        protected override System.Reflection.Assembly? Load(AssemblyName assemblyName) => null;
+        protected override Assembly? Load(AssemblyName assemblyName) => null;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

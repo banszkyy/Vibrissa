@@ -98,7 +98,7 @@ public partial class StatementCompiler
 
         ImmutableArray<CompiledExpression> argumentExpressions = ImmutableArray.Create<CompiledExpression>(new CompiledConstantValue()
         {
-            Value = size,
+            Value = CompiledValue.CreateUnsafe(size, intType),
             Location = sizeLocation,
             SaveValue = true,
             Type = intType,
@@ -658,7 +658,7 @@ public partial class StatementCompiler
                     {
                         type = new ArrayType(arrayType.Of, new CompiledConstantValue()
                         {
-                            Value = literalList.Values.Length,
+                            Value = CompiledValue.CreateUnsafe(literalList.Values.Length, ArrayLengthType),
                             Type = ArrayLengthType,
                             Location = newVariable.Type.Location,
                             SaveValue = true,
@@ -684,7 +684,7 @@ public partial class StatementCompiler
 
                         CompiledConstantAccess definedLength = new CompiledConstantValue()
                         {
-                            Value = realLength + 1,
+                            Value = CompiledValue.CreateUnsafe(realLength + 1, ArrayLengthType),
                             Type = ArrayLengthType,
                             Location = newVariable.Type.Location,
                             SaveValue = true,
@@ -699,8 +699,8 @@ public partial class StatementCompiler
                             definedLength = arrayType.Length;
                         }
 
-                        if (!definedLength.SameAs(realLength) &&
-                            !definedLength.SameAs(realLength + 1))
+                        if (!definedLength.SameAs(CompiledValue.CreateUnsafe(realLength, ArrayLengthType)) &&
+                            !definedLength.SameAs(CompiledValue.CreateUnsafe(realLength + 1, ArrayLengthType)))
                         {
                             Diagnostics.Add(DiagnosticAt.Error($"String literal's length ({realLength}) doesn't match with the type's length ({definedLength})", literalStatement));
                         }

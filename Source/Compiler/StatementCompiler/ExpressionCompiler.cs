@@ -1629,7 +1629,7 @@ public partial class StatementCompiler
                         SaveValue = true,
                         Type = arrayType3.Length is null && expectedType is ArrayType ? new ArrayType(arrayType3.Of, new CompiledConstantValue()
                         {
-                            Value = Encoding.UTF8.GetByteCount(stringLiteral.Value) + 1,
+                            Value = CompiledValue.CreateUnsafe(Encoding.UTF8.GetByteCount(stringLiteral.Value) + 1, ArrayLengthType),
                             Type = ArrayLengthType,
                             Location = literal.Location,
                             SaveValue = true,
@@ -1652,7 +1652,7 @@ public partial class StatementCompiler
                         SaveValue = true,
                         Type = arrayType4.Length is null && expectedType is ArrayType ? new ArrayType(arrayType4.Of, new CompiledConstantValue()
                         {
-                            Value = stringLiteral.Value.Length + 1,
+                            Value = CompiledValue.CreateUnsafe(stringLiteral.Value.Length + 1, ArrayLengthType),
                             Type = ArrayLengthType,
                             Location = literal.Location,
                             SaveValue = true,
@@ -1685,7 +1685,7 @@ public partial class StatementCompiler
 
                     GeneralType stringType = new ArrayType(charType, new CompiledConstantValue()
                     {
-                        Value = (charSize == 1 ? Encoding.UTF8.GetByteCount(stringLiteral.Value) : stringLiteral.Value.Length) + 1,
+                        Value = CompiledValue.CreateUnsafe((charSize == 1 ? Encoding.UTF8.GetByteCount(stringLiteral.Value) : stringLiteral.Value.Length) + 1, ArrayLengthType),
                         Type = ArrayLengthType,
                         Location = literal.Location,
                         SaveValue = true,
@@ -1873,7 +1873,7 @@ public partial class StatementCompiler
         {
             compiledStatement = new CompiledConstantValue()
             {
-                Value = new CompiledValue(PreprocessorVariables.Contains(variable.Content[1..])),
+                Value = CompiledValue.CreateUnsafe(PreprocessorVariables.Contains(variable.Content[1..]) ? 1 : 0, BooleanType),
                 Type = BooleanType,
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
@@ -2762,7 +2762,7 @@ public partial class StatementCompiler
 
         ArrayType type = new(itemType, new CompiledConstantValue()
         {
-            Value = listValue.Values.Length,
+            Value = CompiledValue.CreateUnsafe(listValue.Values.Length, ArrayLengthType),
             Type = ArrayLengthType,
             Location = listValue.Location,
             SaveValue = true,
@@ -2800,7 +2800,7 @@ public partial class StatementCompiler
             Values = result.ToImmutable(),
             Type = new ArrayType(BuiltinType.U8, new CompiledConstantValue()
             {
-                Value = size,
+                Value = CompiledValue.CreateUnsafe(size, ArrayLengthType),
                 Type = ArrayLengthType,
                 Location = expression.Location,
                 SaveValue = true,
@@ -2831,7 +2831,7 @@ public partial class StatementCompiler
         {
             targetType = new PointerType(new ArrayType(targetArrayPointerType.Of, new CompiledConstantValue()
             {
-                Value = size1 / size2,
+                Value = CompiledValue.CreateUnsafe(size1 / size2, ArrayLengthType),
                 Type = ArrayLengthType,
                 Location = reinterpret.Type.Location,
                 SaveValue = true,

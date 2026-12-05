@@ -107,7 +107,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                             return default;
                         }
 
-                        if (!arrayType.Length.SameAs(literal.Value.Length))
+                        if (!arrayType.Length.SameAs((byte)literal.Value.Length))
                         {
                             Diagnostics.Add(DiagnosticAt.Error($"Literal length `{literal.Value.Length}` must be equal to the stack array length `{arrayType.Length}`", literal));
                             return default;
@@ -718,7 +718,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                          arraySize == literalList.Values.Length)
                 {
                     if (FindSize(arrayType.Of, value) != 1)
-                    { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one (at least in brainfuck)", value); }
+                    { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one in brainfuck", value); }
 
                     int size = Snippets.ARRAY_SIZE(arraySize);
 
@@ -1019,7 +1019,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 int elementSize = FindSize(elementType, elementAccess.Base);
 
                 if (elementSize != 1)
-                { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one (at least in brainfuck)", elementAccess); }
+                { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one in brainfuck", elementAccess); }
 
                 int indexAddress = Stack.NextAddress;
                 using (Code.Block(this, $"Compute index"))
@@ -1126,9 +1126,21 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
             case CompiledGoto v: GenerateCodeForStatement(v); break;
             case CompiledCompilerVariableAccess v: GenerateCodeForStatement(v); break;
             case CompiledPack v: GenerateCodeForStatement(v); break;
-            case CompiledMeowExpression: break;
+            case CompiledMeowExpression v: GenerateCodeForStatement(v); break;
+            case CompiledRegisterAccess v: GenerateCodeForStatement(v); break;
             default: throw new UnreachableException(statement.GetType().Name);
         }
+    }
+    void GenerateCodeForStatement(CompiledMeowExpression meowExpression)
+    {
+        foreach (var item in meowExpression.Statements)
+        {
+            GenerateCodeForStatement(item);
+        }
+    }
+    void GenerateCodeForStatement(CompiledRegisterAccess registerAccess)
+    {
+        throw new NotSupportedException($"Registers not supported by brainfuck", registerAccess);
     }
     void GenerateCodeForStatement(CompiledRuntimeCall anyCall)
     {

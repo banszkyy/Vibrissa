@@ -83,6 +83,7 @@ public class Preprocessor
     readonly string Input;
     readonly ImmutableHashSet<string> Variables;
     readonly DiagnosticsCollection? Diagnostics;
+    readonly Uri file;
     readonly StringBuilder Result;
 
     PreprocessorParseState ParseState;
@@ -94,11 +95,12 @@ public class Preprocessor
 
     readonly Stack<PreprocessorEvaluationState> EvaluationState;
 
-    Preprocessor(string input, ImmutableHashSet<string> variables, DiagnosticsCollection? diagnostics)
+    Preprocessor(string input, ImmutableHashSet<string> variables, DiagnosticsCollection? diagnostics, Uri file)
     {
         Input = input;
         Variables = variables;
         Diagnostics = diagnostics;
+        this.file = file;
         Result = new StringBuilder();
         TrimmingRanges = ImmutableArray.CreateBuilder<TrimmedRange>();
 
@@ -122,9 +124,9 @@ public class Preprocessor
         }
     }
 
-    public static PreprocessorResult Process(string input, ImmutableHashSet<string> variables, DiagnosticsCollection? diagnostics)
+    public static PreprocessorResult Process(string input, ImmutableHashSet<string> variables, DiagnosticsCollection? diagnostics, Uri file)
     {
-        Preprocessor preprocessor = new(input, variables, diagnostics);
+        Preprocessor preprocessor = new(input, variables, diagnostics, file);
         preprocessor.ProcessImpl();
         return new PreprocessorResult(preprocessor.Result.ToString(), preprocessor.TrimmingRanges.ToImmutable());
     }
@@ -231,17 +233,7 @@ public class Preprocessor
                         }
                     }
                 case PreprocessorParseState.Expression:
-                    if (char.IsLetterOrDigit(c))
-                    {
-                        if (SymbolStart == -1)
-                        {
-                            SymbolStart = i;
-                        }
-                        ParseState = PreprocessorParseState.Expression;
-                        HandleCharacter(i, true);
-                        break;
-                    }
-                    else if (c is '\r' or '\n')
+                    if (c is '\r' or '\n')
                     {
                         if (SymbolStart != -1)
                         {
@@ -264,10 +256,12 @@ public class Preprocessor
                     }
                     else
                     {
+                        if (SymbolStart == -1)
+                        {
+                            SymbolStart = i;
+                        }
+                        ParseState = PreprocessorParseState.Expression;
                         HandleCharacter(i, true);
-                        CurrentStatement = null;
-                        SymbolStart = -1;
-                        ParseState = PreprocessorParseState.None;
                         break;
                     }
             }
@@ -325,29 +319,55 @@ public class Preprocessor
         }
     }
 
+    bool EvaluateExpression(string expression)
+    {
+        expression = expression.Trim();
+
+        if (expression.StartsWith('!'))
+        {
+            return !EvaluateExpression(expression[1..]);
+        }
+        else if (expression.All(static v => v is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9')))
+        {
+            return Variables.Contains(expression);
+        }
+        else
+        {
+            Diagnostics?.Add(DiagnosticAt.Warning($"Invalid preprocessor expression `{expression}`", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+            return false;
+        }
+    }
+
     void Evaluate(string statement, string? expression)
     {
+
         switch (statement)
         {
             case "if":
             {
                 if (expression is null)
                 {
-                    Diagnostics?.Add(Diagnostic.Error($"Preprocessor statement `#{statement}` needs an expression"));
+                    Diagnostics?.Add(DiagnosticAt.Error($"Preprocessor statement `#{statement}` needs an expression", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
                     EvaluationState.Push(PreprocessorEvaluationState.Fallthrough);
                     break;
                 }
 
-                EvaluationState.Push(Variables.Contains(expression) ? PreprocessorEvaluationState.ConditionTrue : PreprocessorEvaluationState.ConditionFalse);
+                EvaluationState.Push(EvaluateExpression(expression) ? PreprocessorEvaluationState.ConditionTrue : PreprocessorEvaluationState.ConditionFalse);
                 break;
             }
             case "elseif":
             {
+                if (EvaluationState.Count == 0)
+                {
+                    Diagnostics?.Add(DiagnosticAt.Error($"Unexpected preprocessor statement `#{statement}`", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+                    break;
+                }
+
                 PreprocessorEvaluationState prev = EvaluationState.Pop();
 
                 if (expression is null)
                 {
-                    Diagnostics?.Add(Diagnostic.Error($"Preprocessor statement `#{statement}` needs an expression"));
+                    Diagnostics?.Add(DiagnosticAt.Error($"Preprocessor statement `#{statement}` needs an expression", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
                     EvaluationState.Push(PreprocessorEvaluationState.Fallthrough);
                     break;
                 }
@@ -358,7 +378,7 @@ public class Preprocessor
                 }
                 else if (prev == PreprocessorEvaluationState.ConditionFalse)
                 {
-                    EvaluationState.Push(Variables.Contains(expression) ? PreprocessorEvaluationState.ConditionTrue : PreprocessorEvaluationState.ConditionFalse);
+                    EvaluationState.Push(EvaluateExpression(expression) ? PreprocessorEvaluationState.ConditionTrue : PreprocessorEvaluationState.ConditionFalse);
                 }
                 else if (prev == PreprocessorEvaluationState.Fallthrough)
                 {
@@ -370,7 +390,13 @@ public class Preprocessor
             {
                 if (expression is not null)
                 {
-                    Diagnostics?.Add(Diagnostic.Error($"Preprocessor statement `#{statement}` should not have an expression"));
+                    Diagnostics?.Add(DiagnosticAt.Error($"Preprocessor statement `#{statement}` should not have an expression", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+                }
+
+                if (EvaluationState.Count == 0)
+                {
+                    Diagnostics?.Add(DiagnosticAt.Error($"Unexpected preprocessor statement `#{statement}`", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+                    break;
                 }
 
                 PreprocessorEvaluationState prev = EvaluationState.Pop();
@@ -392,7 +418,13 @@ public class Preprocessor
             {
                 if (expression is not null)
                 {
-                    Diagnostics?.Add(Diagnostic.Error($"Preprocessor statement `#{statement}` should not have an expression"));
+                    Diagnostics?.Add(DiagnosticAt.Error($"Preprocessor statement `#{statement}` should not have an expression", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+                }
+
+                if (EvaluationState.Count == 0)
+                {
+                    Diagnostics?.Add(DiagnosticAt.Error($"Unexpected preprocessor statement `#{statement}`", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
+                    break;
                 }
 
                 EvaluationState.Pop();
@@ -400,7 +432,7 @@ public class Preprocessor
             }
             default:
             {
-                Diagnostics?.Add(Diagnostic.Error($"Invalid preprocessor statement `#{statement}`"));
+                Diagnostics?.Add(DiagnosticAt.Error($"Invalid preprocessor statement `#{statement}`", new Position(new Range<SinglePosition>(Position), new Range<int>(SymbolStart)), file));
                 break;
             }
         }

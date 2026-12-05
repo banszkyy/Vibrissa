@@ -54,6 +54,7 @@ public class LanguageExceptionAt : LanguageException
             if (result.Length > 0) result.Append(' ');
             result.Append("(at ");
 
+#if TESTING
             result.Append(file);
             if (position.Range.Start.Line >= 0)
             {
@@ -66,6 +67,27 @@ public class LanguageExceptionAt : LanguageException
                     result.Append(position.Range.Start.Character + 1);
                 }
             }
+#else
+            if (file.IsFile)
+            {
+                result.Append(file.LocalPath);
+            }
+            else
+            {
+                result.Append(file);
+            }
+            if (position.Range.Start.Line >= 0)
+            {
+                result.Append(':');
+                result.Append(position.Range.Start.Line + 1);
+
+                if (position.Range.Start.Character >= 0)
+                {
+                    result.Append(':');
+                    result.Append(position.Range.Start.Character + 1);
+                }
+            }
+#endif
 
             result.Append(')');
         }

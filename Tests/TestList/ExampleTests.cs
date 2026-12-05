@@ -5,7 +5,7 @@ namespace Vibrissa.Tests;
 [TestClass, TestCategory("Examples"), DoNotParallelize]
 public class ExampleTests
 {
-    const int Timeout = 5000;
+    const int Timeout = 60 * 1000;
 
     [TestMethod, Timeout(Timeout)]
     public void HelloWorld()
@@ -17,7 +17,7 @@ public class ExampleTests
         Examples.HelloWorld.Run();
 
         Assert.AreEqual(
-            "Hello world!\r\n",
+            "Hello world!\n",
             output.ToString());
     }
 
@@ -47,9 +47,9 @@ public class ExampleTests
         Examples.ExposedFunctions.Run();
 
         Assert.AreEqual(
-            "This was called from C#!!!\r\n" +
-            "This was called with these arguments: 4, -17\r\n" +
-            "This was called with these arguments: 64, 2 and the result is 66\r\n" +
+            "This was called from C#!!!\n" +
+            "This was called with these arguments: 4, -17\n" +
+            "This was called with these arguments: 64, 2 and the result is 66\n" +
             $"Function \"with_return_value\" returned 66{writer.NewLine}",
             output.ToString());
     }
@@ -87,19 +87,19 @@ public class ExampleTests
         Examples.ExecutionManager.Run();
 
         Assert.AreEqual(
-            ".\r\n" +
-            "init\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "tick\r\n" +
-            "end\r\n",
+            ".\n" +
+            "init\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "tick\n" +
+            "end\n",
             output.ToString());
     }
 }

@@ -637,7 +637,7 @@ public partial class StatementCompiler
                                 Location = new Location(Position.UnknownPosition, query.RelevantFile ?? throw new NotImplementedException()),
                                 SaveValue = true,
                                 Type = ArrayLengthType,
-                                Value = 0,
+                                Value = CompiledValue.CreateUnsafe(0, ArrayLengthType),
                             }),
                             Values = ImmutableArray<CompiledExpression>.Empty,
                         });
@@ -691,7 +691,7 @@ public partial class StatementCompiler
                                     Location = new Location(new Position(assignedSpreadList), passedExpression.Location.File),
                                     SaveValue = true,
                                     Type = ArrayLengthType,
-                                    Value = assignedSpreadList.Count,
+                                    Value = CompiledValue.CreateUnsafe(assignedSpreadList.Count, ArrayLengthType),
                                 }),
                                 Values = assignedSpreadList.ToImmutableArray(),
                             });

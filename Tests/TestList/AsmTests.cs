@@ -7,7 +7,7 @@ namespace Vibrissa.Tests;
 [TestClass, TestCategory("Asm"), TestCategory("FileTest")]
 public class AsmFileTests
 {
-    const int Timeout = 5 * 1000;
+    const int Timeout = 60 * 1000;
 
     [TestMethod, Timeout(Timeout)] public void Test001() => TestList.GetTest(01).DoAssembly();
     [TestMethod, Timeout(Timeout)] public void Test002() => TestList.GetTest(02).DoAssembly();

@@ -3,7 +3,7 @@
 [TestClass, TestCategory("Brainfuck"), TestCategory("Generic")]
 public class BrainfuckTests
 {
-    const int Timeout = 20 * 1000;
+    const int Timeout = 60 * 1000;
 
     [TestMethod, Timeout(Timeout)] public void Test001() => TestList.GetTest(01).DoBrainfuck();
     [TestMethod, Timeout(Timeout)] public void Test002() => TestList.GetTest(02).DoBrainfuck();

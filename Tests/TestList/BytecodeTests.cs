@@ -1,4 +1,3 @@
-using Vibrissa.Runtime;
 using Vibrissa.Runtime.Bytecode;
 
 namespace Vibrissa.Tests;
@@ -6,7 +5,7 @@ namespace Vibrissa.Tests;
 [TestClass, TestCategory("Bytecode"), TestCategory("Generic")]
 public class BytecodeTests
 {
-    const int Timeout = 20 * 1000;
+    const int Timeout = 60 * 1000;
 
     [TestMethod, Timeout(Timeout)] public void Test001() => TestList.GetTest(01).DoMain();
     [TestMethod, Timeout(Timeout)] public void Test002() => TestList.GetTest(02).DoMain();

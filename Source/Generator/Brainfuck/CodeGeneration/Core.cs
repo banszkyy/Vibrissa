@@ -412,7 +412,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
             }
 
             if (size != 1)
-            { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one (at least in brainfuck)", index); }
+            { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one in brainfuck", index); }
 
             if (index.Index is not CompiledConstantValue indexValue)
             {
@@ -440,7 +440,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
             address = new AddressAbsolute(variable.Address);
 
             if (size != 1)
-            { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one (at least in brainfuck)", index); }
+            { throw new NotSupportedException($"I'm not smart enough to handle arrays with element sizes other than one in brainfuck", index); }
 
             if (index.Index is CompiledConstantValue indexValue)
             {

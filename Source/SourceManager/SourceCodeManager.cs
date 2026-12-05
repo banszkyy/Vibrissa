@@ -134,7 +134,7 @@ public class SourceCodeManager
             string text = new StreamReader(content).ReadToEnd();
             content.Dispose();
 
-            PreprocessorResult preprocessed = Preprocessor.Process(text, Settings.PreprocessorVariables, Diagnostics);
+            PreprocessorResult preprocessed = Preprocessor.Process(text, Settings.PreprocessorVariables, Diagnostics, finishedFile.Uri);
 
             TokenizerResult tokens = Tokenizer.Tokenize(
                 preprocessed,
@@ -143,7 +143,7 @@ public class SourceCodeManager
                 Settings.TokenizerSettings
             );
 
-            ParserResult ast = Parsing.Parser.Parse(tokens.Tokens, finishedFile.Uri, Diagnostics);
+            ParserResult ast = Parser.Parse(tokens.Tokens, finishedFile.Uri, Diagnostics);
 
             //if (ast.Usings.Any())
             //{ Logger?.LogDebug("Loading files ..."); }

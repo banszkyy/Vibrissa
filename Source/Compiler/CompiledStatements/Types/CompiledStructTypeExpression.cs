@@ -8,7 +8,7 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
     IReferenceableTo<CompiledStruct>
 {
     public CompiledStruct Struct { get; }
-    public ImmutableDictionary<string, CompiledTemplateArgumentExpression> TemplateArguments { get; }
+    public ImmutableDictionary<string, CompiledTemplateArgument> TemplateArguments { get; }
     public Uri File { get; }
 
     CompiledStruct? IReferenceableTo<CompiledStruct>.Reference
@@ -32,24 +32,25 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
         if (@struct.Definition.Template is not null)
         {
             TemplateArguments = @struct.Definition.Template.Parameters
-                .Select(v => new KeyValuePair<string, CompiledTemplateArgumentExpression>(v.Content, new CompiledTemplateArgumentTypeExpression()
+                .Select(v => new KeyValuePair<string, CompiledTemplateArgument>(v.Content, new CompiledTemplateArgumentType()
                 {
-                    Value = new CompiledUnresolvedTemplateTypeExpression(v, originalFile, location),
+                    Value = new UnresolvedTemplateType(v, originalFile),
+                    Definition = v,
                 }))
                 .ToImmutableDictionary();
         }
         else
-        { TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgumentExpression>.Empty; }
+        { TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgument>.Empty; }
         File = originalFile;
     }
 
     [SetsRequiredMembers]
-    public CompiledStructTypeExpression(CompiledStruct @struct, Uri originalFile, IReadOnlyList<CompiledTemplateArgumentExpression> templateArguments, Location location) : base(location)
+    public CompiledStructTypeExpression(CompiledStruct @struct, Uri originalFile, IReadOnlyList<CompiledTemplateArgument> templateArguments, Location location) : base(location)
     {
         Struct = @struct;
         if (@struct.Definition.Template is not null)
         {
-            Dictionary<string, CompiledTemplateArgumentExpression> result = new(@struct.Definition.Template.Parameters.Length);
+            Dictionary<string, CompiledTemplateArgument> result = new(@struct.Definition.Template.Parameters.Length);
 
             if (@struct.Definition.Template.Parameters.Length != templateArguments.Count)
             { throw new InternalExceptionWithoutContext($"Wrong number of template arguments defined: expected {@struct.Definition.Template.Parameters.Length} passed {templateArguments.Count}"); }
@@ -60,12 +61,12 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
             TemplateArguments = result.ToImmutableDictionary();
         }
         else
-        { TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgumentExpression>.Empty; }
+        { TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgument>.Empty; }
         File = originalFile;
     }
 
     [SetsRequiredMembers]
-    public CompiledStructTypeExpression(CompiledStruct @struct, Uri originalFile, ImmutableDictionary<string, CompiledTemplateArgumentExpression> templateArguments, Location location) : base(location)
+    public CompiledStructTypeExpression(CompiledStruct @struct, Uri originalFile, ImmutableDictionary<string, CompiledTemplateArgument> templateArguments, Location location) : base(location)
     {
         Struct = @struct;
         TemplateArguments = templateArguments;
@@ -111,15 +112,7 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
     public static CompiledStructTypeExpression CreateAnonymous(StructType type, ILocated location) => new(
         type.Struct,
         type.File,
-        type.TemplateArguments?.Select(v => new KeyValuePair<string, CompiledTemplateArgumentExpression>(v.Key, v.Value switch
-        {
-            CompiledTemplateArgumentType w => new CompiledTemplateArgumentTypeExpression()
-            {
-                Value = CreateAnonymous(w.Value, location),
-            },
-            CompiledTemplateArgumentValue w => throw new NotImplementedException(),
-            _ => throw new UnreachableException(),
-        })).ToImmutableDictionary() ?? ImmutableDictionary<string, CompiledTemplateArgumentExpression>.Empty,
+        type.TemplateArguments,
         location.Location
     );
 }

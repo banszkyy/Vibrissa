@@ -87,8 +87,9 @@ public partial class StatementCompiler
     {
         public required TFunction Function { get; init; }
         public required ImmutableArray<CompiledExpression> Arguments { get; init; }
-        public ImmutableDictionary<string, CompiledTemplateArgument>? TemplateArguments { get; init; }
-        public bool Success { get; init; }
+        public required bool Multiple { get; init; }
+        public required ImmutableDictionary<string, CompiledTemplateArgument>? TemplateArguments { get; init; }
+        public required bool Success { get; init; }
 
         public void ReplaceArgumentsIfNeeded(ref ImmutableArray<CompiledExpression> arguments)
         {
@@ -145,7 +146,7 @@ public partial class StatementCompiler
         public bool IsIdentifierMatched { get; set; }
         public int IdentifierBadness { get; set; }
         public bool IsFileMatches { get; set; }
-        public bool IsGenericParameterCountMatches { get; set; }
+        public bool IsTemplateArgumentCountMatches { get; set; }
         public bool IsProtectionRespected { get; set; }
 
         protected const int Better = -1;
@@ -164,9 +165,9 @@ public partial class StatementCompiler
             if (IdentifierBadness > other.IdentifierBadness) return Worse;
             if (!IsIdentifierMatched || !other.IsIdentifierMatched) return Same;
 
-            if (IsGenericParameterCountMatches && !other.IsGenericParameterCountMatches) return Better;
-            if (!IsGenericParameterCountMatches && other.IsGenericParameterCountMatches) return Worse;
-            if (!IsGenericParameterCountMatches || !other.IsGenericParameterCountMatches) return Same;
+            if (IsTemplateArgumentCountMatches && !other.IsTemplateArgumentCountMatches) return Better;
+            if (!IsTemplateArgumentCountMatches && other.IsTemplateArgumentCountMatches) return Worse;
+            if (!IsTemplateArgumentCountMatches || !other.IsTemplateArgumentCountMatches) return Same;
 
             if (IsProtectionRespected && !other.IsProtectionRespected) return Better;
             if (!IsProtectionRespected && other.IsProtectionRespected) return Worse;
@@ -183,7 +184,7 @@ public partial class StatementCompiler
             if (IdentifierBadness != other.IdentifierBadness) return false;
             if (IsIdentifierMatched != other.IsIdentifierMatched) return false;
             if (IsFileMatches != other.IsFileMatches) return false;
-            if (IsGenericParameterCountMatches != other.IsGenericParameterCountMatches) return false;
+            if (IsTemplateArgumentCountMatches != other.IsTemplateArgumentCountMatches) return false;
             return true;
         }
 
@@ -196,7 +197,6 @@ public partial class StatementCompiler
         where TDefinition : notnull
     {
         public bool IsParameterCountMatches { get; set; }
-        public bool IsTemplateArgumentCountMatches { get; set; }
 
         public CastLevel ReturnTypeMatch { get; set; }
         public int UsedUpDefaultParameterValues { get; set; }
@@ -315,6 +315,7 @@ public partial class StatementCompiler
                 Success = true,
                 TemplateArguments = best.TemplateArguments,
                 Arguments = best.Arguments,
+                Multiple = functionMatches.Count > 1
             };
 
             if (best.Errors.Count > 0)
@@ -357,8 +358,10 @@ public partial class StatementCompiler
             if (best.ParameterTypeMatch is not null &&
                 best.ParameterTypeMatch.Value == CastLevel.None)
             {
-                PossibleDiagnostic suberror = new($"Wrong types of arguments passed (sorry I can't tell any more info)");
+                Debugger.Break();
                 GetFunctionMatch(best.Definition, query);
+
+                PossibleDiagnostic suberror = new($"Wrong types of arguments passed (sorry I can't tell any more info)");
                 if (best.Definition is FunctionThingDefinition ftd)
                 { suberror = suberror.WithRelatedInfo(new DiagnosticRelatedInformationAt($"{kindNameCapital} `{best.Definition.ToReadable()}` defined here", new Location(ftd.Identifier.Position, ftd.File))); }
                 error = new PossibleDiagnostic($"{kindNameCapital} `{readableName}` not found", ImmutableArray.Create(suberror), isTellingNothing: true);
@@ -367,6 +370,9 @@ public partial class StatementCompiler
 
             if (best.ReturnTypeMatch == CastLevel.None)
             {
+                Debugger.Break();
+                GetFunctionMatch(best.Definition, query);
+
                 PossibleDiagnostic suberror = new($"Wrong return type (sorry I can't tell any more info)");
                 if (best.Definition is FunctionThingDefinition ftd)
                 { suberror = suberror.WithRelatedInfo(new DiagnosticRelatedInformationAt($"{kindNameCapital} `{best.Definition.ToReadable()}` defined here", new Location(ftd.Identifier.Position, ftd.File))); }
@@ -405,6 +411,7 @@ public partial class StatementCompiler
                         Success = true,
                         TemplateArguments = best.TemplateArguments,
                         Arguments = best.Arguments,
+                        Multiple = false,
                     };
                     templateAlreadyAdded = true;
                     break;
@@ -420,6 +427,7 @@ public partial class StatementCompiler
                         Success = true,
                         TemplateArguments = best.TemplateArguments,
                         Arguments = best.Arguments,
+                        Multiple = false,
                     };
                 }
             }
@@ -497,6 +505,7 @@ public partial class StatementCompiler
                 PossibleDiagnostic item = new($"Wrong number of arguments passed: expected {function.Parameters.Length} but passed {query.ArgumentCount.Value}");
                 if (function is FunctionThingDefinition ftd)
                 { item = item.WithRelatedInfo(new DiagnosticRelatedInformationAt($"Function `{function.ToReadable()}` defined here", new Location(ftd.Identifier.Position, ftd.File))); }
+                result.IsParameterCountMatches = false;
                 result.Errors.Add(item);
                 return result;
             }
@@ -508,6 +517,7 @@ public partial class StatementCompiler
                 PossibleDiagnostic item = new($"Wrong number of arguments passed: expected {function.Parameters.Length} but passed {query.ArgumentCount.Value}");
                 if (function is FunctionThingDefinition ftd)
                 { item = item.WithRelatedInfo(new DiagnosticRelatedInformationAt($"Function `{function.ToReadable()}` defined here", new Location(ftd.Identifier.Position, ftd.File))); }
+                result.IsParameterCountMatches = false;
                 result.Errors.Add(item);
                 return result;
             }
@@ -518,7 +528,6 @@ public partial class StatementCompiler
 
         result.IsTemplateArgumentCountMatches = true;
         result.IsParameterCountMatches = true;
-        result.IsGenericParameterCountMatches = true;
 
         if (query.RelevantFile is null ||
             function.File == query.RelevantFile)
@@ -555,6 +564,11 @@ public partial class StatementCompiler
         {
             if (IsAssignable(passed, definedType, out compiledPassedArgument, out PossibleDiagnostic? castError, out CastLevel castLevel, templateArguments))
             {
+                if (castLevel == CastLevel.None)
+                {
+                    Debugger.Break();
+                    IsAssignable(passed, definedType, out compiledPassedArgument, out _, out _, templateArguments);
+                }
                 if (definition.Modifiers.Contains(ModifierKeywords.This) && castLevel == CastLevel.GotReferenceOf) castLevel = CastLevel.GotReferenceOfObject;
 
                 if (typeMatch > castLevel) typeMatch = castLevel;
@@ -782,8 +796,9 @@ public partial class StatementCompiler
         {
             case (_, UnresolvedTemplateType):
             {
+                // FIXME
                 error = new PossibleDiagnostic($"This shouldn't be a template type");
-                return false;
+                return true;
             }
             case (UnresolvedTemplateType v, _):
             {

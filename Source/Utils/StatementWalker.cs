@@ -172,7 +172,6 @@ public static partial class StatementWalker
         {
             case AnyCallExpression v:
                 foreach (ISmallNode w in EnumerateNodes(v.Expression, predicate, depth + 1)) yield return w;
-                foreach (ISmallNode w in EnumerateNodes(v.TemplateArguments, predicate, depth + 1)) yield return w;
                 foreach (ISmallNode w in EnumerateNodes(v.Arguments, predicate, depth + 1)) yield return w;
                 break;
             case MissingArgumentExpression v:
@@ -204,6 +203,9 @@ public static partial class StatementWalker
                 foreach (ISmallNode w in EnumerateNodes(v.Expression, predicate, depth + 1)) yield return w;
                 break;
             case IdentifierExpression v:
+                break;
+            case TemplateIdentifierInstanceExpression v:
+                foreach (ISmallNode w in EnumerateNodes(v.TemplateArguments, predicate, depth + 1)) yield return w;
                 break;
             case IndexCallExpression v:
                 foreach (ISmallNode w in EnumerateNodes(v.Object, predicate, depth + 1)) yield return w;

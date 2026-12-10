@@ -31,7 +31,7 @@ export inline void init_heap()
     {
         *(MemoryStart as BlockHeader*) = (BlockHeader)get_heap_end();
 #if !BRAINFUCK
-        MEow = MemoryStart + sizeof(BlockHeader);
+        MEow = (i32)(MemoryStart + sizeof(BlockHeader));
 #endif
     }
 }
@@ -57,7 +57,7 @@ void set_header_used(BlockHeader* headerPtr, int size)
 {
     *headerPtr = (BlockHeader)size + StatusFlag;
 #if !BRAINFUCK
-    if (headerPtr + size + HeaderSize > MEow) MEow = headerPtr + size + HeaderSize;
+    if (headerPtr + size + HeaderSize > MEow) MEow = (i32)(headerPtr + size + HeaderSize);
 #endif
 }
 
@@ -66,8 +66,8 @@ void set_header_free(BlockHeader* headerPtr, int size)
 {
     *headerPtr = (BlockHeader)size;
 #if !BRAINFUCK
-    if (MEow <= headerPtr + size + HeaderSize + HeaderSize) MEow = headerPtr + HeaderSize + HeaderSize;
-    if (headerPtr + HeaderSize > MEow) MEow = headerPtr + HeaderSize;
+    if (MEow <= headerPtr + size + HeaderSize + HeaderSize) MEow = (i32)(headerPtr + HeaderSize + HeaderSize);
+    if (headerPtr + HeaderSize > MEow) MEow = (i32)(headerPtr + HeaderSize);
 #endif
 }
 

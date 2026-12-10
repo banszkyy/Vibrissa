@@ -11,7 +11,7 @@ public static partial class Stringifier
         public bool Minimize;
 
         public abstract void Append(char v);
-        public abstract void Append(string v);
+        public abstract void Append(string? v);
         public virtual void Append(char v, int repeatCount)
         {
             for (int i = 0; i < repeatCount; i++) Append(v);
@@ -64,7 +64,7 @@ public static partial class Stringifier
         public BuilderStream(TextWriter writer) => _writer = writer;
 
         public override void Append(char v) => _writer.Write(v);
-        public override void Append(string v) => _writer.Write(v);
+        public override void Append(string? v) => _writer.Write(v);
     }
 
     public class Builder : BuilderBase
@@ -72,7 +72,7 @@ public static partial class Stringifier
         readonly StringBuilder _builder = new();
 
         public override void Append(char v) => _builder.Append(v);
-        public override void Append(string v) => _builder.Append(v);
+        public override void Append(string? v) => _builder.Append(v);
         public override void Append(char v, int repeatCount) => _builder.Append(v, repeatCount);
 
         public override string ToString() => _builder.ToString();

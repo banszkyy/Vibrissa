@@ -2,31 +2,6 @@
 
 public partial class Tokenizer
 {
-    bool IsBeginningOfLine
-    {
-        get
-        {
-            if (CurrentToken.Position.Range.End.Line != CurrentLine ||
-                CurrentToken.TokenType is
-                PreparationTokenType.LineBreak or
-                PreparationTokenType.Whitespace)
-            { return true; }
-
-            for (int i = Tokens.Count - 1; i >= 0; i--)
-            {
-                Token token = Tokens[i];
-                if (token.Position.Range.End.Line != CurrentLine ||
-                    token.TokenType is
-                    TokenType.LineBreak or
-                    TokenType.Whitespace)
-                { continue; }
-                return false;
-            }
-
-            return false;
-        }
-    }
-
     void ProcessCharacter(char currChar, int offsetTotal)
     {
     Again:

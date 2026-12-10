@@ -206,7 +206,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         else
         {
             InstructionLabel returnLabel = Code.DefineLabel();
-            Code.Emit(Opcode.Push, returnLabel.Absolute());
+            Push(returnLabel.Absolute());
 
             if (captureGlobalVariables)
             {

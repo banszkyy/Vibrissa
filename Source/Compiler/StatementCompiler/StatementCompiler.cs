@@ -205,48 +205,6 @@ public partial class StatementCompiler
         return true;
     }
 
-    public bool CompileStatement(ImmutableArray<TemplateArgumentExpression> types, [NotNullWhen(true)] out ImmutableArray<CompiledTemplateArgumentExpression> result, DiagnosticsCollection diagnostics)
-    {
-        result = default;
-
-        ImmutableArray<CompiledTemplateArgumentExpression>.Builder _result = ImmutableArray.CreateBuilder<CompiledTemplateArgumentExpression>(types.Length);
-        foreach (TemplateArgumentExpression item in types)
-        {
-            if (!CompileStatement(item, out CompiledTemplateArgumentExpression? _item, diagnostics)) return false;
-            _result.Add(_item);
-        }
-        result = _result.MoveToImmutable();
-        return true;
-    }
-
-    public bool CompileStatement(TemplateArgumentExpression expression, [NotNullWhen(true)] out CompiledTemplateArgumentExpression? result, DiagnosticsCollection diagnostics)
-    {
-        result = null;
-        switch (expression)
-        {
-            case TemplateArgumentExpressionType w:
-            {
-                if (!CompileStatement(w.Value, out CompiledTypeExpression? v, diagnostics)) return false;
-                result = new CompiledTemplateArgumentTypeExpression()
-                {
-                    Value = v,
-                };
-                return true;
-            }
-            case TemplateArgumentExpressionValue w:
-            {
-                if (!CompileStatement(w.Value, out CompiledStatement? v)) return false;
-                result = new CompiledTemplateArgumentValueExpression()
-                {
-                    Value = v is CompiledExpression x ? x : throw new NotImplementedException(),
-                };
-                return true;
-            }
-            default:
-                throw new UnreachableException();
-        }
-    }
-
     bool CompileCleanup(GeneralType deallocateableType, Location location, [NotNullWhen(true)] out CompiledCleanup? compiledCleanup)
     {
         compiledCleanup = null;
@@ -423,7 +381,9 @@ public partial class StatementCompiler
     }
     bool CompileStatement(TypeInstanceSimple type, [NotNullWhen(true)] out CompiledTypeExpression? result, DiagnosticsCollection diagnostics)
     {
-        if (!type.TemplateArguments.HasValue && TypeKeywords.BasicTypes.TryGetValue(type.Identifier.Content, out BasicType builtinType))
+        result = null;
+
+        if (type.TemplateArguments is null && TypeKeywords.BasicTypes.TryGetValue(type.Identifier.Content, out BasicType builtinType))
         {
             result = new CompiledBuiltinTypeExpression(builtinType, type.Location);
             type.Identifier.AnalyzedType = TokenAnalyzedType.BuiltinType;
@@ -436,51 +396,47 @@ public partial class StatementCompiler
             PossibleDiagnostic? enumError = null;
             PossibleDiagnostic? templateTypeError = null;
 
-            if (!type.TemplateArguments.HasValue)
+            if (type.TemplateArguments is null)
             {
-                if (Frames.Last.TemplateArguments.TryGetValue(type.Identifier.Content, out CompiledTemplateArgument? templateArgument))
+                if (Frames.Count > 0 && Frames.Last.TemplateArguments.TryGetValue(type.Identifier.Content, out CompiledTemplateArgument? templateArgument))
                 {
-                    if (templateArgument is CompiledTemplateArgumentType w)
+                    SetStatementReference(type, templateArgument);
+
+                    if (templateArgument is CompiledTemplateArgumentType templateArgumentType)
                     {
                         type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
-                        result = CompiledTypeExpression.CreateAnonymous(w.Value, type.Location);
+                        result = CompiledTypeExpression.CreateAnonymous(templateArgumentType.Value, type.Location);
+
                         SetStatementType(type, result);
+                        templateArgumentType.AddReference(type);
                         goto ok;
                     }
                     else
                     {
-                        result = null;
-                        diagnostics.Add(DiagnosticAt.Error("Meow", type));
+                        Diagnostics.Add(DiagnosticAt.Error($"Template parameter `{templateArgument.Definition}` is not a type", type));
                         return false;
                     }
                 }
 
+                if (Frames.Count > 0 && Frames.Last.TemplateParameters.TryGetValue(v => v.Content == type.Identifier.Content, out Token? templateParameter))
                 {
-                    int i = Frames.Last.TemplateParameters.IndexOf(type.Identifier.Content);
-                    if (i != -1)
-                    {
-                        type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
-                        result = new CompiledUnresolvedTemplateTypeExpression(Frames.Last.TemplateParameters[i], type.File, type.Location);
-                        SetStatementReference(type, Frames.Last.TemplateParameters[i]);
-                        SetStatementType(type, result);
-                        goto ok;
-                    }
+                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
+                    result = new CompiledUnresolvedTemplateTypeExpression(templateParameter, type.File, type.Location);
+                    SetStatementReference(type, templateParameter);
+                    SetStatementType(type, result);
+                    goto ok;
                 }
 
-                foreach (ImmutableArray<Token> v in GenericParameters)
+                if (GenericParameters.Count > 0 && GenericParameters.Last.TryGetValue(v => v.Content == type.Identifier.Content, out templateParameter))
                 {
-                    foreach (Token w in v)
-                    {
-                        if (w.Content != type.Identifier.Content) continue;
-
-                        type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
-                        result = new CompiledUnresolvedTemplateTypeExpression(w, type.File, type.Location);
-                        SetStatementReference(type, w);
-                        SetStatementType(type, result);
-                        goto ok;
-                    }
+                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
+                    result = new CompiledUnresolvedTemplateTypeExpression(templateParameter, type.File, type.Location);
+                    SetStatementReference(type, templateParameter);
+                    SetStatementType(type, result);
+                    goto ok;
                 }
-                templateTypeError = new PossibleDiagnostic($"Generic type `{type.Identifier.Content}` not found", isTellingNothing: true);
+
+                templateTypeError = new PossibleDiagnostic($"Template parameter `{type.Identifier.Content}` not found", isTellingNothing: true);
 
                 if (GetAlias(type.Identifier.Content, type.File, out AliasDefinition? aliasDefinition, out aliasError))
                 {
@@ -516,7 +472,7 @@ public partial class StatementCompiler
                 }
             }
 
-            if (GetStruct(type.Identifier.Content, type.TemplateArguments?.Length, type.File, out StructDefinition? structDefinition, out PossibleDiagnostic? structError))
+            if (GetStruct(type.Identifier.Content, type.TemplateArguments?.Arguments.Length, type.File, out StructDefinition? structDefinition, out PossibleDiagnostic? structError))
             {
                 CompiledStruct compiled = CompileStruct(structDefinition);
 
@@ -544,9 +500,9 @@ public partial class StatementCompiler
         if (result.Is(out CompiledStructTypeExpression? resultStructType) &&
             resultStructType.Struct.Definition.Template is not null)
         {
-            if (type.TemplateArguments.HasValue)
+            if (type.TemplateArguments is not null)
             {
-                if (!CompileStatement(type.TemplateArguments.Value, out ImmutableArray<CompiledTemplateArgumentExpression> templateArguments, diagnostics)) return false;
+                if (!CompileExpression(type.TemplateArguments.Arguments, resultStructType.Struct.Definition.Template.Parameters, out ImmutableArray<CompiledTemplateArgument> templateArguments)) return false;
                 result = new CompiledStructTypeExpression(resultStructType.Struct, type.File, templateArguments, type.Location);
             }
             else
@@ -1377,6 +1333,11 @@ public partial class StatementCompiler
 
             if (!CompileExpression(value, out CompiledExpression? _value, parameter.Type)) return false;
 
+            //if (!IsAssignable(_value, parameter.Type, out CompiledExpression? assigned, out PossibleDiagnostic? assignError, out _))
+            //{ Diagnostics.Add(assignError.ToError(value)); }
+            //else
+            //{ _value = assigned; }
+
             if (!IsAssignable(_value, parameter.Type, out _value, out PossibleDiagnostic? castError, out _))
             {
                 Diagnostics.Add(castError.ToError(value));
@@ -1414,6 +1375,11 @@ public partial class StatementCompiler
 
             if (!CompileExpression(value, out CompiledExpression? _value, variable.Type)) return false;
 
+            //if (!IsAssignable(_value, variable.Type, out CompiledExpression? assigned, out PossibleDiagnostic? assignError, out _))
+            //{ Diagnostics.Add(assignError.ToError(value)); }
+            //else
+            //{ _value = assigned; }
+
             if (variable.IsGlobal)
             { Diagnostics.Add(DiagnosticAt.Internal($"Trying to set local variable `{variable.Identifier}` but it was compiled as a global variable.", target)); }
 
@@ -1450,6 +1416,11 @@ public partial class StatementCompiler
 
             if (!CompileExpression(value, out CompiledExpression? _value, globalVariable.Type)) return false;
 
+            //if (!IsAssignable(_value, globalVariable.Type, out CompiledExpression? assigned, out PossibleDiagnostic? assignError, out _))
+            //{ Diagnostics.Add(assignError.ToError(value)); }
+            //else
+            //{ _value = assigned; }
+
             if (!globalVariable.IsGlobal)
             { Diagnostics.Add(DiagnosticAt.Internal($"Trying to set global variable `{globalVariable.Identifier}` but it was compiled as a local variable.", target)); }
 
@@ -1458,15 +1429,17 @@ public partial class StatementCompiler
                 Diagnostics.Add(DiagnosticAt.Warning($"Please don't assign a temp variable. Thanks", target));
             }
 
+            CompiledVariableAccess v = new()
+            {
+                Variable = globalVariable,
+                Type = globalVariable.Type,
+                Location = target.Location,
+                SaveValue = true,
+            };
+            Frames.Last.UsedGlobals.Add(v);
             compiledStatement = new CompiledSetter()
             {
-                Target = new CompiledVariableAccess()
-                {
-                    Variable = globalVariable,
-                    Type = globalVariable.Type,
-                    Location = target.Location.Union(value.Location),
-                    SaveValue = true,
-                },
+                Target = v,
                 Value = _value,
                 Location = target.Location.Union(value.Location),
                 IsCompoundAssignment =
@@ -1595,7 +1568,7 @@ public partial class StatementCompiler
 
         if (!CompileExpression(value, out CompiledExpression? _value)) return false;
 
-        if (GetIndexSetter(_base, _value, _index, target.File, out FunctionQueryResult<CompiledFunctionDefinition>? indexer, out PossibleDiagnostic? indexerNotFoundError, AddCompilable))
+        if (GetIndexSetter(_base, _value, _index, target.File, out FunctionQueryResult<CompiledFunctionDefinition>? indexer, out PossibleDiagnostic? indexerNotFoundError0, AddCompilable))
         {
             indexer.Function.AddReference(target, target.Location);
             if (CompileFunctionCall(target, ImmutableArray.Create(_base, _index, _value), ImmutableArray.Create(ArgumentExpression.Wrap(target.Object), target.Index, ArgumentExpression.Wrap(value)), indexer, out CompiledExpression? compiledStatement2))
@@ -1609,7 +1582,7 @@ public partial class StatementCompiler
             }
         }
 
-        if (GetIndexGetter(_base, _index, target.File, out indexer, out PossibleDiagnostic? indexerNotFoundError2, AddCompilable))
+        if (GetIndexGetter(_base, _index, target.File, out indexer, out PossibleDiagnostic? indexerNotFoundError1, AddCompilable))
         {
             indexer.Function.AddReference(target, target.Location);
             if (CompileFunctionCall(target, ImmutableArray.Create(_base, _index), ImmutableArray.Create(ArgumentExpression.Wrap(target.Object), target.Index), indexer, out CompiledExpression? compiledStatement2))
@@ -1636,12 +1609,12 @@ public partial class StatementCompiler
                     }
                     else
                     {
-                        indexerNotFoundError2 = castError2;
+                        indexerNotFoundError1 = castError2;
                     }
                 }
                 else
                 {
-                    indexerNotFoundError2 = new PossibleDiagnostic($"Indexer get return type must be a reference type to be able to use as a setter");
+                    indexerNotFoundError1 = new PossibleDiagnostic($"Indexer get return type must be a reference type to be able to use as a setter");
                 }
             }
             else
@@ -1656,15 +1629,17 @@ public partial class StatementCompiler
         {
             SetStatementType(target, itemType = arrayType.Of);
         }
-        else if (_base.Type.Is(out PointerType? pointerType) &&
-            pointerType.To.Is(out arrayType))
+        else if (_base.Type.Is(out IReferenceType? refType) &&
+            refType.To.Is(out arrayType))
         {
             itemType = arrayType.Of;
         }
         else
         {
-            Diagnostics.Add(indexerNotFoundError.ToError(target));
-            Diagnostics.Add(indexerNotFoundError2.ToError(target));
+            Diagnostics.Add(indexerNotFoundError0.ToError(target));
+            Diagnostics.Add(indexerNotFoundError1.ToError(target));
+            PossibleDiagnostic? indexerError = new($"Type `{_base.Type.FinalValue}` is not an array", _base);
+            Diagnostics.Add(indexerNotFoundError1.ToError(target));
             return false;
         }
 
@@ -1837,14 +1812,14 @@ public partial class StatementCompiler
         using (StackAuto<CompiledFrame> _frame = Frames.PushAuto(new CompiledFrame()
         {
             TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
-            IsTemplateInstance = templateArguments is not null,
             IsTemplate = function.Definition.IsTemplate,
-            TemplateParameters = function.Definition.Template?.Parameters ?? ImmutableArray<Token>.Empty,
+            TemplateParameters = function.Definition.Template?.Parameters ?? (function.Definition as IInContext<StructDefinition?>)?.Context?.Template?.Parameters ?? ImmutableArray<Token>.Empty,
             CompiledParameters = compiledParameters.ToImmutable(),
             InstructionLabels = localInstructionLabels.ToImmutable(),
             Scopes = new(),
             CurrentReturnType = returnType,
             IsTopLevel = false,
+            IsEnd = true,
         }))
         {
             CompiledBlock? body;
@@ -1876,7 +1851,7 @@ public partial class StatementCompiler
 
             function.IsMsilCompatible = function.IsMsilCompatible && _frame.Value.IsMsilCompatible;
 
-            GeneratedFunctions.Add(new(function, body, closure, templateArguments));
+            GeneratedFunctions.Add(new CompiledFunction(function, body, closure, templateArguments, _frame.Value.UsedGlobals.ToImmutableArray()));
 
             if (!closure.IsEmpty)
             {
@@ -2011,7 +1986,6 @@ public partial class StatementCompiler
         using (StackAuto<CompiledFrame> frame = Frames.PushAuto(new CompiledFrame()
         {
             TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
-            IsTemplateInstance = false,
             IsTemplate = false,
             TemplateParameters = ImmutableArray<Token>.Empty,
             CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
@@ -2019,6 +1993,7 @@ public partial class StatementCompiler
             Scopes = new(),
             CurrentReturnType = ExitCodeType,
             IsTopLevel = true,
+            IsEnd = true,
         }))
         {
             using (Frames.Last.Scopes.PushAuto(new Scope(ImmutableArray<CompiledVariableConstant>.Empty)))
@@ -2075,17 +2050,27 @@ public partial class StatementCompiler
         skip:;
         }
 
+        if (Settings.CompileEverything)
+        {
+            foreach (CompiledFunctionDefinition item in CompiledFunctions)
+            {
+                if (!item.Definition.IsTemplate) continue;
+                CompileFunction(item, null, out _);
+            }
+        }
+
+        HashSet<CompiledFunction> analyzed = new();
         foreach (CompiledFunction function in GeneratedFunctions)
         {
             if (cacheHits.Contains(function.Function.File)) continue;
-            AnalyseFunction(function, new());
+            AnalyseFunction(function, analyzed);
         }
 
         FunctionFlags topLevelFlags = default;
         Location? firstHeapUsageLocation = default;
         foreach (CompiledStatement v in StatementWalker.EnumerateNodes(CompiledTopLevelStatements.Append(GeneratedFunctions.Where(v => v.Function is IExposeable exposeable && exposeable.ExposedFunctionName is not null).Select(v => v.Body)), StatementWalkerFilter.All))
         {
-            FunctionFlags flags = GetStatementFlags(v);
+            FunctionFlags flags = GetStatementFlags(v, analyzed);
             if (flags.HasFlag(FunctionFlags.AllocatesMemory) || topLevelFlags.HasFlag(FunctionFlags.DeallocatesMemory))
             {
                 firstHeapUsageLocation ??= new Location(new Position(new Range<SinglePosition>(v.Location.Position.Range.Start, v.Location.Position.Range.Start), new Range<int>(v.Location.Position.AbsoluteRange.Start, v.Location.Position.AbsoluteRange.Start)), v.Location.File);
@@ -2111,13 +2096,15 @@ public partial class StatementCompiler
             }
             else if (!Settings.IgnoreTopLevelStatements)
             {
-                if (CompileFunctionCall(new FunctionCallExpression(
+                FunctionCallExpression c = new(
                     null,
                     new PhantomToken(result.Function.Identifier, TokenType.Identifier, firstHeapUsageLocation.Value.Position),
                     null,
                     ArgumentListExpression.CreateAnonymous(TokenPair.CreateAnonymous(firstHeapUsageLocation.Value.Position, "(", ")"), entryFile),
                     entryFile
-                ), ImmutableArray<CompiledExpression>.Empty, ImmutableArray<ArgumentExpression>.Empty, result, out CompiledExpression? call))
+                );
+                result.Function.AddReference(c);
+                if (CompileFunctionCall(c, ImmutableArray<CompiledExpression>.Empty, ImmutableArray<ArgumentExpression>.Empty, result, out CompiledExpression? call))
                 {
                     if (!cacheHits.Contains(call.Location.File))
                     {
@@ -2136,7 +2123,7 @@ public partial class StatementCompiler
         }
     }
 
-    FunctionFlags GetStatementFlags(CompiledStatement statement)
+    FunctionFlags GetStatementFlags(CompiledStatement statement, HashSet<CompiledFunction> visited)
     {
         static bool IsAllocator(ICompiledFunctionDefinition function) =>
             function is IHaveAttributes haveAttributes
@@ -2150,12 +2137,13 @@ public partial class StatementCompiler
             && attribute.TryGetValue(out string? value)
             && value == BuiltinFunctions.Free;
 
+        CompiledFunction? f;
         FunctionFlags flags = default;
         switch (statement)
         {
             case CompiledLambda v:
             {
-                flags |= v.Flags;
+                flags |= v.Flags = AnalyseFunction(v.Block, visited);
                 break;
             }
             case CompiledVariableAccess v:
@@ -2170,8 +2158,8 @@ public partial class StatementCompiler
             {
                 if (IsAllocator(v.Function.Template)) flags |= FunctionFlags.AllocatesMemory;
                 if (IsDeallocator(v.Function.Template)) flags |= FunctionFlags.DeallocatesMemory;
-                CompiledFunction? f = GeneratedFunctions.FirstOrDefault(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments));
-                if (f is not null) flags |= f.Flags;
+                if (GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
                 break;
             }
             case CompiledExternalFunctionCall v:
@@ -2184,10 +2172,32 @@ public partial class StatementCompiler
             {
                 if (v.Function is ICompiledFunctionDefinition f1 && IsAllocator(f1)) flags |= FunctionFlags.AllocatesMemory;
                 if (v.Function is ICompiledFunctionDefinition f2 && IsDeallocator(f2)) flags |= FunctionFlags.DeallocatesMemory;
-                CompiledFunction? f = GeneratedFunctions.FirstOrDefault(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments));
-                if (f is not null) flags |= f.Flags;
+                if (GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
                 break;
             }
+            case CompiledConstructorCall v:
+            {
+                if (IsAllocator(v.Function.Template)) flags |= FunctionFlags.AllocatesMemory;
+                if (IsDeallocator(v.Function.Template)) flags |= FunctionFlags.DeallocatesMemory;
+                if (GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
+                break;
+            }
+            case CompiledCleanup v:
+                if (v.Deallocator is not null && GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Deallocator.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Deallocator.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
+                if (v.Deinitializer is not null && GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Deinitializer.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Deinitializer.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
+                break;
+            case CompiledHeapAllocation v:
+                if (GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Allocator.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Allocator.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
+                break;
+            case CompiledDesctructorCall v:
+                if (GeneratedFunctions.TryGetValue(w => Utils.ReferenceEquals(w.Function, v.Function.Template) && TemplateArgumentsEquals(w.TemplateArguments, v.Function.TemplateArguments), out f))
+                    flags |= AnalyseFunction(f, visited);
+                break;
         }
         return flags;
     }
@@ -2198,30 +2208,16 @@ public partial class StatementCompiler
 
         foreach (CompiledStatement v in StatementWalker.EnumerateNodes(statement, StatementWalkerFilter.All))
         {
-            switch (v)
-            {
-                case CompiledLambda w:
-                    w.Flags = AnalyseFunction(w.Block, visited);
-                    break;
-                default:
-                    flags |= GetStatementFlags(v);
-                    break;
-            }
-
-            foreach (CompiledFunction outgoingCall in StatementWalker.OutgoingCalls(GeneratedFunctions, v, StatementWalkerFilter.All))
-            {
-                AnalyseFunction(outgoingCall, visited);
-                flags |= outgoingCall.Flags;
-            }
+            flags |= GetStatementFlags(v, visited);
         }
 
         return flags;
     }
 
-    void AnalyseFunction(CompiledFunction function, HashSet<CompiledFunction> visited)
+    FunctionFlags AnalyseFunction(CompiledFunction function, HashSet<CompiledFunction> visited)
     {
-        if (!visited.Add(function)) return;
+        if (!visited.Add(function)) return function.Flags;
         function.Flags = default;
-        function.Flags = AnalyseFunction(function.Body, visited);
+        return function.Flags = AnalyseFunction(function.Body, visited);
     }
 }

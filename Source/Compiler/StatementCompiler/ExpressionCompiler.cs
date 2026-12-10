@@ -99,7 +99,6 @@ public partial class StatementCompiler
             using (StackAuto<CompiledFrame> frame = Frames.PushAuto(new CompiledFrame()
             {
                 TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
-                IsTemplateInstance = templateArguments is not null,
                 IsTemplate = compiledFunction.Definition.IsTemplate,
                 TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<Token>.Empty,
                 CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
@@ -107,6 +106,7 @@ public partial class StatementCompiler
                 Scopes = new(),
                 CurrentReturnType = null,
                 IsTopLevel = false,
+                IsEnd = false,
             }))
             {
                 if (compiledArgumentExpression is CompiledConstantValue meow3
@@ -132,14 +132,14 @@ public partial class StatementCompiler
                 if (callerAllowsTemp)
                 {
                     if (explicitDeallocate && !calleeAllowsTemp)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this value: parameter definition does not have a `{ModifierKeywords.Temp}` modifier", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgumentExpression}`: parameter definition does not have a `{ModifierKeywords.Temp}` modifier", argument)); }
                     if (explicitDeallocate && !typeAllowsTemp)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this type", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgumentExpression.Type}`", argument)); }
                 }
                 else
                 {
                     if (explicitDeallocate)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this value", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgumentExpression}`", argument)); }
                 }
 
                 if (calleeAllowsTemp && callerAllowsTemp && typeAllowsTemp)
@@ -185,7 +185,6 @@ public partial class StatementCompiler
                 using (StackAuto<CompiledFrame> frame = Frames.PushAuto(new CompiledFrame()
                 {
                     TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
-                    IsTemplateInstance = templateArguments is not null,
                     IsTemplate = compiledFunction.Definition.IsTemplate,
                     TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<Token>.Empty,
                     CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
@@ -193,6 +192,7 @@ public partial class StatementCompiler
                     Scopes = new(),
                     CurrentReturnType = null,
                     IsTopLevel = false,
+                    IsEnd = false,
                 }))
                 {
                     if (!CompileExpression(argument, out compiledArgument, parameterType)) return false;
@@ -218,14 +218,14 @@ public partial class StatementCompiler
                 if (callerAllowsTemp)
                 {
                     if (explicitDeallocate && !calleeAllowsTemp)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this value: parameter definition does not have a `{ModifierKeywords.Temp}` modifier", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgument}`: parameter definition does not have a `{ModifierKeywords.Temp}` modifier", argument)); }
                     if (explicitDeallocate && !typeAllowsTemp)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this type", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgument.Type}`", argument)); }
                 }
                 else
                 {
                     if (explicitDeallocate)
-                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate this value", argument)); }
+                    { Diagnostics.Add(DiagnosticAt.Warning($"Can not deallocate `{compiledArgument}`", argument)); }
                 }
 
                 CompiledCleanup? compiledCleanup = null;
@@ -312,11 +312,6 @@ public partial class StatementCompiler
 
         if (CompileFunction(callee, templateArguments, out CompiledFrame? functionFrame))
         {
-            if (functionFrame.CapturesGlobalVariables ?? false)
-            {
-                Frames.LastRef.CapturesGlobalVariables = true;
-            }
-
             if (!functionFrame.IsMsilCompatible)
             {
                 Frames.LastRef.IsMsilCompatible = false;
@@ -514,11 +509,6 @@ public partial class StatementCompiler
         {
             _identifier.AnalyzedType = TokenAnalyzedType.Keyword;
 
-            if (anyCall.TemplateArguments is not null)
-            {
-                Diagnostics.Add(DiagnosticAt.Error($"Template arguments are not allowed for `{StatementKeywords.Sizeof}`", anyCall.TemplateArguments));
-            }
-
             if (anyCall.Arguments.Arguments.Length != 1)
             {
                 Diagnostics.Add(DiagnosticAt.Error($"Wrong number of arguments passed to `{StatementKeywords.Sizeof}`: required {1} passed {anyCall.Arguments.Arguments.Length}", anyCall));
@@ -537,6 +527,10 @@ public partial class StatementCompiler
             if (argument is IdentifierExpression identifierExpression)
             {
                 templateArgument = new TypeInstanceSimple(identifierExpression.Identifier, identifierExpression.File);
+            }
+            else if (argument is TemplateIdentifierInstanceExpression templateIdentifierInstanceExpression)
+            {
+                templateArgument = new TypeInstanceSimple(templateIdentifierInstanceExpression.Identifier, templateIdentifierInstanceExpression.File, templateIdentifierInstanceExpression.TemplateArguments);
             }
             else
             {
@@ -574,20 +568,17 @@ public partial class StatementCompiler
         if (anyCall.ToFunctionCall(out FunctionCallExpression? functionCall))
         {
             bool success = true;
+
             ImmutableArray<CompiledTemplateArgument>? compiledTemplateArguments = null;
             if (functionCall.TemplateArguments?.Arguments is not null)
             {
-                if (!CompileExpression(functionCall.TemplateArguments.Arguments, out ImmutableArray<GeneralType> compiledTemplateArguments0))
+                if (!CompileExpression(functionCall.TemplateArguments.Arguments, null, out ImmutableArray<CompiledTemplateArgument> compiledTemplateArguments0))
                 {
                     success = false;
                 }
                 else
                 {
-                    compiledTemplateArguments = compiledTemplateArguments0.Select((v, i) => new CompiledTemplateArgumentType()
-                    {
-                        Definition = new MissingToken(TokenType.Identifier, functionCall.TemplateArguments.Arguments[i].Position),
-                        Value = v,
-                    } as CompiledTemplateArgument).ToImmutableArray();
+                    compiledTemplateArguments = compiledTemplateArguments0;
                 }
             }
 
@@ -602,10 +593,14 @@ public partial class StatementCompiler
                     Converter = v => BuiltinType.Any, // FIXME why any?
                     AddCompilable = null,
                     ReturnType = null,
+                    TemplateArguments = compiledTemplateArguments,
                 }, out FunctionQueryResult<CompiledFunctionDefinition>? result2, out _))
                 {
                     if (anyCall.Expression is IdentifierExpression _identifier2)
                     { _identifier2.AnalyzedType = TokenAnalyzedType.FunctionName; }
+
+                    if (anyCall.Expression is TemplateIdentifierInstanceExpression _identifier3)
+                    { _identifier3.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
 
                     if (anyCall.Expression is FieldExpression _field)
                     { _field.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
@@ -623,6 +618,9 @@ public partial class StatementCompiler
                 if (anyCall.Expression is IdentifierExpression _identifier2)
                 { _identifier2.AnalyzedType = TokenAnalyzedType.FunctionName; }
 
+                if (anyCall.Expression is TemplateIdentifierInstanceExpression _identifier3)
+                { _identifier3.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
+
                 if (anyCall.Expression is FieldExpression _field)
                 { _field.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
 
@@ -639,6 +637,9 @@ public partial class StatementCompiler
                 if (anyCall.Expression is IdentifierExpression _identifier2)
                 { _identifier2.AnalyzedType = TokenAnalyzedType.FunctionName; }
 
+                if (anyCall.Expression is TemplateIdentifierInstanceExpression _identifier3)
+                { _identifier3.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
+
                 if (anyCall.Expression is FieldExpression _field)
                 { _field.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName; }
 
@@ -646,6 +647,19 @@ public partial class StatementCompiler
                 TrySetStatementReference(anyCall.Expression, result);
                 SetStatementType(anyCall, result.Function.Type);
                 result.Function.AddReference(anyCall, functionCall.Identifier.Position);
+
+                if (result.Function.Identifier.Equals(functionCall.Identifier.Content))
+                {
+                    if (result.Multiple && Frames.Last.IsTemplate && (!Frames.Last.IsTemplateInstance || !Frames.Last.AllTemplateArgumentsValid))
+                    {
+                        //Debugger.Break();
+                    }
+                    else
+                    {
+                        Diagnostics.AddRange(functionError?.ToError(anyCall).ReduceNonTelling());
+                    }
+                    return false;
+                }
             }
         }
 
@@ -656,13 +670,8 @@ public partial class StatementCompiler
 
         if (!CompileExpression(anyCall.Expression, out CompiledExpression? functionValue))
         {
-            if (functionError is not null) Diagnostics.AddRange(functionError?.ToError(anyCall).ReduceNonTelling());
+            Diagnostics.AddRange(functionError?.ToError(anyCall).ReduceNonTelling());
             return false;
-        }
-
-        if (anyCall.TemplateArguments is not null)
-        {
-            Diagnostics.Add(DiagnosticAt.Error($"Template arguments are not allowed here", anyCall.TemplateArguments));
         }
 
         {
@@ -738,20 +747,52 @@ public partial class StatementCompiler
         if (!CompileExpression(left, out CompiledExpression? compiledLeft, expectedType)) return false;
         if (!CompileExpression(right, out CompiledExpression? compiledRight, expectedType)) return false;
 
+        if (compiledLeft.Type is UnknownType || compiledRight.Type is UnknownType || compiledLeft.Type is UnresolvedTemplateType || compiledRight.Type is UnresolvedTemplateType)
+        {
+            GeneralType _resultType = UnknownType.Instance;
+            if (@operator.Operator.Content
+                is BinaryOperatorCallExpression.CompLT
+                or BinaryOperatorCallExpression.CompGT
+                or BinaryOperatorCallExpression.CompLEQ
+                or BinaryOperatorCallExpression.CompGEQ
+                or BinaryOperatorCallExpression.CompEQ
+                or BinaryOperatorCallExpression.CompNEQ)
+            {
+                if (!GetUsedBy(InternalTypes.Boolean, out GeneralType? booleanType, out _))
+                {
+                    _resultType = BooleanType;
+                }
+                else
+                {
+                    _resultType = booleanType;
+                }
+            }
+
+            compiledStatement = new CompiledBinaryOperatorCall()
+            {
+                Operator = @operator.Operator.Content,
+                Left = compiledLeft,
+                Right = compiledRight,
+                Type = _resultType,
+                Location = @operator.Location,
+                SaveValue = @operator.SaveValue,
+            };
+            return true;
+        }
+
         ImmutableArray<CompiledExpression> argumentExpressions = ImmutableArray.Create(compiledLeft, compiledRight);
         if (GetOperator(@operator.Operator.Content, argumentExpressions, @operator.File, out FunctionQueryResult<CompiledOperatorDefinition>? result, out PossibleDiagnostic? notFoundError))
         {
             @operator.Operator.AnalyzedType = TokenAnalyzedType.FunctionName;
+            result.Function.AddReference(@operator);
             SetStatementReference(@operator, result.Function);
 
-            CompiledOperatorDefinition? operatorDefinition = result.Function;
-
-            if (operatorDefinition.Definition.Attributes.Any(v => v.Identifier.Content == AttributeConstants.MSILIncompatibleIdentifier))
+            if (result.Function.Definition.Attributes.Any(v => v.Identifier.Content == AttributeConstants.MSILIncompatibleIdentifier))
             {
                 Frames.LastRef.IsMsilCompatible = false;
             }
 
-            SetStatementType(@operator, operatorDefinition.Type);
+            SetStatementType(@operator, result.Function.Type);
 
             if (!CompileFunctionCall(@operator, argumentExpressions, @operator.Arguments.ToImmutableArray(ArgumentExpression.Wrap), result, out compiledStatement)) return false;
 
@@ -774,7 +815,7 @@ public partial class StatementCompiler
             if (!leftType.TryGetNumericType(out NumericType leftNType) ||
                 !rightType.TryGetNumericType(out NumericType rightNType))
             {
-                Diagnostics.Add(DiagnosticAt.Error($"Unknown operator `{@operator.Operator.Content}`", @operator.Operator, @operator.File, ignoreOnPartialSource: true).WithSuberrors(notFoundError.ToError(@operator.Operator, @operator.File)));
+                Diagnostics.Add(notFoundError.ToError(@operator.Operator, @operator.File));
                 return false;
             }
 
@@ -933,6 +974,14 @@ public partial class StatementCompiler
 
                     goto OK;
                 }
+                //else if (leftType.Is(out PointerType? leftPtrType))
+                //{
+                //    resultType = leftPtrType;
+                //}
+                //else if (rightType.Is(out PointerType? rightPtrType))
+                //{
+                //    resultType = rightPtrType;
+                //}
                 else
                 {
                     bool ok = true;
@@ -981,6 +1030,16 @@ public partial class StatementCompiler
             }
 
         OK:
+
+            //if (expectedType is not null
+            //    && expectedType.Is<PointerType>()
+            //    && resultType.Is<BuiltinType>(out BuiltinType? resBuiltinType)
+            //    && resBuiltinType.TryGetNumericType(out NumericType resNumType)
+            //    && resNumType is NumericType.SignedInteger or NumericType.UnsignedInteger)
+            //{
+            //    resultType = expectedType;
+            //}
+
             compiledStatement = new CompiledBinaryOperatorCall()
             {
                 Operator = @operator.Operator.Content,
@@ -1264,7 +1323,6 @@ public partial class StatementCompiler
         using (StackAuto<CompiledFrame> frame = Frames.PushAuto(new CompiledFrame()
         {
             TemplateArguments = Frames.Last.TemplateArguments,
-            IsTemplateInstance = Frames.Last.IsTemplateInstance,
             IsTemplate = Frames.Last.IsTemplate,
             TemplateParameters = Frames.Last.TemplateParameters,
             CompiledParameters = compiledParameters.ToImmutable(),
@@ -1272,6 +1330,7 @@ public partial class StatementCompiler
             Scopes = new(),
             CurrentReturnType = functionType?.ReturnType,
             IsTopLevel = false,
+            IsEnd = false,
         }))
         {
             CompiledStatement? _body;
@@ -1394,6 +1453,7 @@ public partial class StatementCompiler
 
             if (!frame.Value.CapturesGlobalVariables.HasValue) Frames.Last.CapturesGlobalVariables = null;
             else if (frame.Value.CapturesGlobalVariables.Value) Frames.Last.CapturesGlobalVariables = true;
+            Frames.Last.UsedGlobals.AddRange(frame.Value.UsedGlobals);
 
             SetStatementType(lambdaStatement, functionType);
 
@@ -1859,6 +1919,82 @@ public partial class StatementCompiler
             default: throw new UnreachableException();
         }
     }
+    bool CompileExpression(TemplateIdentifierInstanceExpression identifier, [NotNullWhen(true)] out CompiledExpression? compiledStatement, GeneralType? expectedType = null)
+    {
+        compiledStatement = null;
+
+        if (!CompileExpression(identifier.TemplateArguments.Arguments, null, out ImmutableArray<CompiledTemplateArgument> compiledTemplateArguments))
+        {
+            return false;
+        }
+
+        if (GetFunction(identifier.Identifier.Content, expectedType, compiledTemplateArguments, identifier.File, out FunctionQueryResult<CompiledFunctionDefinition>? compiledFunction, out PossibleDiagnostic? functionError, AddCompilable))
+        {
+            if (compiledFunction.Function.Definition.Block is null)
+            {
+                functionError = new PossibleDiagnostic($"Cannot take the address of an external function declaration", identifier);
+            }
+            else
+            {
+                if (compiledFunction.Function.Definition.Attributes.Any(v => v.Identifier.Content == AttributeConstants.MSILIncompatibleIdentifier))
+                {
+                    Frames.LastRef.IsMsilCompatible = false;
+                }
+
+                FunctionType functionType = new(compiledFunction.Function.Type, compiledFunction.Function.Parameters.ToImmutableArray(v => v.Type), false);
+
+                GeneralType v = GeneralType.TryInsertTemplateParameters(functionType, compiledFunction.TemplateArguments);
+                if (v is FunctionType w) functionType = w;
+
+                compiledFunction.Function.AddReference(identifier);
+                identifier.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName;
+                SetStatementReference(identifier, compiledFunction);
+                SetStatementType(identifier, functionType);
+
+                if (functionType.AllGenericsDefined())
+                {
+                    if (CompileFunction(compiledFunction.Function, compiledFunction.TemplateArguments, out CompiledFrame? functionFrame))
+                    {
+                        if (functionFrame.CapturesGlobalVariables ?? false)
+                        {
+                            Diagnostics.Add(DiagnosticAt.Warning($"Noo", identifier));
+                        }
+
+                        if (!functionFrame.IsMsilCompatible)
+                        {
+                            Frames.LastRef.IsMsilCompatible = false;
+                        }
+                    }
+
+                    compiledStatement = new CompiledFunctionReference()
+                    {
+                        Function = TemplateInstance.New<ICompiledFunctionDefinition>(compiledFunction.Function, compiledFunction.TemplateArguments),
+                        Type = functionType,
+                        Location = identifier.Location,
+                        SaveValue = identifier.SaveValue,
+                    };
+                    return true;
+                }
+                else
+                {
+                    functionError = new PossibleDiagnostic($"To take the address of a template function, all template parameters must be assigned", identifier);
+                }
+            }
+        }
+
+        if (compiledFunction is not null)
+        {
+            identifier.Identifier.AnalyzedType = TokenAnalyzedType.FunctionName;
+
+            SetStatementReference(identifier, compiledFunction);
+            SetStatementType(identifier, compiledFunction.Function.Type);
+            compiledFunction.Function.AddReference(identifier);
+        }
+
+        Diagnostics.Add(functionError.ToError(identifier));
+
+        return false;
+    }
     bool CompileExpression(IdentifierExpression variable, [NotNullWhen(true)] out CompiledExpression? compiledStatement, GeneralType? expectedType = null)
     {
         compiledStatement = null;
@@ -2012,7 +2148,7 @@ public partial class StatementCompiler
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
-                Type = BuiltinType.Any, // FIXME why any?
+                Type = UnknownType.Instance,
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
             };
@@ -2024,7 +2160,7 @@ public partial class StatementCompiler
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
-                Type = BuiltinType.Any, // FIXME why any?
+                Type = UnknownType.Instance,
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
             };
@@ -2062,17 +2198,19 @@ public partial class StatementCompiler
             if (!globalVariable.IsGlobal)
             { Diagnostics.Add(DiagnosticAt.Internal($"Trying to get global variable `{globalVariable.Identifier}` but it was compiled as a local variable.", variable)); }
 
-            compiledStatement = new CompiledVariableAccess()
+            CompiledVariableAccess v = new()
             {
                 Variable = globalVariable,
                 Type = globalVariable.Type,
                 Location = variable.Location,
                 SaveValue = variable.SaveValue,
             };
+            Frames.Last.UsedGlobals.Add(v);
+            compiledStatement = v;
             return true;
         }
 
-        if (GetFunction(variable.Content, expectedType, variable.File, out FunctionQueryResult<CompiledFunctionDefinition>? compiledFunction, out PossibleDiagnostic? functionError, AddCompilable))
+        if (GetFunction(variable.Content, expectedType, null, variable.File, out FunctionQueryResult<CompiledFunctionDefinition>? compiledFunction, out PossibleDiagnostic? functionError, AddCompilable))
         {
             if (compiledFunction.Function.Definition.Block is null)
             {
@@ -2097,6 +2235,19 @@ public partial class StatementCompiler
 
                 if (functionType.AllGenericsDefined())
                 {
+                    if (CompileFunction(compiledFunction.Function, compiledFunction.TemplateArguments, out CompiledFrame? functionFrame))
+                    {
+                        if (functionFrame.CapturesGlobalVariables ?? false)
+                        {
+                            Diagnostics.Add(DiagnosticAt.Warning($"Noo", variable));
+                        }
+
+                        if (!functionFrame.IsMsilCompatible)
+                        {
+                            Frames.LastRef.IsMsilCompatible = false;
+                        }
+                    }
+
                     compiledStatement = new CompiledFunctionReference()
                     {
                         Function = TemplateInstance.New<ICompiledFunctionDefinition>(compiledFunction.Function, compiledFunction.TemplateArguments),
@@ -2176,6 +2327,8 @@ public partial class StatementCompiler
                 }
                 return true;
             }
+
+            if (Frames[i].IsEnd) break;
         }
 
         Diagnostics.AddRange(DiagnosticAt.Error($"Symbol `{variable.Content}` not found", variable, ignoreOnPartialSource: true, isTellingNothing: true)
@@ -2516,7 +2669,6 @@ public partial class StatementCompiler
         if (!CompileArguments(constructorCall.Arguments.Arguments, compiledArgumentExpressions, initializer.Function, initializer.TemplateArguments, out ImmutableArray<CompiledArgument> compiledArguments, 1)) return false;
         if (!CompileInitialization(structType, constructorCall.Initialization, out ImmutableArray<CompiledInitializationItem> initialization)) return false;
 
-        Frames.Last.CapturesGlobalVariables = null;
         compiledStatement = new CompiledConstructorCall()
         {
             Arguments = compiledArguments,
@@ -2706,19 +2858,40 @@ public partial class StatementCompiler
             return true;
         }
 
-        if (baseStatement.Type.Is(out IReferenceType? pointerType) && pointerType.To.Is(out arrayType))
+        PossibleDiagnostic? indexerError = new($"Type `{baseStatement.Type.FinalValue}` is not an array", baseStatement);
+
+        if (baseStatement.Type.Is(out IReferenceType? refType))
+        {
+            if (refType.To.Is(out arrayType))
+            {
+                compiledStatement = new CompiledElementAccess()
+                {
+                    Base = baseStatement,
+                    Index = indexStatement,
+                    Type = arrayType.Of,
+                    Location = index.Location,
+                    SaveValue = index.SaveValue,
+                };
+                return true;
+            }
+
+            indexerError = new PossibleDiagnostic($"Type `{refType.To.FinalValue}` is not an array", baseStatement);
+        }
+
+        if (baseStatement.Type is UnknownType)
         {
             compiledStatement = new CompiledElementAccess()
             {
                 Base = baseStatement,
                 Index = indexStatement,
-                Type = arrayType.Of,
+                Type = UnknownType.Instance,
                 Location = index.Location,
                 SaveValue = index.SaveValue,
             };
             return true;
         }
 
+        Diagnostics.Add(indexerError.ToError(index));
         Diagnostics.Add(DiagnosticAt.Error($"Index getter for type `{baseStatement.Type}` not found", index, ignoreOnPartialSource: true, isTellingNothing: true).WithSuberrors(baseStatement.Type.SameAs(BasicType.Any) ? null : notFoundError.ToError(index)));
         return false;
     }
@@ -2995,6 +3168,7 @@ public partial class StatementCompiler
             UnaryOperatorCallExpression v => CompileExpression(v, out compiledStatement),
             LiteralExpression v => CompileExpression(v, out compiledStatement, expectedType),
             IdentifierExpression v => CompileExpression(v, out compiledStatement, expectedType),
+            TemplateIdentifierInstanceExpression v => CompileExpression(v, out compiledStatement, expectedType),
             GetReferenceExpression v => CompileExpression(v, out compiledStatement, expectedType),
             DereferenceExpression v => CompileExpression(v, out compiledStatement, expectedType),
             NewInstanceExpression v => CompileExpression(v, out compiledStatement, expectedType),
@@ -3023,6 +3197,77 @@ public partial class StatementCompiler
         }
 
         return res;
+    }
+    bool CompileExpression(TemplateArgumentExpressionValue expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    {
+        compiledExpression = null;
+        expression.Reference = definition;
+
+        if (!CompileExpression(expression.Value, out CompiledExpression? valueExpr))
+        {
+            return false;
+        }
+
+        if (!TryCompute(valueExpr, out CompiledValue value, out PossibleDiagnostic? error))
+        {
+            Diagnostics.Add(error.ToError(expression.Value));
+            return false;
+        }
+
+        compiledExpression = new CompiledTemplateArgumentValue()
+        {
+            Value = value,
+            Definition = definition,
+        };
+        return true;
+    }
+    bool CompileExpression(TemplateArgumentExpressionType expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    {
+        compiledExpression = null;
+        expression.Reference = definition;
+
+        if (!CompileType(expression.Value, out GeneralType? value, Diagnostics))
+        {
+            return false;
+        }
+
+        compiledExpression = new CompiledTemplateArgumentType()
+        {
+            Value = value,
+            Definition = definition,
+        };
+        return true;
+    }
+    bool CompileExpression(TemplateArgumentExpression expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    {
+        return expression switch
+        {
+            TemplateArgumentExpressionType v => CompileExpression(v, definition, out compiledExpression),
+            TemplateArgumentExpressionValue v => CompileExpression(v, definition, out compiledExpression),
+            _ => throw new UnreachableException(expression.GetType().Name),
+        };
+    }
+    bool CompileExpression(IReadOnlyList<TemplateArgumentExpression> expressions, IReadOnlyList<Token>? definitions, [NotNullWhen(true)] out ImmutableArray<CompiledTemplateArgument> compiledExpression)
+    {
+        if (definitions is not null && expressions.Count != definitions.Count) throw new InternalExceptionWithoutContext();
+
+        List<CompiledTemplateArgument> res = new();
+        bool success = true;
+
+        for (int i = 0; i < expressions.Count; i++)
+        {
+            if (!CompileExpression(expressions[i], definitions?[i], out CompiledTemplateArgument? v))
+            {
+                success = false;
+            }
+            else
+            {
+                res.Add(v);
+            }
+        }
+
+        compiledExpression = res.ToImmutableArray();
+        return success;
     }
     bool CompileExpression(IEnumerable<Expression> expressions, out ImmutableArray<CompiledExpression> compiledExpressions)
     {

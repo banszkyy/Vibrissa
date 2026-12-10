@@ -59,7 +59,7 @@ public class Diagnostic : IEquatable<Diagnostic>
 #if DEBUG && !UNITY
         if (!IsDebugged)
         {
-            Debugger.Break();
+            //Debugger.Break();
         }
         IsDebugged = true;
 #endif

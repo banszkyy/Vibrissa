@@ -14,7 +14,21 @@ public static class StatementConverters
 
         if (anyCall.Expression is IdentifierExpression functionIdentifier)
         {
-            functionCall = new FunctionCallExpression(null, functionIdentifier.Identifier, anyCall.TemplateArguments, anyCall.Arguments, anyCall.File)
+            functionCall = new FunctionCallExpression(null, functionIdentifier.Identifier, null, anyCall.Arguments, anyCall.File)
+            {
+                Semicolon = anyCall.Semicolon,
+                SaveValue = anyCall.SaveValue,
+                SurroundingBrackets = anyCall.SurroundingBrackets,
+                CompiledType = anyCall.CompiledType,
+                PredictedValue = anyCall.PredictedValue,
+                Reference = anyCall.Reference,
+            };
+            return true;
+        }
+
+        if (anyCall.Expression is TemplateIdentifierInstanceExpression templateIdentifierInstance)
+        {
+            functionCall = new FunctionCallExpression(null, templateIdentifierInstance.Identifier, templateIdentifierInstance.TemplateArguments, anyCall.Arguments, anyCall.File)
             {
                 Semicolon = anyCall.Semicolon,
                 SaveValue = anyCall.SaveValue,
@@ -28,7 +42,7 @@ public static class StatementConverters
 
         if (anyCall.Expression is FieldExpression field)
         {
-            functionCall = new FunctionCallExpression(ArgumentExpression.Wrap(field.Object), field.Identifier, anyCall.TemplateArguments, anyCall.Arguments, anyCall.File)
+            functionCall = new FunctionCallExpression(ArgumentExpression.Wrap(field.Object), field.Identifier, null, anyCall.Arguments, anyCall.File)
             {
                 Semicolon = anyCall.Semicolon,
                 SaveValue = anyCall.SaveValue,

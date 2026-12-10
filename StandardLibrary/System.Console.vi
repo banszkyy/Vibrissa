@@ -299,7 +299,7 @@ export void print(i16 message)
     if (message < (i16)0)
     {
         print('-');
-        message = message * -1;
+        message = message * (i16)(-1);
     }
     
     i16 pow10 = find_max_pow_of_10(message);

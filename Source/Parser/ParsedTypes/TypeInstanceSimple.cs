@@ -14,26 +14,23 @@ public class TypeInstanceSimple : TypeInstance,
     public CompiledTypeExpression? CompiledTypeExpression { get; set; }
 
     public Token Identifier { get; }
-    TokenPair? TemplateArgumentsBrackets { get; }
-    public ImmutableArray<TemplateArgumentExpression>? TemplateArguments { get; }
+    public TemplateArgumentListExpression? TemplateArguments { get; }
     public object? Reference { get; set; }
 
     public override Position Position => TemplateArguments is null
         ? Identifier.Position
-        : new Position(Identifier).Union(TemplateArguments).Union(TemplateArgumentsBrackets);
+        : new Position(Identifier).Union(TemplateArguments);
 
     public TypeInstanceSimple(Token identifier, Uri file) : base(file)
     {
         Identifier = identifier;
         TemplateArguments = null;
-        TemplateArgumentsBrackets = null;
     }
 
-    public TypeInstanceSimple(Token identifier, Uri file, ImmutableArray<TemplateArgumentExpression> templateArguments, TokenPair templateArgumentsBrackets) : base(file)
+    public TypeInstanceSimple(Token identifier, Uri file, TemplateArgumentListExpression templateArguments) : base(file)
     {
         Identifier = identifier;
         TemplateArguments = templateArguments;
-        TemplateArgumentsBrackets = templateArgumentsBrackets;
     }
 
     public override bool Equals(object? obj) => obj is TypeInstanceSimple other && Equals(other);
@@ -43,13 +40,13 @@ public class TypeInstanceSimple : TypeInstance,
         if (other is null) return false;
         if (Identifier.Content != other.Identifier.Content) return false;
 
-        if (!TemplateArguments.HasValue) return other.TemplateArguments is null;
-        if (!other.TemplateArguments.HasValue) return false;
+        if (TemplateArguments is null) return other.TemplateArguments is null;
+        if (other.TemplateArguments is null) return false;
 
-        if (TemplateArguments.Value.Length != other.TemplateArguments.Value.Length) return false;
-        for (int i = 0; i < TemplateArguments.Value.Length; i++)
+        if (TemplateArguments.Arguments.Length != other.TemplateArguments.Arguments.Length) return false;
+        for (int i = 0; i < TemplateArguments.Arguments.Length; i++)
         {
-            if (!TemplateArguments.Value[i].Equals(other.TemplateArguments.Value[i]))
+            if (!TemplateArguments.Arguments[i].Equals(other.TemplateArguments.Arguments[i]))
             { return false; }
         }
         return true;
@@ -73,7 +70,7 @@ public class TypeInstanceSimple : TypeInstance,
             {
                 templateTypesConverted[i] = new TemplateArgumentExpressionType(CreateAnonymous(templateArguments.Value[i].Content, file), file);
             }
-            return new TypeInstanceSimple(new PhantomToken(name), file, templateTypesConverted.ToImmutableArray(), TokenPair.CreateAnonymous("<", ">"));
+            return new TypeInstanceSimple(new PhantomToken(name), file, new TemplateArgumentListExpression(templateTypesConverted.ToImmutableArray(), ImmutableArray<Token>.Empty, TokenPair.CreateAnonymous("<", ">"), file));
         }
     }
 
@@ -88,15 +85,15 @@ public class TypeInstanceSimple : TypeInstance,
         if (templateArguments is not null && templateArguments.TryGetValue(Identifier.Content, out CompiledTemplateArgument? replaced))
         { identifier = replaced.ToString(); }
 
-        if (!TemplateArguments.HasValue)
+        if (TemplateArguments is null)
         { return identifier; }
 
         StringBuilder result = new(identifier);
         result.Append('<');
-        for (int i = 0; i < TemplateArguments.Value.Length; i++)
+        for (int i = 0; i < TemplateArguments.Arguments.Length; i++)
         {
             if (i > 0) result.Append(", ");
-            result.Append(TemplateArguments.Value[i] switch
+            result.Append(TemplateArguments.Arguments[i] switch
             {
                 TemplateArgumentExpressionType v => v.Value.ToString(templateArguments),
                 TemplateArgumentExpressionValue v => v.Value.ToString(),

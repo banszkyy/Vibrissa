@@ -2,12 +2,16 @@ using System.IO;
 
 namespace Vibrissa.Source;
 
-public readonly struct SourceProviderResultSync
+public readonly struct SourceProviderResultSync : ISourceProviderResult
 {
     public readonly Uri? ResolvedUri;
     public readonly SourceProviderResultType Type;
     public readonly string? ErrorMessage;
     public readonly Stream? Stream;
+
+    Uri? ISourceProviderResult.ResolvedUri => ResolvedUri;
+    SourceProviderResultType ISourceProviderResult.Type => Type;
+    string? ISourceProviderResult.ErrorMessage => ErrorMessage;
 
     SourceProviderResultSync(SourceProviderResultType type, Uri? resolvedUri = null, Stream? stream = null, string? errorMessage = null)
     {

@@ -119,9 +119,10 @@ public sealed partial class Parser
             else if (ExpectOperator("<", out Token? angleBracketStart))
             {
                 if (type is not TypeInstanceSimple)
-                { throw new NotImplementedException(); }
+                { return false; }
 
                 List<TemplateArgumentExpression> templateArguments = new();
+                List<Token> commas = new();
                 Token? angleBracketEnd;
 
                 while (true)
@@ -144,8 +145,11 @@ public sealed partial class Parser
                             break;
                         }
 
-                        if (ExpectOperator(","))
-                        { continue; }
+                        if (ExpectOperator(",", out Token? comma))
+                        {
+                            commas.Add(comma);
+                            continue;
+                        }
                     }
                     else if (ExpectAnyExpression(out Expression? templateArgumentValue))
                     {
@@ -165,8 +169,11 @@ public sealed partial class Parser
                             break;
                         }
 
-                        if (ExpectOperator(","))
-                        { continue; }
+                        if (ExpectOperator(",", out Token? comma))
+                        {
+                            commas.Add(comma);
+                            continue;
+                        }
                     }
                     else
                     {
@@ -175,7 +182,7 @@ public sealed partial class Parser
                     }
                 }
 
-                type = new TypeInstanceSimple(possibleType, File, templateArguments.ToImmutableArray(), new TokenPair(angleBracketStart, angleBracketEnd));
+                type = new TypeInstanceSimple(possibleType, File, new TemplateArgumentListExpression(templateArguments.ToImmutableArray(), commas.ToImmutableArray(), new TokenPair(angleBracketStart, angleBracketEnd), File));
                 withGenerics = true;
             }
             else if (!withGenerics && ExpectOperator("(", out Token? bracketStart))

@@ -90,32 +90,6 @@ public static partial class StatementWalker
             foreach (CompiledStatement w in EnumerateNodes(item, predicate, options)) yield return w;
         }
     }
-    public static IEnumerable<CompiledStatement> EnumerateNodes(IEnumerable<CompiledTemplateArgumentExpression>? statement, Predicate<CompiledStatement> predicate, StatementWalkerOptions options = StatementWalkerOptions.None)
-    {
-        if (statement is null) yield break;
-        foreach (CompiledTemplateArgumentExpression item in statement)
-        {
-            foreach (CompiledStatement w in EnumerateNodes(item, predicate, options)) yield return w;
-        }
-    }
-    public static IEnumerable<CompiledStatement> EnumerateNodes(CompiledTemplateArgumentExpression? statement, Predicate<CompiledStatement> predicate, StatementWalkerOptions options = StatementWalkerOptions.None)
-    {
-        if (statement is null) yield break;
-
-        switch (statement)
-        {
-            case CompiledTemplateArgumentTypeExpression v:
-            {
-                foreach (CompiledStatement w in EnumerateNodes(v.Value, predicate, options)) yield return w;
-                break;
-            }
-            case CompiledTemplateArgumentValueExpression v:
-            {
-                foreach (CompiledStatement w in EnumerateNodes(v.Value, predicate, options)) yield return w;
-                break;
-            }
-        }
-    }
     public static IEnumerable<CompiledStatement> EnumerateNodes(CompiledStatement? statement, Predicate<CompiledStatement> predicate, StatementWalkerOptions options = StatementWalkerOptions.None)
     {
         if (statement is null) yield break;
@@ -360,7 +334,7 @@ public static partial class StatementWalker
 
         switch (statement)
         {
-            case CompiledUnknownTypeExpression v:
+            case CompiledUnknownTypeExpression:
             {
                 break;
             }
@@ -392,9 +366,8 @@ public static partial class StatementWalker
                 foreach (CompiledStatement w in EnumerateNodes(v.To, predicate, options)) yield return w;
                 break;
             }
-            case CompiledStructTypeExpression v:
+            case CompiledStructTypeExpression:
             {
-                foreach (CompiledStatement w in EnumerateNodes(v.TemplateArguments.Values, predicate, options)) yield return w;
                 break;
             }
             case CompiledBuiltinTypeExpression: break;

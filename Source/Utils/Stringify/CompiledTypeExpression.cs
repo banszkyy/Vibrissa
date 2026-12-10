@@ -62,7 +62,7 @@ public static partial class Stringifier
             {
                 throw new UnreachableException();
             }
-            if (!type.Struct.Definition.Template.OrderTemplateArguments(type.TemplateArguments, out ImmutableArray<CompiledTemplateArgumentExpression> templateArguments))
+            if (!type.Struct.Definition.Template.OrderTemplateArguments(type.TemplateArguments, out ImmutableArray<CompiledTemplateArgument> templateArguments))
             {
                 throw new UnreachableException();
             }
@@ -102,15 +102,6 @@ public static partial class Stringifier
         {
             case CompiledTemplateArgumentType v: builder.Append(v.Value.ToString()); break;
             case CompiledTemplateArgumentValue v: builder.Append(v.Value.ToString()); break;
-            default: throw new UnreachableException(expression.GetType().Name);
-        }
-    }
-    public static void Stringify(CompiledTemplateArgumentExpression expression, BuilderBase builder, StringifyContext context = default)
-    {
-        switch (expression)
-        {
-            case CompiledTemplateArgumentTypeExpression v: Stringify(v.Value, builder); break;
-            case CompiledTemplateArgumentValueExpression v: Stringify(v.Value, builder); break;
             default: throw new UnreachableException(expression.GetType().Name);
         }
     }

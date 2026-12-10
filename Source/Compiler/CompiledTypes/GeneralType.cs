@@ -209,6 +209,9 @@ public abstract class GeneralType :
                 return true;
             }
 
+            case UnknownType:
+                return true;
+
             default: throw new UnreachableException(FinalValue.GetType().Name);
         }
     }

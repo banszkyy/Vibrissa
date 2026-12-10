@@ -63,7 +63,7 @@ public sealed class Configuration
         }
 
         [SuppressMessage("Style", "IDE0071", Justification = "Unity")]
-        public void Parse(ReadOnlySpan<char> key, ReadOnlySpan<char> value, Location location)
+        public void Parse(string filePath, ReadOnlySpan<char> key, ReadOnlySpan<char> value, Location location)
         {
             if (key.Equals("project", StringComparison.InvariantCultureIgnoreCase))
             {
@@ -71,15 +71,15 @@ public sealed class Configuration
             }
             else if (key.Equals("searchin", StringComparison.InvariantCultureIgnoreCase))
             {
-                extraDirectories.Add(value.ToString());
+                extraDirectories.Add(Path.GetFullPath(value.ToString(), Path.GetDirectoryName(filePath) ?? throw new NotImplementedException()));
             }
             else if (key.Equals("import", StringComparison.InvariantCultureIgnoreCase))
             {
-                additionalImports.Add(value.ToString());
+                additionalImports.Add(Path.GetFullPath(value.ToString(), Path.GetDirectoryName(filePath) ?? throw new NotImplementedException()));
             }
             else if (key.Equals("include", StringComparison.InvariantCultureIgnoreCase))
             {
-                includes.Add(value.ToString());
+                includes.Add(Path.GetFullPath(value.ToString(), Path.GetDirectoryName(filePath) ?? throw new NotImplementedException()));
             }
             else if (key.Equals("externalfunc", StringComparison.InvariantCultureIgnoreCase))
             {
@@ -157,17 +157,14 @@ public sealed class Configuration
             }
         }
 
-        public Configuration Compile()
+        public Configuration Compile() => new()
         {
-            return new Configuration()
-            {
-                IsProject = isProject,
-                AdditionalImports = additionalImports.ToImmutableArray(),
-                ExtraDirectories = extraDirectories.ToImmutableArray(),
-                ExternalFunctions = externalFunctions.ToImmutableArray(),
-                ExternalConstants = externalConstants.ToImmutableArray(),
-            };
-        }
+            IsProject = isProject,
+            AdditionalImports = additionalImports.ToImmutableArray(),
+            ExtraDirectories = extraDirectories.ToImmutableArray(),
+            ExternalFunctions = externalFunctions.ToImmutableArray(),
+            ExternalConstants = externalConstants.ToImmutableArray(),
+        };
     }
 
     static void Parse(Uri uri, Parser parser, DiagnosticsCollection diagnostics, ITraceLogger? logger)
@@ -209,7 +206,7 @@ public sealed class Configuration
             ReadOnlySpan<char> key = decl[..i].Trim();
             ReadOnlySpan<char> value = decl[(i + 1)..].Trim();
 
-            parser.Parse(key, value, location);
+            parser.Parse(uri.LocalPath, key, value, location);
         }
 
         string[] includes = parser.includes.ToArray();

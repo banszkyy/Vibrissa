@@ -109,7 +109,7 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         packExpression = null;
 
-        if (!ExpectIdentifier(StatementKeywords.Pack, out var keyword))
+        if (!ExpectIdentifier(StatementKeywords.Pack, out Token? keyword))
         {
             savepoint.Restore();
             return false;
@@ -507,6 +507,27 @@ public sealed partial class Parser
         return true;
     }
 
+    bool ExpectTemplateInstanceIdentifierExpression([NotNullWhen(true)] out TemplateIdentifierInstanceExpression? expression)
+    {
+        ParseRestorePoint savepoint = SavePoint();
+        expression = null;
+
+        if (!ExpectIdentifierExpression(out IdentifierExpression? identifier))
+        {
+            savepoint.Restore();
+            return false;
+        }
+
+        if (!ExpectTemplateArguments(out TemplateArgumentListExpression? templateArgumentList))
+        {
+            savepoint.Restore();
+            return false;
+        }
+
+        expression = new TemplateIdentifierInstanceExpression(identifier.Identifier, templateArgumentList, File);
+        return true;
+    }
+
     bool ExpectIdentifierExpression([NotNullWhen(true)] out IdentifierExpression? expression)
     {
         ParseRestorePoint savepoint = SavePoint();
@@ -600,6 +621,10 @@ public sealed partial class Parser
         else if (ExpectVariableAddressFinder(out DereferenceExpression? pointer))
         {
             statementWithValue = pointer;
+        }
+        else if (ExpectTemplateInstanceIdentifierExpression(out TemplateIdentifierInstanceExpression? templateIdentifierInstanceExpression))
+        {
+            statementWithValue = templateIdentifierInstanceExpression;
         }
         else if (ExpectIdentifierExpression(out IdentifierExpression? identifierExpression))
         {
@@ -881,15 +906,13 @@ public sealed partial class Parser
         ParseRestorePoint savepoint = SavePoint();
         anyCall = null;
 
-        ExpectTemplateArguments(out TemplateArgumentListExpression? templateArgumentList);
-
         if (!ExpectArguments(out ArgumentListExpression? argumentList))
         {
             savepoint.Restore();
             return false;
         }
 
-        anyCall = new AnyCallExpression(prevStatement, templateArgumentList, argumentList, File);
+        anyCall = new AnyCallExpression(prevStatement, argumentList, File);
         return true;
     }
 
@@ -906,11 +929,11 @@ public sealed partial class Parser
 
         if (ExpectOperator(">", out Token? bracketEnd))
         {
-            argumentList = new TemplateArgumentListExpression(ImmutableArray<TypeInstance>.Empty, ImmutableArray<Token>.Empty, new TokenPair(bracketStart, bracketEnd), File);
+            argumentList = new TemplateArgumentListExpression(ImmutableArray<TemplateArgumentExpression>.Empty, ImmutableArray<Token>.Empty, new TokenPair(bracketStart, bracketEnd), File);
             return true;
         }
 
-        ImmutableArray<TypeInstance>.Builder arguments = ImmutableArray.CreateBuilder<TypeInstance>();
+        ImmutableArray<TemplateArgumentExpression>.Builder arguments = ImmutableArray.CreateBuilder<TemplateArgumentExpression>();
         ImmutableArray<Token>.Builder commas = ImmutableArray.CreateBuilder<Token>();
 
         EndlessCheck endlessSafe = new();
@@ -930,7 +953,7 @@ public sealed partial class Parser
                 Diagnostics.Add(DiagnosticAt.Error($"Expected type as an argument", argument, false));
             }
 
-            arguments.Add(argument);
+            arguments.Add(new TemplateArgumentExpressionType(argument, File));
 
             if (ExpectOperator(">", out bracketEnd))
             { break; }

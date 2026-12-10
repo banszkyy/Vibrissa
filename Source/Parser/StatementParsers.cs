@@ -124,6 +124,7 @@ public sealed partial class Parser
     bool IsStatementExpression(Expression expression) => expression is not (
         LiteralExpression or
         IdentifierExpression or
+        TemplateIdentifierInstanceExpression or
         NewInstanceExpression or
         ConstructorCallExpression or
         BinaryOperatorCallExpression or

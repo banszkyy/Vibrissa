@@ -203,7 +203,7 @@ public abstract class CodeGenerator
     }
     protected virtual bool FindSize(UnresolvedTemplateType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
-        error = new PossibleDiagnostic($"Generic type doesn't have a size");
+        error = new PossibleDiagnostic($"Unresolved template parameter doesn't have a size");
         size = default;
         return false;
     }

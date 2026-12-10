@@ -3,53 +3,69 @@ using Primitives;
 /*
  * Source: https://en.wikipedia.org/wiki/Quicksort
  */
-export inline void quicksort<T>(T[]* array, int length)
+export inline void quicksort<T, L>(T[L]& values)
 {
-    quicksort(array, 0, length - 1);
+    quicksort(values, 0, L - 1);
 }
 
 /*
  * Source: https://en.wikipedia.org/wiki/Quicksort
  */
-export void quicksort<T>(T[]* array, int left, int right)
+export inline void quicksort<T>(T[]& values, int length)
+{
+    quicksort(values, 0, length - 1);
+}
+
+/*
+ * Source: https://en.wikipedia.org/wiki/Quicksort
+ */
+export void quicksort<T>(T[]& values, int left, int right)
 {
     if (left >= 0 && left < right)
     {
-        int p = partition(array, left, right);
-        quicksort(array, left, p);
-        quicksort(array, p + 1, right);
+        int p = partition(values, left, right);
+        quicksort(values, left, p);
+        quicksort(values, p + 1, right);
     }
 }
 
 /*
  * Source: https://en.wikipedia.org/wiki/Quicksort
  */
-int partition<T>(T[]* array, int left, int right)
+int partition<T>(T[]& values, int left, int right)
 {
-    T pivot = array[left];
+    T pivot = values[left];
     int i = left - 1;
     int j = right + 1;
 
     while (1)
     {
         i++;
-        while (array[i] < pivot) i++;
+        while (values[i] < pivot) i++;
 
         j--;
-        while (array[j] > pivot) j--;
+        while (values[j] > pivot) j--;
 
         if (i >= j) return j;
 
-        T _temp1 = array[i];
-        array[i] = array[j];
-        array[j] = _temp1;
+        T _temp1 = values[i];
+        values[i] = values[j];
+        values[j] = _temp1;
     }
 }
 
 /*
  * Source: https://en.wikipedia.org/wiki/Insertion_sort
  */
-export void insertsort<T>(T[]* values, int length)
+export inline void insertsort<T, L>(T[L]& values)
+{
+    insertsort(values, L);
+}
+
+/*
+ * Source: https://en.wikipedia.org/wiki/Insertion_sort
+ */
+export void insertsort<T>(T[]& values, int length)
 {
     int i = 1;
     while (i < length)
@@ -71,7 +87,15 @@ inline int iLeftChild(int i) { return 2 * i + 1; }
 /*
  * Source: https://en.wikipedia.org/wiki/Heapsort
  */
-export void heapsort<T>(T[]* values, int length)
+export inline void heapsort<T, L>(T[]& values)
+{
+    heapsort(values, L);
+}
+
+/*
+ * Source: https://en.wikipedia.org/wiki/Heapsort
+ */
+export void heapsort<T>(T[]& values, int length)
 {
     int start = length / 2;
     int end = length;

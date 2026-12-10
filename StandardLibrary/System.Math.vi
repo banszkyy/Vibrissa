@@ -16,7 +16,7 @@ export inline byte isnan(this float v)
 [External("random")]
 export inline int random()
 {
-    random(1);
+    return random(1);
 }
 
 /*
@@ -39,7 +39,7 @@ export int random(int state)
 
 	if (result < 0)
     { result += M; }
-    
+
 	return result;
 }
 
@@ -54,7 +54,7 @@ export float sin(float x)
     float value = x;
     float sum = value;
     int fac = 1;
-    
+
     for (int counter = 0; counter < 100; counter++)
 	{
         fac += 2;
@@ -76,7 +76,7 @@ export float cos(float x)
     float value = 1f;
     float sum = value;
     int fac = 0;
-    
+
     for (int counter = 0; counter < 100; counter++)
 	{
         fac += 2;

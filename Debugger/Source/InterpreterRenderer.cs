@@ -252,6 +252,10 @@ public class InterpreterRenderer
                 WriteType(ref t, v.To);
                 t.Write('*');
                 break;
+            case ReferenceType v:
+                WriteType(ref t, v.To);
+                t.Write('&');
+                break;
             case StructType v:
                 t.Write(v.Struct.Identifier, AnsiColor.Green);
                 if (v.Struct.Definition.Template is not null)

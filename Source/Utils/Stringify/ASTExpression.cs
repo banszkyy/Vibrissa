@@ -39,6 +39,17 @@ public static partial class Stringifier
     {
         builder.Append(expression.Identifier.Content);
     }
+    public static void Stringify(TemplateIdentifierInstanceExpression expression, BuilderBase builder, StringifyContext context = default)
+    {
+        builder.Append(expression.Identifier.Content);
+        builder.Append(expression.TemplateArguments.Brackets.Start.Content);
+        for (int i = 0; i < expression.TemplateArguments.Arguments.Length; i++)
+        {
+            if (i > 0) builder.Append(", ");
+            Stringify(expression.TemplateArguments.Arguments[i], builder);
+        }
+        builder.Append(expression.TemplateArguments.Brackets.End.Content);
+    }
     public static void Stringify(GetReferenceExpression expression, BuilderBase builder, StringifyContext context = default)
     {
         builder.Append('&');
@@ -124,6 +135,7 @@ public static partial class Stringifier
             case UnaryOperatorCallExpression v: Stringify(v, builder, context); break;
             case LiteralExpression v: Stringify(v, builder, context); break;
             case IdentifierExpression v: Stringify(v, builder, context); break;
+            case TemplateIdentifierInstanceExpression v: Stringify(v, builder, context); break;
             case GetReferenceExpression v: Stringify(v, builder, context); break;
             case DereferenceExpression v: Stringify(v, builder, context); break;
             case NewInstanceExpression v: Stringify(v, builder, context); break;

@@ -15,15 +15,17 @@ public class CompiledFunction : IReadable
     public CompiledBlock Body;
     public FunctionFlags Flags;
     public ImmutableArray<CapturedLocal> CapturedLocals;
+    public ImmutableArray<CompiledVariableAccess> UsedGlobals;
     public ImmutableDictionary<string, CompiledTemplateArgument>? TemplateArguments;
 
-    public CompiledFunction(ICompiledFunctionDefinition function, CompiledBlock body, ImmutableArray<CapturedLocal> capturedLocals, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments)
+    public CompiledFunction(ICompiledFunctionDefinition function, CompiledBlock body, ImmutableArray<CapturedLocal> capturedLocals, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments, ImmutableArray<CompiledVariableAccess> usedGlobals)
     {
         Function = function;
         Body = body;
         CapturedLocals = capturedLocals;
         Flags = FunctionFlags.CapturesGlobalVariables;
         TemplateArguments = templateArguments;
+        UsedGlobals = usedGlobals;
     }
 
     public void Deconstruct(out ICompiledFunctionDefinition function, out CompiledBlock body)

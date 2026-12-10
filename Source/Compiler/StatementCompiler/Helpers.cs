@@ -203,7 +203,7 @@ public partial class StatementCompiler
         return false;
     }
 
-    public static bool AllowDeallocate(GeneralType type) => type.Is<PointerType>() || (type.Is(out FunctionType? functionType) && functionType.HasClosure);
+    public static bool AllowDeallocate(GeneralType type) => type.Is<PointerType>() || (type.Is(out FunctionType? functionType) && functionType.HasClosure) || type is UnresolvedTemplateType;
 
     public static bool TemplateArgumentsEquals(ImmutableDictionary<string, CompiledTemplateArgument>? a, ImmutableDictionary<string, CompiledTemplateArgument>? b)
     {
@@ -502,6 +502,7 @@ public partial class StatementCompiler
     bool GetFunction(
         string identifier,
         GeneralType? type,
+        ImmutableArray<CompiledTemplateArgument>? templateArguments,
         Uri file,
         [NotNullWhen(true)] out FunctionQueryResult<CompiledFunctionDefinition>? result,
         [NotNullWhen(false)] out PossibleDiagnostic? error,
@@ -514,7 +515,7 @@ public partial class StatementCompiler
                 "function",
                 CompiledFunctionDefinition.ToReadable(identifier, null, null),
 
-                FunctionQuery.Create<CompiledFunctionDefinition>(identifier, relevantFile: file),
+                FunctionQuery.Create<CompiledFunctionDefinition>(identifier, templateArguments, file),
                 out result,
                 out error
             );
@@ -525,7 +526,7 @@ public partial class StatementCompiler
             "function",
             CompiledFunctionDefinition.ToReadable(identifier, functionType.Parameters.Select(v => v.ToString()), functionType.ReturnType.ToString()),
 
-            FunctionQuery.Create(identifier, functionType.Parameters, null, relevantFile: file, functionType.ReturnType, addCompilable),
+            FunctionQuery.Create(identifier, functionType.Parameters, templateArguments, file, functionType.ReturnType, addCompilable),
             out result,
             out error
         );
@@ -779,7 +780,7 @@ public partial class StatementCompiler
             {
                 if (!templateParameterCount.HasValue)
                 {
-                    match.IsGenericParameterCountMatches = true;
+                    match.IsTemplateArgumentCountMatches = true;
                 }
                 else
                 {
@@ -791,7 +792,7 @@ public partial class StatementCompiler
             {
                 if (templateParameterCount.HasValue && templateParameterCount.Value == @struct.Template.Parameters.Length)
                 {
-                    match.IsGenericParameterCountMatches = true;
+                    match.IsTemplateArgumentCountMatches = true;
                 }
                 else
                 {
@@ -914,7 +915,7 @@ public partial class StatementCompiler
                     .WithRelatedInfo(new DiagnosticRelatedInformationAt($"Alias `{alias.Identifier}` defined here", alias.Location)));
             }
 
-            match.IsGenericParameterCountMatches = true;
+            match.IsTemplateArgumentCountMatches = true;
 
             candidates.Add(match);
         }
@@ -1052,7 +1053,7 @@ public partial class StatementCompiler
                     .WithRelatedInfo(new DiagnosticRelatedInformationAt($"Enum `{@enum.Identifier}` defined here", @enum.Location)));
             }
 
-            match.IsGenericParameterCountMatches = true;
+            match.IsTemplateArgumentCountMatches = true;
 
             candidates.Add(match);
         }
@@ -1282,6 +1283,7 @@ public partial class StatementCompiler
     public enum CastLevel
     {
         None,
+        Fine,
         EmptyClosuring,
         Dereference,
         GotReferenceOf,
@@ -1293,9 +1295,15 @@ public partial class StatementCompiler
         Equals,
     }
 
-    public static bool IsAssignable(GeneralType source, GeneralType destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
+    public static bool IsAssignable(GeneralType source, GeneralType? destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
     {
         error = null;
+        castLevel = CastLevel.Fine;
+
+        if (destination is null) return true;
+        if (destination is UnknownType) return true;
+        if (source is UnresolvedTemplateType) return true;
+
         castLevel = CastLevel.None;
 
         if (templateArguments is not null)
@@ -1365,6 +1373,15 @@ public partial class StatementCompiler
                     return true;
                 }
                 break;
+            case (UnknownType, _):
+                castLevel = CastLevel.Fine;
+                return true;
+            case (_, UnknownType):
+                castLevel = CastLevel.Fine;
+                return true;
+            case (UnresolvedTemplateType, _):
+                castLevel = CastLevel.Fine;
+                return true;
             default: break;
         }
 
@@ -1376,9 +1393,11 @@ public partial class StatementCompiler
     {
         assignedValue = value;
         error = null;
-        castLevel = CastLevel.None;
+        castLevel = CastLevel.Fine;
 
         if (destination is null) return true;
+
+        castLevel = CastLevel.None;
 
         if (IsAssignable(value.Type, destination, out error, out castLevel, templateArguments)) return true;
 
@@ -1434,8 +1453,16 @@ public partial class StatementCompiler
             if (value.Type.Is(out FunctionType? sourceFunctionType)
                 && destination.Is(out FunctionType? targetFunctionType))
             {
-                if (sourceFunctionType.HasClosure && targetFunctionType.HasClosure) return true;
-                if (!sourceFunctionType.HasClosure && !targetFunctionType.HasClosure) return true;
+                if (sourceFunctionType.HasClosure && targetFunctionType.HasClosure)
+                {
+                    castLevel = CastLevel.Assignable;
+                    return true;
+                }
+                if (!sourceFunctionType.HasClosure && !targetFunctionType.HasClosure)
+                {
+                    castLevel = CastLevel.Assignable;
+                    return true;
+                }
                 if (sourceFunctionType.HasClosure && !targetFunctionType.HasClosure)
                 {
                     error = new($"Can't convert `{sourceFunctionType}` to `{targetFunctionType}` because it would lose the closure", value);
@@ -1555,6 +1582,7 @@ public partial class StatementCompiler
                         IsNullTerminated = true,
                     };
                     castLevel = CastLevel.LiteralTypeAdjusting;
+                    return true;
                 }
 
                 break;
@@ -1715,6 +1743,10 @@ public partial class StatementCompiler
                     SaveValue = pack.SaveValue,
                     Type = destination,
                 };
+                return true;
+
+            case CompiledTemplateParameterAccess templateParameterAccess:
+                castLevel = CastLevel.Fine;
                 return true;
         }
 
@@ -2120,8 +2152,8 @@ public partial class StatementCompiler
                 inlined = new CompiledReferenceTypeExpression(toInlined2, v.Location);
                 break;
             case CompiledStructTypeExpression v:
-                Dictionary<string, CompiledTemplateArgumentExpression> templateArguments = new(v.TemplateArguments.Count);
-                foreach (KeyValuePair<string, CompiledTemplateArgumentExpression> i in v.TemplateArguments)
+                Dictionary<string, CompiledTemplateArgument> templateArguments = new(v.TemplateArguments.Count);
+                foreach (KeyValuePair<string, CompiledTemplateArgument> i in v.TemplateArguments)
                 {
                     throw new NotImplementedException();
                     //if (!Inline(i.Value, context, out CompiledTypeExpression? iInlined, out error)) return false;
@@ -2838,6 +2870,7 @@ public partial class StatementCompiler
         CompoundAssignmentStatement => ControlFlowUsage.None,
         BinaryOperatorCallExpression => ControlFlowUsage.None,
         IdentifierExpression => ControlFlowUsage.None,
+        TemplateIdentifierInstanceExpression => ControlFlowUsage.None,
         ConstructorCallExpression => ControlFlowUsage.None,
         FieldExpression => ControlFlowUsage.None,
         EmptyStatement => ControlFlowUsage.None,
@@ -4095,7 +4128,7 @@ public partial class StatementCompiler
     static bool FindSize(UnresolvedTemplateType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
     {
         size = default;
-        error = new PossibleDiagnostic($"Generic type doesn't have a size");
+        error = new PossibleDiagnostic($"Unresolved template parameter doesn't have a size");
         return false;
     }
     static bool FindSize(BuiltinType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
@@ -4209,7 +4242,7 @@ public partial class StatementCompiler
     static bool FindSize(CompiledUnresolvedTemplateTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
     {
         size = default;
-        error = new PossibleDiagnostic($"Generic type doesn't have a size", type);
+        error = new PossibleDiagnostic($"Unresolved template parameter doesn't have a size", type);
         return false;
     }
     static bool FindSize(CompiledBuiltinTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
@@ -4261,20 +4294,6 @@ public partial class StatementCompiler
         return res;
     }
 
-    public static StatementComplexity GetStatementComplexity(IEnumerable<CompiledTemplateArgumentExpression> statements)
-    {
-        StatementComplexity res = StatementComplexity.None;
-        foreach (CompiledTemplateArgumentExpression statement in statements) res |= GetStatementComplexity(statement);
-        return res;
-    }
-
-    public static StatementComplexity GetStatementComplexity(CompiledTemplateArgumentExpression statement) => statement switch
-    {
-        CompiledTemplateArgumentTypeExpression v => GetStatementComplexity(v.Value),
-        CompiledTemplateArgumentValueExpression v => GetStatementComplexity(v.Value),
-        _ => throw new UnreachableException(statement.GetType().Name),
-    };
-
     public static StatementComplexity GetStatementComplexity(CompiledTypeExpression statement) => statement.FinalValue switch
     {
         CompiledArrayTypeExpression v => (v.Length is null || v.ComputedLength.HasValue) ? StatementComplexity.None : GetStatementComplexity(v.Length),
@@ -4283,7 +4302,7 @@ public partial class StatementCompiler
         CompiledUnresolvedTemplateTypeExpression => StatementComplexity.Bruh,
         CompiledPointerTypeExpression v => GetStatementComplexity(v.To),
         CompiledReferenceTypeExpression v => GetStatementComplexity(v.To),
-        CompiledStructTypeExpression v => v.TemplateArguments.Values.Select(GetStatementComplexity).Aggregate(StatementComplexity.None, (a, b) => a | b),
+        CompiledStructTypeExpression v => StatementComplexity.None,
         _ => throw new UnreachableException(statement.GetType().Name),
     };
 
@@ -4324,21 +4343,6 @@ public partial class StatementCompiler
 
     #region Visit
 
-    static IEnumerable<CompiledStatement> Visit(IEnumerable<CompiledTemplateArgumentExpression> expression)
-    {
-        foreach (CompiledTemplateArgumentExpression v in expression)
-        {
-            foreach (CompiledStatement v2 in Visit(v)) yield return v2;
-        }
-    }
-
-    static IEnumerable<CompiledStatement> Visit(CompiledTemplateArgumentExpression? type) => type switch
-    {
-        CompiledTemplateArgumentTypeExpression v => Visit(v.Value),
-        CompiledTemplateArgumentValueExpression v => Visit(v.Value),
-        _ => throw new UnreachableException(),
-    };
-
     static IEnumerable<CompiledStatement> Visit(IEnumerable<CompiledTypeExpression> type)
     {
         foreach (CompiledTypeExpression v in type)
@@ -4370,8 +4374,7 @@ public partial class StatementCompiler
                 break;
             case CompiledUnresolvedTemplateTypeExpression:
                 break;
-            case CompiledStructTypeExpression v:
-                foreach (CompiledStatement v2 in Visit(v.TemplateArguments.Values)) yield return v2;
+            case CompiledStructTypeExpression:
                 break;
             case CompiledArrayTypeExpression v:
                 foreach (CompiledStatement v2 in Visit(v.Of)) yield return v2;
@@ -4845,29 +4848,7 @@ public partial class StatementCompiler
             }
             case CompiledStructTypeExpression v:
             {
-                Dictionary<string, CompiledTemplateArgument> templateArguments = new(v.TemplateArguments.Count);
-                foreach (KeyValuePair<string, CompiledTemplateArgumentExpression> item in v.TemplateArguments)
-                {
-                    switch (item.Value)
-                    {
-                        case CompiledTemplateArgumentTypeExpression w:
-                        {
-                            if (!CompileType(w.Value, out GeneralType? itemV, out error, ignoreValues)) return false;
-                            templateArguments.Add(item.Key, new CompiledTemplateArgumentType()
-                            {
-                                Definition = (v.Struct.Definition.Template ?? throw new UnreachableException()).TryGetTemplateArgumentIndex(item.Key, out int i) ? v.Struct.Definition.Template.Parameters[i] : throw new UnreachableException(),
-                                Value = itemV,
-                            });
-                            break;
-                        }
-                        case CompiledTemplateArgumentValueExpression w:
-                        {
-                            throw new NotImplementedException();
-                        }
-                        default: throw new UnreachableException();
-                    }
-                }
-                type = new StructType(v.Struct, v.File, templateArguments.ToImmutableDictionary());
+                type = new StructType(v.Struct, v.File, v.TemplateArguments);
                 return true;
             }
             default: throw new UnreachableException();

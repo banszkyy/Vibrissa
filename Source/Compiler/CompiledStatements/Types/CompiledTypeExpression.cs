@@ -91,41 +91,42 @@ public abstract class CompiledTypeExpression : CompiledStatement,
         _ => false,
     };
 
-    public static bool TryGetTemplateParameters(CompiledTypeExpression defined, CompiledTypeExpression passed, Dictionary<string, CompiledTemplateArgumentExpression> templateParameters)
+    public static bool TryGetTemplateParameters(GeneralType defined, GeneralType passed, Dictionary<string, CompiledTemplateArgument> templateParameters)
     {
-        if (passed.Is(out CompiledUnresolvedTemplateTypeExpression? passedGenericType))
+        if (passed.Is(out UnresolvedTemplateType? passedGenericType))
         {
             if (templateParameters.ContainsKey(passedGenericType.Identifier))
             { return false; }
             throw new UnreachableException($"This should not be a template parameter");
         }
 
-        if (defined.Is(out CompiledUnresolvedTemplateTypeExpression? definedGenericType))
+        if (defined.Is(out UnresolvedTemplateType? definedGenericType))
         {
-            if (templateParameters.TryGetValue(definedGenericType.Identifier, out CompiledTemplateArgumentExpression? addedTemplateParameter))
+            if (templateParameters.TryGetValue(definedGenericType.Identifier, out CompiledTemplateArgument? addedTemplateParameter))
             {
-                if (addedTemplateParameter is not CompiledTemplateArgumentTypeExpression w) return false;
+                if (addedTemplateParameter is not CompiledTemplateArgumentType w) return false;
                 if (!w.Value.SameAs(passed)) return false;
             }
             else
             {
-                templateParameters.Add(definedGenericType.Identifier, new CompiledTemplateArgumentTypeExpression()
+                templateParameters.Add(definedGenericType.Identifier, new CompiledTemplateArgumentType()
                 {
                     Value = passed,
+                    Definition = definedGenericType.Definition,
                 });
             }
 
             return true;
         }
 
-        if (defined.Is(out CompiledPointerTypeExpression? definedPointerType) && passed.Is(out CompiledPointerTypeExpression? passedPointerType))
+        if (defined.Is(out PointerType? definedPointerType) && passed.Is(out PointerType? passedPointerType))
         {
-            if (definedPointerType.To is CompiledArrayTypeExpression definedArrayType && passedPointerType.To is CompiledArrayTypeExpression passedArrayType)
+            if (definedPointerType.To is ArrayType definedArrayType && passedPointerType.To is ArrayType passedArrayType)
             {
-                if (definedArrayType.ComputedLength.HasValue)
+                if (definedArrayType.TryGetLength(out int l0))
                 {
-                    if (!passedArrayType.ComputedLength.HasValue) return false;
-                    if (definedArrayType.ComputedLength.Value != passedArrayType.ComputedLength.Value) return false;
+                    if (!passedArrayType.TryGetLength(out int l1)) return false;
+                    if (l0 != l1) return false;
                 }
 
                 return TryGetTemplateParameters(definedArrayType.Of, passedArrayType.Of, templateParameters);
@@ -134,12 +135,12 @@ public abstract class CompiledTypeExpression : CompiledStatement,
             return TryGetTemplateParameters(definedPointerType.To, passedPointerType.To, templateParameters);
         }
 
-        if (defined.Is(out CompiledReferenceTypeExpression? definedReferenceType) && passed.Is(out CompiledReferenceTypeExpression? passedReferenceType))
+        if (defined.Is(out ReferenceType? definedReferenceType) && passed.Is(out ReferenceType? passedReferenceType))
         {
             return TryGetTemplateParameters(definedReferenceType.To, passedReferenceType.To, templateParameters);
         }
 
-        if (defined.Is(out CompiledFunctionTypeExpression? definedFunctionType) && passed.Is(out CompiledFunctionTypeExpression? passedFunctionType))
+        if (defined.Is(out FunctionType? definedFunctionType) && passed.Is(out FunctionType? passedFunctionType))
         {
             if (definedFunctionType.Parameters.Length != passedFunctionType.Parameters.Length) return false;
             for (int i = 0; i < definedFunctionType.Parameters.Length; i++)
@@ -150,7 +151,7 @@ public abstract class CompiledTypeExpression : CompiledStatement,
             return true;
         }
 
-        if (defined.Is(out CompiledStructTypeExpression? definedStructType) && passed.Is(out CompiledStructTypeExpression? passedStructType))
+        if (defined.Is(out StructType? definedStructType) && passed.Is(out StructType? passedStructType))
         {
             if (definedStructType.Struct.Identifier != passedStructType.Struct.Identifier) return false;
             if (definedStructType.Struct.Definition.Template is not null && passedStructType.Struct.Definition.Template is not null)
@@ -161,9 +162,9 @@ public abstract class CompiledTypeExpression : CompiledStatement,
                 for (int i = 0; i < definedStructType.Struct.Definition.Template.Parameters.Length; i++)
                 {
                     string typeParamName = definedStructType.Struct.Definition.Template.Parameters[i].Content;
-                    CompiledTemplateArgumentExpression typeParamValue = passedStructType.TemplateArguments[typeParamName];
+                    CompiledTemplateArgument typeParamValue = passedStructType.TemplateArguments[typeParamName];
 
-                    if (templateParameters.TryGetValue(typeParamName, out CompiledTemplateArgumentExpression? addedTemplateParameter))
+                    if (templateParameters.TryGetValue(typeParamName, out CompiledTemplateArgument? addedTemplateParameter))
                     { if (!addedTemplateParameter.SameAs(typeParamValue)) return false; }
                     else
                     { templateParameters.Add(typeParamName, typeParamValue); }
@@ -209,7 +210,7 @@ public abstract class CompiledTypeExpression : CompiledStatement,
     }
 
     [return: NotNullIfNotNull(nameof(templateArguments))]
-    public static CompiledTypeExpression? InsertTemplateParameters(CompiledTypeExpression type, IReadOnlyDictionary<string, CompiledTemplateArgumentExpression>? templateArguments)
+    public static CompiledTypeExpression? InsertTemplateParameters(CompiledTypeExpression type, IReadOnlyDictionary<string, CompiledTemplateArgument>? templateArguments)
     {
         if (templateArguments is null) return null;
 
@@ -217,10 +218,10 @@ public abstract class CompiledTypeExpression : CompiledStatement,
         {
             case CompiledUnresolvedTemplateTypeExpression templateType:
             {
-                if (!templateArguments.TryGetValue(templateType.Identifier, out CompiledTemplateArgumentExpression? passedTemplateArgument))
+                if (!templateArguments.TryGetValue(templateType.Identifier, out CompiledTemplateArgument? passedTemplateArgument))
                 { throw new InternalExceptionWithoutContext(); }
-                if (passedTemplateArgument is not CompiledTemplateArgumentTypeExpression w) throw new NotImplementedException();
-                return w.Value;
+                if (passedTemplateArgument is not CompiledTemplateArgumentType w) throw new NotImplementedException();
+                return CreateAnonymous(w.Value, templateType.Location);
             }
 
             case CompiledPointerTypeExpression pointerType:
@@ -245,10 +246,10 @@ public abstract class CompiledTypeExpression : CompiledStatement,
             {
                 if (structType.Struct.Definition.Template is not null)
                 {
-                    ImmutableDictionary<string, CompiledTemplateArgumentExpression>.Builder structTemplateArguments = ImmutableDictionary.CreateBuilder<string, CompiledTemplateArgumentExpression>();
+                    ImmutableDictionary<string, CompiledTemplateArgument>.Builder structTemplateArguments = ImmutableDictionary.CreateBuilder<string, CompiledTemplateArgument>();
                     foreach (Token templateParameter in structType.Struct.Definition.Template.Parameters)
                     {
-                        if (!templateArguments.TryGetValue(templateParameter.Content, out CompiledTemplateArgumentExpression? v))
+                        if (!templateArguments.TryGetValue(templateParameter.Content, out CompiledTemplateArgument? v))
                         {
                             return type;
                         }
@@ -282,7 +283,7 @@ public abstract class CompiledTypeExpression : CompiledStatement,
         }
     }
 
-    public static ImmutableArray<CompiledTypeExpression> InsertTemplateParameters(ImmutableArray<CompiledTypeExpression> types, IReadOnlyDictionary<string, CompiledTemplateArgumentExpression> templateArguments)
+    public static ImmutableArray<CompiledTypeExpression> InsertTemplateParameters(ImmutableArray<CompiledTypeExpression> types, IReadOnlyDictionary<string, CompiledTemplateArgument> templateArguments)
     {
         ImmutableArray<CompiledTypeExpression>.Builder result = ImmutableArray.CreateBuilder<CompiledTypeExpression>(types.Length);
         foreach (CompiledTypeExpression type in types)

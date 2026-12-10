@@ -64,31 +64,31 @@ public partial class Tokenizer
 
     TokenizerResult TokenizeInternal(PreprocessorResult preprocessorResult)
     {
-        int j = 0;
-        int k = 0;
+        int offset = 0;
+        int trimOffset = 0;
         for (int i = 0; i < preprocessorResult.Text.Length; i++)
         {
-            if (k < preprocessorResult.TrimmedRanges.Length && preprocessorResult.TrimmedRanges[k].Position.AbsoluteRange.Contains(j))
+            if (trimOffset < preprocessorResult.TrimmedRanges.Length && (preprocessorResult.TrimmedRanges[trimOffset].Position.AbsoluteRange.Contains(offset) || preprocessorResult.TrimmedRanges[trimOffset].Position.AbsoluteRange == offset))
             {
-                TrimmedRange trimmedRange = preprocessorResult.TrimmedRanges[k];
+                TrimmedRange trimmedRange = preprocessorResult.TrimmedRanges[trimOffset];
 
                 foreach (TrimmedLine trimmedLine in trimmedRange.Lines)
                 {
                     if (trimmedLine.Position.AbsoluteRange.Size() == 0) continue;
                     Tokens.Add(new Token(TokenType.PreprocessSkipped, trimmedLine.Text, trimmedLine.Position));
-                    j += trimmedLine.Text.Length;
-                    CurrentLine++;
                 }
 
                 CurrentColumn = 0;
-                k++;
+                CurrentLine += trimmedRange.Position.Range.End.Line - trimmedRange.Position.Range.Start.Line;
+                trimOffset++;
+                offset += trimmedRange.Position.AbsoluteRange.End - trimmedRange.Position.AbsoluteRange.Start;
             }
 
-            ProcessCharacter(preprocessorResult.Text[i], j);
-            j++;
+            ProcessCharacter(preprocessorResult.Text[i], offset);
+            offset++;
         }
 
-        EndToken(j);
+        EndToken(offset);
 
         return new TokenizerResult(NormalizeTokens(Tokens, Settings).ToImmutableArray());
     }

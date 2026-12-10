@@ -154,16 +154,16 @@ static class TestResults
 
         file.WriteLine($"![{passingTestCount} passed, {failedTestCount} failed, {notRunTestCount} skipped](https://svg.test-summary.com/dashboard.svg?p={passingTestCount}&f={failedTestCount}&s={notRunTestCount})");
 
-        file.Write($"![{passingTestCount} passed](https://img.shields.io/badge/Passing-{passingTestCount}-brightgreen?style=plastic] ");
-        file.Write($"![{failedTestCount} failed](https://img.shields.io/badge/Failing-{failedTestCount}-red?style=plastic] ");
+        file.Write($"![{passingTestCount} passed](https://img.shields.io/badge/Passing-{passingTestCount}-brightgreen?style=plastic) ");
+        file.Write($"![{failedTestCount} failed](https://img.shields.io/badge/Failing-{failedTestCount}-red?style=plastic) ");
         file.Write($"![{notRunTestCount} skipped](https://img.shields.io/badge/Skipped-{notRunTestCount}-silver?style=plastic)");
         file.WriteLine();
 
         file.WriteLine();
-        file.WriteLine(" - ✅ Passed");
-        file.WriteLine(" - ❌ Failed");
-        file.WriteLine(" - ✖️ Not supported");
-        file.WriteLine(" - ➖ Skipped");
+        file.WriteLine("- ✅ Passed");
+        file.WriteLine("- ❌ Failed");
+        file.WriteLine("- ✖️ Not supported");
+        file.WriteLine("- ➖ Skipped");
 
         file.WriteLine();
 

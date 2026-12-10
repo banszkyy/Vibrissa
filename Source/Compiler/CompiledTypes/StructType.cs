@@ -134,7 +134,11 @@ public class StructType : GeneralType,
         result.Append(Struct.Identifier);
 
         if (Struct.Definition.Template is not null)
-        { result.Append($"<{string.Join(", ", Struct.Definition.Template.Parameters)}>"); }
+        {
+            result.Append('<');
+            result.Append(string.Join(", ", Struct.Definition.Template.Parameters.Select(v => TemplateArguments.TryGetValue(v.Content, out CompiledTemplateArgument? w) ? w.ToString() : v.Content)));
+            result.Append('>');
+        }
 
         return result.ToString();
     }

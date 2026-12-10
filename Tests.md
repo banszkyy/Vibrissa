@@ -1,11 +1,12 @@
 # Test Results
 
-![257 passed, 39 failed, 175 skipped](https://svg.test-summary.com/dashboard.svg?p=257&f=39&s=175)
-![257 passed](https://img.shields.io/badge/Passing-257-brightgreen?style=plastic]) ![39 failed](https://img.shields.io/badge/Failing-39-red?style=plastic]) ![175 skipped](https://img.shields.io/badge/Skipped-175-silver?style=plastic])
- - ✅ Passed
- - ❌ Failed
- - ✖️ Not supported
- - ➖ Skipped
+![267 passed, 71 failed, 182 skipped](https://svg.test-summary.com/dashboard.svg?p=267&f=71&s=182)
+![267 passed](https://img.shields.io/badge/Passing-267-brightgreen?style=plastic) ![71 failed](https://img.shields.io/badge/Failing-71-red?style=plastic) ![182 skipped](https://img.shields.io/badge/Skipped-182-silver?style=plastic)
+
+- ✅ Passed
+- ❌ Failed
+- ✖️ Not supported
+- ➖ Skipped
 
 | File | Bytecode | Brainfuck | MSIL |
 | :--: | :------: | :-------: | :-------: |
@@ -46,7 +47,7 @@
 | [35](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/035.vi) | ✅ | ✅ | ❌ |
 | [36](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/036.vi) | ✅ | ✅ | ✖️ |
 | [37](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/037.vi) | ✅ | ✅ | ✖️ |
-| [38](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/038.vi) | ✅ | ✅ | ✖️ |
+| [38](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/038.vi) | ✅ | ❌ | ✖️ |
 | [39](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/039.vi) | ✅ | ✅ | ✅ |
 | [40](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/040.vi) | ✅ | ❌ | ✖️ |
 | [41](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/041.vi) | ✅ | ✅ | ✖️ |
@@ -66,15 +67,19 @@
 | [55](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/055.vi) | ✅ | ➖ | ➖ |
 | [56](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/056.vi) | ✅ | ✅ | ✅ |
 | [57](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/057.vi) | ✅ | ✅ | ✅ |
-| [58](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/058.vi) | ✅ | ✅ | ✅ |
+| [58](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/058.vi) | ✅ | ❌ | ✅ |
 | [59](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/059.vi) | ✅ | ❌ | ✅ |
+| [60](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/060.vi) | ✅ | ❌ | ❌ |
 | [61](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/061.vi) | ✅ | ✅ | ✅ |
 | [62](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/062.vi) | ✅ | ➖ | ➖ |
 | [63](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/063.vi) | ✅ | ➖ | ➖ |
 | [64](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/064.vi) | ✅ | ➖ | ➖ |
 | [65](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/065.vi) | ✅ | ➖ | ➖ |
+| [66](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/066.vi) | ✅ | ➖ | ➖ |
+| [67](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/067.vi) | ✅ | ➖ | ➖ |
+| [68](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/068.vi) | ✅ | ➖ | ➖ |
 | [70](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/070.vi) | ✅ | ✅ | ✖️ |
-| [71](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/071.vi) | ✅ | ❌ | ✖️ |
+| [71](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/071.vi) | ✅ | ✖️ | ✖️ |
 | [72](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/072.vi) | ✅ | ✅ | ✖️ |
 | [73](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/073.vi) | ✅ | ➖ | ✖️ |
 | [74](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/074.vi) | ✅ | ➖ | ✖️ |
@@ -93,49 +98,36 @@
 | [87](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/087.vi) | ✅ | ✅ | ✖️ |
 | [88](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/088.vi) | ✅ | ✅ | ✖️ |
 | [89](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/089.vi) | ✅ | ✅ | ✖️ |
-| [90](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/090.vi) | ✅ | ✅ |  |
-| [91](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/091.vi) | ✅ | ❌ |  |
-| [92](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/092.vi) | ✅ | ✅ |  |
-| [93](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/093.vi) | ✅ | ✅ |  |
-| [94](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/094.vi) | ➖ | ➖ |  |
-| [95](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/095.vi) | ✅ | ✖️ |  |
-| [96](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/096.vi) | ✅ | ✅ |  |
-| [97](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/097.vi) | ✅ | ➖ |  |
-| [98](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/098.vi) | ✅ | ➖ |  |
-| [99](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/099.vi) | ✅ | ✅ |  |
-| [100](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/100.vi) | ✅ | ✅ |  |
-| [101](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/101.vi) | ✅ | ✅ |  |
-| [102](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/102.vi) | ✅ | ✅ |  |
-| [103](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/103.vi) | ✅ | ➖ |  |
-| [104](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/104.vi) | ✅ | ❌ |  |
-| [105](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/105.vi) | ✅ | ✅ |  |
-| [106](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/106.vi) | ✅ | ✅ |  |
-| [107](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/107.vi) | ✅ | ✅ |  |
-| [108](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/108.vi) | ✅ | ✅ |  |
-| [109](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/109.vi) | ✅ | ❌ |  |
-| [110](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/110.vi) | ✅ | ❌ |  |
-| [111](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/111.vi) | ➖ | ➖ |  |
-| [112](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/112.vi) | ➖ | ➖ |  |
-| [113](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/113.vi) | ➖ | ➖ |  |
-| [114](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/114.vi) | ➖ | ➖ |  |
-| [115](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/115.vi) | ✅ | ✅ |  |
-| [116](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/116.vi) | ✅ | ➖ |  |
-| [117](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/117.vi) | ➖ | ➖ |  |
-| [118](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/118.vi) | ✅ | ➖ |  |
-| [119](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/119.vi) | ➖ | ➖ |  |
-| [120](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/120.vi) | ➖ | ➖ |  |
-| [121](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/121.vi) | ✅ | ✅ |  |
-| [122](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/122.vi) | ✅ | ✅ |  |
-| [123](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/123.vi) | ✅ | ➖ |  |
-| [124](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/124.vi) | ✅ | ✅ |  |
-| [125](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/125.vi) | ➖ | ➖ |  |
-| [126](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/126.vi) | ✅ | ✅ |  |
-| [127](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/127.vi) | ✅ | ✅ |  |
-| [128](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/128.vi) | ✅ | ➖ |  |
-| [129](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/129.vi) | ✅ | ➖ |  |
-| [130](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/130.vi) | ✅ | ➖ |  |
-| [131](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/131.vi) | ➖ | ➖ |  |
-| [132](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/132.vi) | ➖ | ➖ |  |
-| [133](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/133.vi) | ➖ | ➖ |  |
-| [134](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/134.vi) | ➖ | ➖ |  |
-| [135](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/135.vi) | ✅ | ✅ |  |
+| [90](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/090.vi) | ✅ | ✅ | ✖️ |
+| [91](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/091.vi) | ✅ | ❌ | ✖️ |
+| [92](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/092.vi) | ✅ | ✅ | ✅ |
+| [93](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/093.vi) | ✅ | ✅ | ✅ |
+| [95](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/095.vi) | ✅ | ✖️ | ✖️ |
+| [96](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/096.vi) | ✅ | ✅ | ✖️ |
+| [97](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/097.vi) | ✅ | ➖ | ✖️ |
+| [98](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/098.vi) | ✅ | ➖ | ✖️ |
+| [99](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/099.vi) | ✅ | ✅ | ✖️ |
+| [100](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/100.vi) | ✅ | ✅ | ✅ |
+| [101](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/101.vi) | ✅ | ✅ | ✅ |
+| [102](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/102.vi) | ✅ | ✅ | ✅ |
+| [103](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/103.vi) | ✅ | ➖ | ✖️ |
+| [104](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/104.vi) | ✅ | ❌ | ✖️ |
+| [105](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/105.vi) | ✅ | ✅ | ✖️ |
+| [106](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/106.vi) | ✅ | ✅ | ✖️ |
+| [107](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/107.vi) | ✅ | ✅ | ✅ |
+| [108](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/108.vi) | ✅ | ✅ | ✅ |
+| [109](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/109.vi) | ✅ | ❌ | ✖️ |
+| [110](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/110.vi) | ✅ | ❌ | ✖️ |
+| [115](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/115.vi) | ✅ | ✅ | ✅ |
+| [116](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/116.vi) | ✅ | ➖ | ✖️ |
+| [118](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/118.vi) | ✅ | ➖ | ❌ |
+| [121](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/121.vi) | ✅ | ✅ | ✖️ |
+| [122](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/122.vi) | ✅ | ✅ | ✅ |
+| [123](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/123.vi) | ✅ | ➖ | ❌ |
+| [124](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/124.vi) | ✅ | ✅ | ✅ |
+| [126](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/126.vi) | ✅ | ✅ | ✅ |
+| [127](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/127.vi) | ✅ | ✅ | ✖️ |
+| [128](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/128.vi) | ✅ | ➖ | ✖️ |
+| [129](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/129.vi) | ✅ | ➖ | ❌ |
+| [130](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/130.vi) | ✅ | ➖ | ❌ |
+| [135](https://github.com/banszkyy/Vibrissa/blob/master/TestFiles/135.vi) | ✅ | ✅ | ✖️ |

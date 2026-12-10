@@ -180,7 +180,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         Code.Emit(Opcode.MathAdd, result, InstructionOperand.Immediate(size, result.BitWidth()));
         return true;
     }
-    bool GenerateSize(UnresolvedTemplateType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Generic type doesn't have a size");
+    bool GenerateSize(UnresolvedTemplateType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
     bool GenerateSize(BuiltinType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(type, out int size, out error))
@@ -281,7 +281,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         Code.Emit(Opcode.MathAdd, result, InstructionOperand.Immediate(size, result.BitWidth()));
         return true;
     }
-    bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Generic type doesn't have a size");
+    bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
     bool GenerateSize(CompiledBuiltinTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(new BuiltinType(type.Type), out int size, out error))
@@ -831,15 +831,19 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
         AddComment($"Call (runtime) `{functionType}` {{");
 
+        GeneralType returnType = functionType.ReturnType;
+        int rStart = -(ScopeSizes.Last - BasePointerSize + (FindSize(returnType, out int w, out _) ? w : 0));
+
         if (functionType.ReturnSomething)
         {
             AddComment($"Initial return value {{");
-            StackAlloc(FindSize(functionType.ReturnType, anyCall), false);
+            StackAlloc(FindSize(returnType, anyCall), false);
             AddComment($"}}");
         }
 
         Stack<CompiledCleanup> parameterCleanup = new();
         GenerateCodeForArguments(anyCall.Arguments, parameterCleanup, true);
+
         if (functionType.HasClosure)
         {
             GenerateCodeForStatement(anyCall.Function);
@@ -854,12 +858,31 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
         CallRuntime(anyCall.Function);
 
+        int iStart = Code.Offset;
+        int iEnd = Code.Offset + 1;
+
         GenerateCodeForParameterCleanup(parameterCleanup);
+
+        iEnd = Code.Offset;
 
         if (functionType.ReturnSomething && !anyCall.SaveValue)
         {
             AddComment(" Clear Return Value:");
-            Pop(FindSize(functionType.ReturnType, anyCall));
+            Pop(FindSize(returnType, anyCall));
+        }
+
+        if (CurrentScopeDebug.Count > 0 && FindSize(returnType, out int rSize, out _))
+        {
+            CurrentScopeDebug.Last.Stack.Add(new()
+            {
+                Address = rStart,
+                BasePointerRelative = true,
+                Identifier = $"{anyCall.Function}({(anyCall.Arguments.Length > 0 ? "..." : null)})",
+                Kind = StackElementKind.Internal,
+                Type = returnType,
+                Size = rSize,
+                Valid = new(iStart, iEnd),
+            });
         }
 
         AddComment("}");

@@ -25,12 +25,7 @@ public static partial class Stringifier
     public static void Stringify(TypeInstanceSimple type, BuilderBase builder, StringifyContext context = default)
     {
         builder.Append(type.Identifier.Content);
-        if (type.TemplateArguments.HasValue)
-        {
-            builder.Append('<');
-            builder.AppendJoin(type.TemplateArguments.Value, Stringify);
-            builder.Append('>');
-        }
+        builder.Append(type.TemplateArguments?.ToString());
     }
     public static void Stringify(TypeInstanceStackArray type, BuilderBase builder, StringifyContext context = default)
     {
@@ -43,7 +38,7 @@ public static partial class Stringifier
     {
         switch (type)
         {
-            case MissingTypeInstance v: break;
+            case MissingTypeInstance: break;
             case TypeInstanceFunction v: Stringify(v, builder, context); break;
             case TypeInstancePointer v: Stringify(v, builder, context); break;
             case TypeInstanceReference v: Stringify(v, builder, context); break;

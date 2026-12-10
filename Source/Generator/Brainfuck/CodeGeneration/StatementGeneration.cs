@@ -325,7 +325,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         Code.AddValue(result, size);
         return true;
     }
-    bool GenerateSize(UnresolvedTemplateType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Generic type doesn't have a size");
+    bool GenerateSize(UnresolvedTemplateType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
     bool GenerateSize(BuiltinType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(type, out int size, out error))
@@ -417,7 +417,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         Code.AddValue(result, size);
         return true;
     }
-    bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Generic type doesn't have a size");
+    bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
     bool GenerateSize(CompiledBuiltinTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(new BuiltinType(type.Type), out int size, out error))

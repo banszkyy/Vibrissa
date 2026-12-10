@@ -340,7 +340,6 @@ public class Preprocessor
 
     void Evaluate(string statement, string? expression)
     {
-
         switch (statement)
         {
             case "if":

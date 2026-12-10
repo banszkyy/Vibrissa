@@ -170,6 +170,7 @@ public class SourceCodeManager
     {
         resolvedUri = null;
         bool wasHandlerFound = false;
+        List<ISourceProviderResult> sourceProviderResults = new();
 
         foreach (ISourceProvider sourceProvider in Settings.SourceProviders)
         {
@@ -226,6 +227,7 @@ public class SourceCodeManager
             if (sourceProvider is ISourceProviderSync providerSync)
             {
                 SourceProviderResultSync res = providerSync.TryLoad(requestedFile, currentFile);
+                sourceProviderResults.Add(res);
                 switch (res.Type)
                 {
                     case SourceProviderResultType.Success:
@@ -271,6 +273,7 @@ public class SourceCodeManager
             else if (sourceProvider is ISourceProviderAsync providerAsync)
             {
                 SourceProviderResultAsync res = providerAsync.TryLoad(requestedFile, currentFile);
+                sourceProviderResults.Add(res);
                 switch (res.Type)
                 {
                     case SourceProviderResultType.Success:
@@ -320,16 +323,26 @@ public class SourceCodeManager
         if (initiator is not null)
         {
             if (wasHandlerFound)
-            { Diagnostics.Add(DiagnosticAt.Error($"File \"{requestedFile}\" not found", initiator, ignoreOnPartialSource: true)); }
+            {
+                Diagnostics.Add(DiagnosticAt.Error($"File \"{requestedFile}\" not found", initiator, ignoreOnPartialSource: true)
+                    .WithSuberrors(sourceProviderResults.Select(v => Diagnostic.Error($"{v.Type} {v.ResolvedUri} - {v.ErrorMessage}"))));
+            }
             else
-            { Diagnostics.Add(DiagnosticAt.Error($"No handler exists for \"{requestedFile}\"", initiator, ignoreOnPartialSource: true)); }
+            {
+                Diagnostics.Add(DiagnosticAt.Error($"No handler exists for \"{requestedFile}\"", initiator, ignoreOnPartialSource: true));
+            }
         }
         else
         {
             if (wasHandlerFound)
-            { Diagnostics.Add(Diagnostic.Error($"File \"{requestedFile}\" not found", ignoreOnPartialSource: true)); }
+            {
+                Diagnostics.Add(Diagnostic.Error($"File \"{requestedFile}\" not found", ignoreOnPartialSource: true)
+                    .WithSuberrors(sourceProviderResults.Select(v => Diagnostic.Error($"{v.Type} {v.ResolvedUri} - {v.ErrorMessage}"))));
+            }
             else
-            { Diagnostics.Add(Diagnostic.Error($"No handler exists for \"{requestedFile}\"", ignoreOnPartialSource: true)); }
+            {
+                Diagnostics.Add(Diagnostic.Error($"No handler exists for \"{requestedFile}\"", ignoreOnPartialSource: true));
+            }
         }
         return false;
     }

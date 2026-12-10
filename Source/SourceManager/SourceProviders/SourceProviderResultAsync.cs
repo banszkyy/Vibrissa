@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace Vibrissa.Source;
 
-public readonly struct SourceProviderResultAsync
+public readonly struct SourceProviderResultAsync : ISourceProviderResult
 {
     public readonly Uri? ResolvedUri;
     public readonly SourceProviderResultType Type;
@@ -13,6 +13,10 @@ public readonly struct SourceProviderResultAsync
 #else
     public readonly Task<Stream>? Stream;
 #endif
+
+    Uri? ISourceProviderResult.ResolvedUri => ResolvedUri;
+    SourceProviderResultType ISourceProviderResult.Type => Type;
+    string? ISourceProviderResult.ErrorMessage => ErrorMessage;
 
     SourceProviderResultAsync(
         SourceProviderResultType type,

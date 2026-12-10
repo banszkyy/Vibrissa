@@ -235,7 +235,7 @@ export struct HashMap<TKey, TValue>
         {
             if (equals(this._ptr[i].key, key))
             {
-                this._ptr[i] = 0;
+                this._ptr[i] = 0 as Pair<TKey, TValue>*;
                 this._length--;
                 return true;
             }

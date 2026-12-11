@@ -81,6 +81,19 @@ public class StructType : GeneralType,
             }
         }
 
+        if (Struct.Parent is not null)
+        {
+            if (!Struct.Parent.Is(out StructType? parentStruct))
+            {
+                throw new UnreachableException();
+            }
+
+            if (parentStruct.GetField(name, out field, out error))
+            {
+                return true;
+            }
+        }
+
         field = null;
         error = new PossibleDiagnostic($"Field `{name}` not found in struct `{Struct.Identifier}`", isTellingNothing: true);
         return false;

@@ -1292,10 +1292,18 @@ public partial class StatementCompiler
         OperatorTypeAdjusting,
         LiteralTypeAdjusting,
         Assignable,
+        InheritanceEquals,
         Equals,
     }
 
-    public static bool IsAssignable(GeneralType source, GeneralType? destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
+    public enum ImmediateTypeContext
+    {
+        None,
+        TemplateArgument,
+        Reference,
+    }
+
+    public static bool IsAssignable(GeneralType source, GeneralType? destination, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null, ImmediateTypeContext immediateTypeContext = ImmediateTypeContext.None)
     {
         error = null;
         castLevel = CastLevel.Fine;
@@ -1328,7 +1336,7 @@ public partial class StatementCompiler
         switch (source.FinalValue, destination.FinalValue)
         {
             case (ArrayType srcArrayType, ArrayType dstArrayType):
-                if (IsAssignable(srcArrayType.Of, dstArrayType.Of, out error, out castLevel, templateArguments))
+                if (IsAssignable(srcArrayType.Of, dstArrayType.Of, out error, out castLevel, templateArguments, ImmediateTypeContext.None))
                 {
                     if (dstArrayType.Length is not null)
                     {
@@ -1354,14 +1362,13 @@ public partial class StatementCompiler
                 }
                 break;
             case (PointerType srcPointerType, ReferenceType destReferenceType):
-                if (destReferenceType.To.Equals(srcPointerType.To))
+                if (IsAssignable(srcPointerType.To, destReferenceType.To, out error, out castLevel, templateArguments, ImmediateTypeContext.Reference))
                 {
-                    castLevel = CastLevel.Equals;
                     return true;
                 }
                 break;
             case (IReferenceType srcPointer, IReferenceType dstPointer):
-                if (IsAssignable(srcPointer.To, dstPointer.To, out error, out castLevel, templateArguments))
+                if (IsAssignable(srcPointer.To, dstPointer.To, out error, out castLevel, templateArguments, ImmediateTypeContext.Reference))
                 {
                     return true;
                 }
@@ -1373,6 +1380,17 @@ public partial class StatementCompiler
                     return true;
                 }
                 break;
+            case (StructType srcStructType, StructType):
+            {
+                if (immediateTypeContext == ImmediateTypeContext.Reference
+                    && srcStructType.Struct.Parent is not null
+                    && IsAssignable(srcStructType.Struct.Parent, destination, out error, out castLevel, templateArguments, ImmediateTypeContext.Reference))
+                {
+                    castLevel = CastLevel.InheritanceEquals;
+                    return true;
+                }
+                break;
+            }
             case (UnknownType, _):
                 castLevel = CastLevel.Fine;
                 return true;
@@ -1389,7 +1407,7 @@ public partial class StatementCompiler
         return false;
     }
 
-    public bool IsAssignable(CompiledExpression value, GeneralType? destination, out CompiledExpression assignedValue, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null)
+    public bool IsAssignable(CompiledExpression value, GeneralType? destination, out CompiledExpression assignedValue, [NotNullWhen(false)] out PossibleDiagnostic? error, out CastLevel castLevel, Dictionary<string, CompiledTemplateArgument>? templateArguments = null, ImmediateTypeContext immediateTypeContext = ImmediateTypeContext.None)
     {
         assignedValue = value;
         error = null;
@@ -1399,11 +1417,11 @@ public partial class StatementCompiler
 
         castLevel = CastLevel.None;
 
-        if (IsAssignable(value.Type, destination, out error, out castLevel, templateArguments)) return true;
+        if (IsAssignable(value.Type, destination, out error, out castLevel, templateArguments, immediateTypeContext)) return true;
 
         if (destination.Is(out ReferenceType? definitionRefType))
         {
-            if (IsAssignable(value.Type, definitionRefType.To, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments))
+            if (IsAssignable(value.Type, definitionRefType.To, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments, ImmediateTypeContext.Reference))
             {
                 if (!IsLValue(value, out PossibleDiagnostic? lvalueError))
                 {
@@ -1430,7 +1448,7 @@ public partial class StatementCompiler
 
         if (value.Type.Is(out ReferenceType? valueRefType))
         {
-            if (IsAssignable(valueRefType.To, destination, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments))
+            if (IsAssignable(valueRefType.To, destination, out PossibleDiagnostic? suberror, out CastLevel subcastLevel, templateArguments, ImmediateTypeContext.None))
             {
                 assignedValue = new CompiledDereference()
                 {
@@ -1453,21 +1471,26 @@ public partial class StatementCompiler
             if (value.Type.Is(out FunctionType? sourceFunctionType)
                 && destination.Is(out FunctionType? targetFunctionType))
             {
+                // TODO wtf
+
                 if (sourceFunctionType.HasClosure && targetFunctionType.HasClosure)
                 {
                     castLevel = CastLevel.Assignable;
                     return true;
                 }
+
                 if (!sourceFunctionType.HasClosure && !targetFunctionType.HasClosure)
                 {
                     castLevel = CastLevel.Assignable;
                     return true;
                 }
+
                 if (sourceFunctionType.HasClosure && !targetFunctionType.HasClosure)
                 {
                     error = new($"Can't convert `{sourceFunctionType}` to `{targetFunctionType}` because it would lose the closure", value);
                     return false;
                 }
+
                 if (!sourceFunctionType.HasClosure && targetFunctionType.HasClosure)
                 {
                     if (!CompileAllocation(PointerSize, value.Location, out CompiledExpression? allocator))
@@ -1564,7 +1587,7 @@ public partial class StatementCompiler
                 if (destination.Is(out ArrayType? arrayType1)
                     && value.Type.Is(out PointerType? pointerType1)
                     && pointerType1.To.Is(out ArrayType? arrayType2)
-                    && IsAssignable(arrayType1.Of, arrayType2.Of, out _, out _, templateArguments))
+                    && IsAssignable(arrayType1.Of, arrayType2.Of, out _, out _, templateArguments, ImmediateTypeContext.None))
                 {
                     assignedValue = new CompiledStackString()
                     {
@@ -1745,7 +1768,7 @@ public partial class StatementCompiler
                 };
                 return true;
 
-            case CompiledTemplateParameterAccess templateParameterAccess:
+            case CompiledTemplateParameterAccess:
                 castLevel = CastLevel.Fine;
                 return true;
         }
@@ -4114,7 +4137,7 @@ public partial class StatementCompiler
     {
         size = 0;
 
-        foreach (CompiledField field in type.Struct.Fields)
+        foreach (CompiledField field in type.Struct.GetFieldsRecursively())
         {
             GeneralType fieldType = type.ReplaceType(field.Type, out error);
             if (error is not null) return false;
@@ -4230,7 +4253,7 @@ public partial class StatementCompiler
     {
         size = 0;
 
-        foreach (CompiledField field in type.Struct.Fields)
+        foreach (CompiledField field in type.Struct.GetFieldsRecursively())
         {
             if (!FindSize(field.Type, out int fieldSize, out error, runtime)) return false;
             size += fieldSize;

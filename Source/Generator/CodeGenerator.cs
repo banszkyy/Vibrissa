@@ -190,7 +190,7 @@ public abstract class CodeGenerator
     {
         size = 0;
 
-        foreach (CompiledField field in type.Struct.Fields)
+        foreach (CompiledField field in type.Struct.GetFieldsRecursively())
         {
             GeneralType fieldType = type.ReplaceType(field.Type, out error);
             if (error is not null) return false;
@@ -264,11 +264,12 @@ public abstract class CodeGenerator
 
     public bool GetFieldOffsets(StructType type, [NotNullWhen(true)] out ImmutableDictionary<CompiledField, int>? fields, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
-        Dictionary<CompiledField, int> result = new(type.Struct.Fields.Length);
+        Dictionary<CompiledField, int> result = new();
         fields = default;
 
         int offset = 0;
-        foreach (CompiledField field in type.Struct.Fields)
+
+        foreach (CompiledField field in type.Struct.GetFieldsRecursively())
         {
             result.Add(field, offset);
             GeneralType fieldType = field.Type;
@@ -289,7 +290,7 @@ public abstract class CodeGenerator
         field = default;
         error = default;
 
-        foreach (CompiledField _field in type.Struct.Fields)
+        foreach (CompiledField _field in type.Struct.GetFieldsRecursively())
         {
             if (_field.Identifier == name)
             {

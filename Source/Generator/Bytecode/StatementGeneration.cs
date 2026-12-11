@@ -1564,18 +1564,19 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         StatementCompiler.StatementComplexity initComplexity = StatementCompiler.StatementComplexity.None;
-        Dictionary<string, CompiledExpression> initialized = new();
+        Dictionary<CompiledField, CompiledExpression> initialized = new();
 
         foreach (CompiledInitializationItem item in newInstance.Initialization)
         {
             initComplexity |= StatementCompiler.GetStatementComplexity(item.Value);
-            initialized[item.Field.Identifier] = item.Value;
+            initialized[item.Field] = item.Value;
         }
 
         bool allInitialized = true;
-        foreach (CompiledField item in structType.Struct.Fields)
+
+        foreach (CompiledField item in structType.Struct.GetFieldsRecursively())
         {
-            if (!initialized.ContainsKey(item.Identifier))
+            if (!initialized.ContainsKey(item))
             {
                 allInitialized = false;
                 break;
@@ -1584,9 +1585,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
         if (!dereference && allInitialized && initComplexity == StatementCompiler.StatementComplexity.None)
         {
-            foreach (CompiledField? item in structType.Struct.Fields.Reverse())
+            foreach (CompiledField? item in structType.Struct.GetFieldsRecursively().Reverse())
             {
-                CompiledExpression value = initialized[item.Identifier];
+                CompiledExpression value = initialized[item];
                 GenerateCodeForStatement(value);
             }
 

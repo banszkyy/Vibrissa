@@ -16,6 +16,6 @@ void test(void(u8[]*, int) sorter)
     printline();
 }
 
-test((void(u8[]*, int))insertsort);
-test((void(u8[]*, int))quicksort);
-test((void(u8[]*, int))heapsort);
+test((void(u8[]*, int))insertsort<u8>);
+test((void(u8[]*, int))quicksort<u8>);
+test((void(u8[]*, int))heapsort<u8>);

@@ -21,6 +21,7 @@ public class StructDefinition :
     public ImmutableArray<FieldDefinition> Fields { get; }
     public ImmutableArray<Token> Modifiers { get; }
     public TemplateDecorator? Template { get; }
+    public ParentAnnotation? ParentAnnotation { get; }
     public ImmutableArray<FunctionDefinition> Functions { get; }
     public ImmutableArray<GeneralFunctionDefinition> GeneralFunctions { get; }
     public ImmutableArray<FunctionDefinition> Operators { get; }
@@ -41,6 +42,7 @@ public class StructDefinition :
         Fields = other.Fields;
         Modifiers = other.Modifiers;
         Template = other.Template;
+        ParentAnnotation = other.ParentAnnotation;
         Functions = other.Functions;
         GeneralFunctions = other.GeneralFunctions;
         Operators = other.Operators;
@@ -53,6 +55,7 @@ public class StructDefinition :
         ImmutableArray<AttributeDecorator> attributes,
         ImmutableArray<Token> modifiers,
         TemplateDecorator? template,
+        ParentAnnotation? parentAnnotation,
         ImmutableArray<FieldDefinition> fields,
         ImmutableArray<FunctionDefinition> methods,
         ImmutableArray<GeneralFunctionDefinition> generalMethods,
@@ -74,6 +77,7 @@ public class StructDefinition :
         Operators = operators;
         Modifiers = modifiers;
         Template = template;
+        ParentAnnotation = parentAnnotation;
 
         File = file;
     }

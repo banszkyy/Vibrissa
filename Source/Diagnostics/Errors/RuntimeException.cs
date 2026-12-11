@@ -304,8 +304,10 @@ public class RuntimeException : LanguageException
             {
                 result.Append("{ ");
                 int offset = 0;
+                int addedFields = 0;
                 bool comma = true;
-                foreach (CompiledField field in structType.Struct.Fields)
+
+                foreach (CompiledField field in structType.Struct.GetFieldsRecursively())
                 {
                     if (comma) comma = false;
                     else result.Append(", ");
@@ -324,8 +326,11 @@ public class RuntimeException : LanguageException
                         result.Append('?');
                         break;
                     }
+
+                    addedFields++;
                 }
-                if (structType.Struct.Fields.Length > 0) result.Append(' ');
+
+                if (addedFields > 0) result.Append(' ');
                 result.Append('}');
             }
             else if (type.Is(out ArrayType? arrayType))

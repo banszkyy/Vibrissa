@@ -447,7 +447,28 @@ public sealed partial class Parser
 
         possibleStructName.AnalyzedType = TokenAnalyzedType.Struct;
 
-        ExpectTemplateInfo(out TemplateDecorator? templateInfo);
+        ExpectTemplateInfo(out TemplateDecorator? templateDecorator);
+
+        ParentAnnotation? parentAnnotation = null;
+        if (ExpectOperator(":", out Token? parentAnnotationColon))
+        {
+            List<Token> parentIdentifiers = new();
+            while (true)
+            {
+                if (ExpectIdentifier(out Token? identifier))
+                {
+                    parentIdentifiers.Add(identifier);
+
+                    if (ExpectOperator(","))
+                    {
+                        continue;
+                    }
+                }
+
+                break;
+            }
+            parentAnnotation = new ParentAnnotation(parentAnnotationColon, parentIdentifiers.ToImmutableArray());
+        }
 
         if (!ExpectOperator("{", out Token? bracketStart))
         {
@@ -506,7 +527,8 @@ public sealed partial class Parser
             bracketEnd,
             attributes,
             modifiers,
-            templateInfo,
+            templateDecorator,
+            parentAnnotation,
             fields.ToImmutableArray(),
             methods.ToImmutableArray(),
             generalMethods.ToImmutableArray(),

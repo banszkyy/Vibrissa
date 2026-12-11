@@ -12,8 +12,9 @@ public class CompiledStruct :
     ICompiledDefinition<StructDefinition>
 {
     public StructDefinition Definition { get; }
-    public ImmutableArray<CompiledField> Fields { get; private set; }
+    public ImmutableArray<CompiledField> Fields { get; }
     public List<Reference<TypeInstance>> References { get; }
+    public GeneralType? Parent { get; internal set; }
 
     public string Identifier => Definition.Identifier.Content;
     public Uri File => Definition.File;
@@ -21,28 +22,31 @@ public class CompiledStruct :
     AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
     public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 
-    public CompiledStruct(ImmutableArray<CompiledField> fields, StructDefinition definition)
+    public CompiledStruct(ImmutableArray<CompiledField> fields, GeneralType? parent, StructDefinition definition)
     {
         Definition = definition;
         Fields = fields;
+        Parent = parent;
         foreach (CompiledField field in fields) field.Context = this;
 
         References = new List<Reference<TypeInstance>>();
     }
 
-    public CompiledStruct(ImmutableArray<CompiledField> fields, CompiledStruct other)
+    void GetFieldsRecursively(List<CompiledField> result)
     {
-        Definition = other.Definition;
-        Fields = fields;
-        foreach (CompiledField field in fields) field.Context = this;
-
-        References = new List<Reference<TypeInstance>>(other.References);
+        if (Parent is not null)
+        {
+            if (!Parent.Is(out StructType? parentStructType)) throw new UnreachableException();
+            parentStructType.Struct.GetFieldsRecursively(result);
+        }
+        result.AddRange(Fields);
     }
 
-    public void SetFields(ImmutableArray<CompiledField> fields)
+    public ImmutableArray<CompiledField> GetFieldsRecursively()
     {
-        Fields = fields;
-        foreach (CompiledField field in fields) field.Context = this;
+        List<CompiledField> result = new();
+        GetFieldsRecursively(result);
+        return result.ToImmutableArray();
     }
 
     public override string ToString()
@@ -52,12 +56,19 @@ public class CompiledStruct :
 
         result.Append(Identifier);
 
-        if (Definition.Template is null)
-        { return result.ToString(); }
+        if (Definition.Template is not null)
+        {
+            result.Append('<');
+            result.AppendJoin(", ", Definition.Template.Parameters);
+            result.Append('>');
+        }
 
-        result.Append('<');
-        result.AppendJoin(", ", Definition.Template.Parameters);
-        result.Append('>');
+        if (Parent is not null)
+        {
+            result.Append(' ');
+            result.Append(Parent.ToString());
+        }
+
         return result.ToString();
     }
 }

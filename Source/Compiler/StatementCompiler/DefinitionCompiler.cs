@@ -21,12 +21,23 @@ public partial class StatementCompiler
             Diagnostics.Add(DiagnosticAt.Error($"Symbol `{structDefinition.Identifier}` already exists", structDefinition.Identifier, structDefinition.File));
         }
 
+        GeneralType? parent = null;
+        if (structDefinition.ParentAnnotation is not null)
+        {
+            if (structDefinition.ParentAnnotation.Identifiers.Length > 1)
+            {
+                Diagnostics.Add(DiagnosticAt.Error($"Multiple parents not supported yet", structDefinition.ParentAnnotation.Position, structDefinition.File));
+            }
+
+            parent = UnknownType.Instance;
+        }
+
         CompiledStruct result;
 
         if (!CompilingDefinitionStack.Add(structDefinition))
         {
             Diagnostics.Add(DiagnosticAt.Error($"Circular dependency", structDefinition));
-            result = new CompiledStruct(structDefinition.Fields.ToImmutableArray(v => new CompiledField(UnknownType.Instance, null!, v)), structDefinition);
+            result = new CompiledStruct(structDefinition.Fields.ToImmutableArray(v => new CompiledField(UnknownType.Instance, null! /* CompiledStruct constructor will set this */, v)), parent, structDefinition);
             CompiledStructs.Add(result);
             return result;
         }
@@ -59,9 +70,25 @@ public partial class StatementCompiler
         if (structDefinition.Template is not null)
         { GenericParameters.Pop(); }
 
+        if (structDefinition.ParentAnnotation is not null)
+        {
+            if (structDefinition.ParentAnnotation.Identifiers.Length > 1)
+            {
+                Diagnostics.Add(DiagnosticAt.Error($"Multiple parents not supported yet", structDefinition.ParentAnnotation, structDefinition.File));
+            }
+
+            if (CompileType(new TypeInstanceSimple(structDefinition.ParentAnnotation.Identifiers[0], structDefinition.File), out parent, Diagnostics))
+            {
+                if (!parent.Is<StructType>())
+                {
+                    Diagnostics.Add(DiagnosticAt.Error($"Struct parent must be a struct", structDefinition.ParentAnnotation.Identifiers[0], structDefinition.File));
+                }
+            }
+        }
+
         CompilingDefinitionStack.Remove(structDefinition);
 
-        result = new CompiledStruct(compiledFields.ToImmutable(), structDefinition);
+        result = new CompiledStruct(compiledFields.ToImmutable(), parent, structDefinition);
 
         foreach (CompiledField compiledField in result.Fields)
         {

@@ -15,7 +15,15 @@ public static partial class Stringifier
         Stringify(type.Length, builder);
         builder.Append(']');
     }
-    public static void Stringify(CompiledBuiltinTypeExpression type, BuilderBase builder, StringifyContext context = default)
+    public static void Stringify(CompiledAnyTypeExpression type, BuilderBase builder, StringifyContext context = default)
+    {
+        builder.Append(type.ToString());
+    }
+    public static void Stringify(CompiledVoidTypeExpression type, BuilderBase builder, StringifyContext context = default)
+    {
+        builder.Append(type.ToString());
+    }
+    public static void Stringify(CompiledPrimitiveTypeExpression type, BuilderBase builder, StringifyContext context = default)
     {
         builder.Append(type.ToString());
     }
@@ -86,7 +94,9 @@ public static partial class Stringifier
         {
             case CompiledAliasTypeExpression v: Stringify(v, builder, context); break;
             case CompiledArrayTypeExpression v: Stringify(v, builder, context); break;
-            case CompiledBuiltinTypeExpression v: Stringify(v, builder, context); break;
+            case CompiledAnyTypeExpression v: Stringify(v, builder, context); break;
+            case CompiledVoidTypeExpression v: Stringify(v, builder, context); break;
+            case CompiledPrimitiveTypeExpression v: Stringify(v, builder, context); break;
             case CompiledEnumTypeExpression v: Stringify(v, builder, context); break;
             case CompiledFunctionTypeExpression v: Stringify(v, builder, context); break;
             case CompiledUnresolvedTemplateTypeExpression v: Stringify(v, builder, context); break;

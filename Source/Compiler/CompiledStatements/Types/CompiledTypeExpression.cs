@@ -6,7 +6,7 @@ namespace Vibrissa.Compiler;
 public abstract class CompiledTypeExpression : CompiledStatement,
     IEquatable<CompiledTypeExpression>,
     IEquatable<TypeInstance>,
-    IEquatable<BasicType>,
+    IEquatable<PrimitiveTypeKind>,
     IEquatable<RuntimeType>,
     ILocated,
     IPositioned,
@@ -26,7 +26,9 @@ public abstract class CompiledTypeExpression : CompiledStatement,
         AliasType v => CompiledAliasTypeExpression.CreateAnonymous(v, location),
         EnumType v => CompiledEnumTypeExpression.CreateAnonymous(v, location),
         ArrayType v => CompiledArrayTypeExpression.CreateAnonymous(v, location),
-        BuiltinType v => CompiledBuiltinTypeExpression.CreateAnonymous(v, location),
+        AnyType => CompiledAnyTypeExpression.CreateAnonymous(location),
+        VoidType => CompiledVoidTypeExpression.CreateAnonymous(location),
+        PrimitiveType v => CompiledPrimitiveTypeExpression.CreateAnonymous(v, location),
         FunctionType v => CompiledFunctionTypeExpression.CreateAnonymous(v, location),
         UnresolvedTemplateType v => CompiledUnresolvedTemplateTypeExpression.CreateAnonymous(v, location),
         PointerType v => CompiledPointerTypeExpression.CreateAnonymous(v, location),
@@ -53,16 +55,16 @@ public abstract class CompiledTypeExpression : CompiledStatement,
     public static bool operator !=(CompiledTypeExpression? a, RuntimeType b) => !(a == b);
 
     [Obsolete]
-    public static bool operator ==([NotNullWhen(true)] CompiledTypeExpression? a, BasicType b) => a is not null && a.Equals(b);
+    public static bool operator ==([NotNullWhen(true)] CompiledTypeExpression? a, PrimitiveTypeKind b) => a is not null && a.Equals(b);
     [Obsolete]
-    public static bool operator !=(CompiledTypeExpression? a, BasicType b) => !(a == b);
+    public static bool operator !=(CompiledTypeExpression? a, PrimitiveTypeKind b) => !(a == b);
 
     public bool SameAs([NotNullWhen(true)] CompiledTypeExpression? other)
     {
         if (other is null) return false;
         return FinalValue.Equals(other.FinalValue);
     }
-    public bool SameAs(BasicType other) => FinalValue.Equals(other);
+    public bool SameAs(PrimitiveTypeKind other) => FinalValue.Equals(other);
 
     public bool Is<T>([NotNullWhen(true)] out T? value) where T : CompiledTypeExpression
     {
@@ -83,10 +85,10 @@ public abstract class CompiledTypeExpression : CompiledStatement,
     public abstract bool Equals(TypeInstance? other);
     public abstract override string ToString();
     public override int GetHashCode() => base.GetHashCode();
-    public bool Equals(BasicType other) => FinalValue is CompiledBuiltinTypeExpression builtinType && builtinType.Type == other;
+    public bool Equals(PrimitiveTypeKind other) => FinalValue is CompiledPrimitiveTypeExpression primitiveType && primitiveType.Type == other;
     public bool Equals(RuntimeType other) => FinalValue switch
     {
-        CompiledBuiltinTypeExpression builtinType => builtinType.RuntimeType == other,
+        CompiledPrimitiveTypeExpression primitiveType => primitiveType.RuntimeType == other,
         CompiledPointerTypeExpression => other == RuntimeType.I32,
         _ => false,
     };
@@ -184,7 +186,9 @@ public abstract class CompiledTypeExpression : CompiledStatement,
         switch (FinalValue)
         {
             case CompiledUnresolvedTemplateTypeExpression: return false;
-            case CompiledBuiltinTypeExpression: return true;
+            case CompiledAnyTypeExpression: return true;
+            case CompiledVoidTypeExpression: return true;
+            case CompiledPrimitiveTypeExpression: return true;
             case CompiledPointerTypeExpression pointerType: return pointerType.To.AllGenericsDefined();
             case CompiledReferenceTypeExpression referenceType: return referenceType.To.AllGenericsDefined();
             case CompiledArrayTypeExpression arrayType: return arrayType.Of.AllGenericsDefined();
@@ -262,7 +266,13 @@ public abstract class CompiledTypeExpression : CompiledStatement,
                 return type;
             }
 
-            case CompiledBuiltinTypeExpression:
+            case CompiledAnyTypeExpression:
+                return type;
+
+            case CompiledVoidTypeExpression:
+                return type;
+
+            case CompiledPrimitiveTypeExpression:
                 return type;
 
             case CompiledAliasTypeExpression: // todo

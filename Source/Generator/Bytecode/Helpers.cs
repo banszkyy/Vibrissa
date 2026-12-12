@@ -1026,15 +1026,13 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
     #region Addressing Helpers
 
-    readonly BuiltinType ExitCodeType = BuiltinType.I32;
-    readonly PointerType AbsGlobalAddressType = new(BuiltinType.I32);
-    // readonly PointerType StackPointerType = new(BuiltinType.Integer);
-    readonly PointerType CodePointerType = new(BuiltinType.I32);
-    readonly PointerType BasePointerType = new(BuiltinType.I32);
+    readonly PrimitiveType ExitCodeType = PrimitiveType.I32;
+    readonly PointerType AbsGlobalAddressType = new(PrimitiveType.I32);
+    readonly PointerType CodePointerType = new(PrimitiveType.I32);
+    readonly PointerType BasePointerType = new(PrimitiveType.I32);
 
     bool HasCapturedGlobalVariables { get; set; }
     int AbsGlobalAddressSize => Settings.PointerSize;
-    // int StackPointerSize => Settings.PointerSize;
     int CodePointerSize => Settings.PointerSize;
     int BasePointerSize => Settings.PointerSize;
 

@@ -5,6 +5,7 @@ using Vibrissa.Compiler;
 using Vibrissa.Runtime;
 using Vibrissa.Runtime.Bytecode;
 using Vibrissa.Runtime.Debug;
+using Vibrissa.Parsing.AST;
 
 namespace Vibrissa.TUI;
 
@@ -221,20 +222,24 @@ public class InterpreterRenderer
                 if (v.Length is not null) t.Write(v.Length.ToString());
                 t.Write(']');
                 break;
-            case BuiltinType v:
+            case VoidType v:
+                t.Write(v.ToString());
+                break;
+            case AnyType v:
+                t.Write(v.ToString());
+                break;
+            case PrimitiveType v:
                 t.Write(v.Type switch
                 {
-                    BasicType.Void => "void",
-                    BasicType.Any => "any",
-                    BasicType.U8 => "u8",
-                    BasicType.I8 => "i8",
-                    BasicType.U16 => "u16",
-                    BasicType.I16 => "i16",
-                    BasicType.U32 => "u32",
-                    BasicType.I32 => "i32",
-                    BasicType.U64 => "u64",
-                    BasicType.I64 => "i64",
-                    BasicType.F32 => "f32",
+                    PrimitiveTypeKind.U8 => TypeKeywords.U8,
+                    PrimitiveTypeKind.I8 => TypeKeywords.I8,
+                    PrimitiveTypeKind.U16 => TypeKeywords.U16,
+                    PrimitiveTypeKind.I16 => TypeKeywords.I16,
+                    PrimitiveTypeKind.U32 => TypeKeywords.U32,
+                    PrimitiveTypeKind.I32 => TypeKeywords.I32,
+                    PrimitiveTypeKind.U64 => TypeKeywords.U64,
+                    PrimitiveTypeKind.I64 => TypeKeywords.I64,
+                    PrimitiveTypeKind.F32 => TypeKeywords.F32,
                     _ => throw new UnreachableException(),
                 }, AnsiColor.Blue);
                 break;
@@ -781,18 +786,18 @@ public class InterpreterRenderer
                         }
                         switch (item.Type.FinalValue)
                         {
-                            case BuiltinType v:
+                            case PrimitiveType v:
                                 switch (v.Type)
                                 {
-                                    case BasicType.U8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<byte>(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<sbyte>(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<ushort>(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<short>(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<uint>(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<int>(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<ulong>(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<long>(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.F32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<float>(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<byte>(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<sbyte>(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<ushort>(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<short>(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<uint>(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<int>(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<ulong>(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<long>(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.F32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet<float>(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
                                 }
                                 break;
                         }
@@ -844,18 +849,18 @@ public class InterpreterRenderer
                         }
                         switch (pointerType.To.FinalValue)
                         {
-                            case BuiltinType v:
+                            case PrimitiveType v:
                                 switch (v.Type)
                                 {
-                                    case BasicType.U8: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I8: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U16: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I16: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.U64: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.I64: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                    case BasicType.F32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U8: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I8: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U16: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I16: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.U64: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.I64: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                    case PrimitiveTypeKind.F32: t.Write(" = "); { t.Write(processor.Memory.AsSpan().TryGet(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
                                 }
                                 break;
                         }
@@ -955,18 +960,18 @@ public class InterpreterRenderer
                     }
                     switch (pointerType.To.FinalValue)
                     {
-                        case BuiltinType v:
+                        case PrimitiveType v:
                             switch (v.Type)
                             {
-                                case BasicType.U8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.I8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.U16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.I16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.U32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.I32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.U64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.I64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
-                                case BasicType.F32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.U8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out byte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.I8: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out sbyte w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.U16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out ushort w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.I16: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out short w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.U32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out uint w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.I32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out int w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.U64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out ulong w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.I64: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out long w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
+                                case PrimitiveTypeKind.F32: { t.Write(" = "); t.Write(processor.Memory.AsSpan().TryGet(i, out float w) ? w.ToString() : "?", AnsiColor.BrightBlue); break; }
                             }
                             break;
                     }

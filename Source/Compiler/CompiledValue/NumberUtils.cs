@@ -53,7 +53,7 @@ public partial struct CompiledValue :
         value = default;
         return type.FinalValue switch
         {
-            BuiltinType builtinType => builtinType.TryGetRuntimeType(out RuntimeType runtimeType) && TryCast(runtimeType, out value),
+            PrimitiveType v => TryCast(v.RuntimeType, out value),
             _ => false
         };
     }

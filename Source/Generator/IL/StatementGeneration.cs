@@ -103,41 +103,26 @@ public partial class CodeGeneratorForIL : CodeGenerator
     {
         switch (statement.Type.FinalValue)
         {
-            case BuiltinType builtinType:
-                switch (builtinType.Type)
+            case PrimitiveType v:
+                switch (v.Type)
                 {
-                    case BasicType.U8:
-                    case BasicType.I8:
-                    case BasicType.U16:
-                    case BasicType.I16:
-                    case BasicType.I32:
-                    case BasicType.U32:
-                        EmitValue(statement.Value.I32, il);
-                        return;
-                    case BasicType.F32:
-                        EmitValue(statement.Value.F32, il);
-                        return;
-                    case BasicType.Void:
-                        Diagnostics.Add(DiagnosticAt.Internal($"Value has type of null", statement));
-                        return;
-                    case BasicType.U64:
-                        EmitValue((ulong)statement.Value.U32, il);
-                        return;
-                    case BasicType.I64:
-                        EmitValue((long)statement.Value.I32, il);
-                        return;
-                    case BasicType.Any:
-                    default:
-                        throw new UnreachableException();
+                    case PrimitiveTypeKind.U8: EmitValue(statement.Value.U8, il); return;
+                    case PrimitiveTypeKind.I8: EmitValue(statement.Value.I8, il); return;
+                    case PrimitiveTypeKind.U16: EmitValue(statement.Value.U16, il); return;
+                    case PrimitiveTypeKind.I16: EmitValue(statement.Value.I16, il); return;
+                    case PrimitiveTypeKind.I32: EmitValue(statement.Value.I32, il); return;
+                    case PrimitiveTypeKind.U32: EmitValue(statement.Value.I32, il); return;
+                    case PrimitiveTypeKind.F32: EmitValue(statement.Value.F32, il); return;
+                    case PrimitiveTypeKind.U64: EmitValue((ulong)statement.Value.U32, il); return;
+                    case PrimitiveTypeKind.I64: EmitValue((long)statement.Value.I32, il); return;
+                    default: throw new UnreachableException();
                 }
             case PointerType:
             case FunctionType:
                 il.Emit(OpCodes.Ldnull);
                 return;
-            case TupleType:
-                throw new NotImplementedException();
             default:
-                throw new UnreachableException(statement.Type.FinalValue.GetType().Name);
+                throw new NotImplementedException(statement.Type.FinalValue.GetType().Name);
         }
     }
     void EmitStatement(CompiledReturn statement, ILProxy il, ref bool successful)
@@ -1137,7 +1122,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 if (v.Base.Type.Is(out PointerType? basePointerType) &&
                     basePointerType.To.Is(out ArrayType? baseArrayType))
                 {
-                    if (baseArrayType.Of.SameAs(BuiltinType.Char))
+                    if (baseArrayType.Of.SameAs(PrimitiveType.Char))
                     {
                         Diagnostics.Add(DiagnosticAt.Internal($"Nah", statement));
                         successful = false;
@@ -1242,16 +1227,16 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 return;
             }
 
-            case CompiledBuiltinTypeExpression builtinType:
+            case CompiledPrimitiveTypeExpression primitiveType:
             {
-                if (!EmitDefaultValue(builtinType.Type, il, out PossibleDiagnostic? defaultValueError))
+                if (!EmitDefaultValue(primitiveType.Type, il, out PossibleDiagnostic? defaultValueError))
                 {
                     Diagnostics.Add(defaultValueError.ToError(statement));
                     successful = false;
                     return;
                 }
 
-                if (!ToType(builtinType, out Type? type, out PossibleDiagnostic? typeError))
+                if (!ToType(primitiveType, out Type? type, out PossibleDiagnostic? typeError))
                 {
                     Diagnostics.Add(typeError.ToError(statement));
                     successful = false;
@@ -1325,7 +1310,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
                     return;
                 }
 
-                if (!valueArgument.Type.SameAs(BuiltinType.I32))
+                if (!valueArgument.Type.SameAs(PrimitiveType.I32))
                 {
                     Diagnostics.Add(DiagnosticAt.Internal($"Invalid heap allocation sizes", statement));
                     successful = false;
@@ -1363,8 +1348,8 @@ public partial class CodeGeneratorForIL : CodeGenerator
             return;
         }
 
-        if (statement.Type.SameAs(BuiltinType.I32) &&
-            statement.Value.Type.SameAs(BuiltinType.F32))
+        if (statement.Type.SameAs(PrimitiveType.I32) &&
+            statement.Value.Type.SameAs(PrimitiveType.F32))
         {
             EmitStatement(statement.Value, il, ref successful);
             il.Emit(OpCodes.Call, ((Func<float, int>)BitConverter.SingleToInt32Bits).Method);
@@ -1373,8 +1358,8 @@ public partial class CodeGeneratorForIL : CodeGenerator
         }
 
 #if !NETSTANDARD
-        if (statement.Type.SameAs(BuiltinType.U32) &&
-            statement.Value.Type.SameAs(BuiltinType.F32))
+        if (statement.Type.SameAs(PrimitiveType.U32) &&
+            statement.Value.Type.SameAs(PrimitiveType.F32))
         {
             EmitStatement(statement.Value, il, ref successful);
             il.Emit(OpCodes.Call, ((Func<float, uint>)BitConverter.SingleToUInt32Bits).Method);
@@ -1383,8 +1368,8 @@ public partial class CodeGeneratorForIL : CodeGenerator
         }
 #endif
 
-        if (statement.Type.SameAs(BuiltinType.F32) &&
-            statement.Value.Type.SameAs(BuiltinType.I32))
+        if (statement.Type.SameAs(PrimitiveType.F32) &&
+            statement.Value.Type.SameAs(PrimitiveType.I32))
         {
             EmitStatement(statement.Value, il, ref successful);
             il.Emit(OpCodes.Call, ((Func<int, float>)BitConverter.Int32BitsToSingle).Method);
@@ -1425,7 +1410,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
             return;
         }
 
-        if (statement.Value.Type.SameAs(BuiltinType.I32) &&
+        if (statement.Value.Type.SameAs(PrimitiveType.I32) &&
             statement.Type.Is(out toTypeP))
         {
             if (ToType(toTypeP, out Type? toTypePT, out _) &&
@@ -1446,8 +1431,8 @@ public partial class CodeGeneratorForIL : CodeGenerator
             }
         }
 
-        if (statement.Value.Type.Is(out BuiltinType? fromTypeB) &&
-            statement.Type.Is(out BuiltinType? toTypeB) &&
+        if (statement.Value.Type.Is(out PrimitiveType? fromTypeB) &&
+            statement.Type.Is(out PrimitiveType? toTypeB) &&
             FindBitWidth(fromTypeB, out BitWidth fromTypeBW, out _) &&
             FindBitWidth(toTypeB, out BitWidth toTypeBW, out _) &&
             fromTypeBW == toTypeBW)
@@ -1465,24 +1450,21 @@ public partial class CodeGeneratorForIL : CodeGenerator
         EmitStatement(statement.Value, il, ref successful);
         switch (statement.Type.FinalValue)
         {
-            case BuiltinType v:
+            case PrimitiveType v:
                 switch (v.Type)
                 {
-                    case BasicType.U8: il.Emit(OpCodes.Conv_U1); break;
-                    case BasicType.I8: il.Emit(OpCodes.Conv_I1); break;
-                    case BasicType.U16: il.Emit(OpCodes.Conv_U2); break;
-                    case BasicType.I16: il.Emit(OpCodes.Conv_I2); break;
-                    case BasicType.U32: il.Emit(OpCodes.Conv_U4); break;
-                    case BasicType.I32: il.Emit(OpCodes.Conv_I4); break;
-                    case BasicType.U64: il.Emit(OpCodes.Conv_U8); break;
-                    case BasicType.I64: il.Emit(OpCodes.Conv_I8); break;
-                    case BasicType.F32: il.Emit(OpCodes.Conv_R4); break;
-                    default:
-                        successful = false;
-                        Diagnostics.Add(DiagnosticAt.Error($"Invalid casting type `{v.Type}`", statement));
-                        break;
+                    case PrimitiveTypeKind.U8: il.Emit(OpCodes.Conv_U1); break;
+                    case PrimitiveTypeKind.I8: il.Emit(OpCodes.Conv_I1); break;
+                    case PrimitiveTypeKind.U16: il.Emit(OpCodes.Conv_U2); break;
+                    case PrimitiveTypeKind.I16: il.Emit(OpCodes.Conv_I2); break;
+                    case PrimitiveTypeKind.U32: il.Emit(OpCodes.Conv_U4); break;
+                    case PrimitiveTypeKind.I32: il.Emit(OpCodes.Conv_I4); break;
+                    case PrimitiveTypeKind.U64: il.Emit(OpCodes.Conv_U8); break;
+                    case PrimitiveTypeKind.I64: il.Emit(OpCodes.Conv_I8); break;
+                    case PrimitiveTypeKind.F32: il.Emit(OpCodes.Conv_R4); break;
+                    default: throw new UnreachableException(v.Type.ToString());
                 }
-                return;
+                break;
             default:
                 successful = false;
                 Diagnostics.Add(DiagnosticAt.Error($"Unimplemented casting type `{statement.Type.FinalValue}`", statement));
@@ -1844,7 +1826,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         il.Emit(OpCodes.Calli);
 
-        if (!statement.SaveValue && !statement.Function.Type.SameAs(BuiltinType.Void))
+        if (!statement.SaveValue && !statement.Function.Type.SameAs(VoidType.Void))
         {
             il.Emit(OpCodes.Pop);
         }
@@ -2037,7 +2019,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
         UnknownType v => ToType(v, out result, out error),
         AliasType v => ToType(v.Value, out result, out error),
         EnumType v => ToType(v.Definition.Type, out result, out error),
-        BuiltinType v => ToType(v, out result, out error),
+        VoidType v => ToType(v, out result, out error),
+        AnyType v => ToType(v, out result, out error),
+        PrimitiveType v => ToType(v, out result, out error),
         StructType v => ToType(v, out result, out error),
         PointerType v => ToType(v, out result, out error),
         ReferenceType v => ToType(v, out result, out error),
@@ -2047,7 +2031,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
         _ => throw new UnreachableException(),
     };
 
-    bool ToType(UnknownType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    static bool ToType(UnknownType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         result = null;
         error = new PossibleDiagnostic($"Unknown type");
@@ -2082,22 +2066,32 @@ public partial class CodeGeneratorForIL : CodeGenerator
             return true;
         }
     }
-    static bool ToType(BuiltinType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    static bool ToType(AnyType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        result = null;
+        error = new PossibleDiagnostic($"Any type");
+        return false;
+    }
+    static bool ToType(VoidType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        result = typeof(void);
+        error = null;
+        return true;
+    }
+    static bool ToType(PrimitiveType type, [NotNullWhen(true)] out Type? result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         error = null;
         result = type.Type switch
         {
-            BasicType.Void => typeof(void),
-            BasicType.U8 => typeof(byte),
-            BasicType.I8 => typeof(sbyte),
-            BasicType.U16 => typeof(ushort),
-            BasicType.I16 => typeof(short),
-            BasicType.U32 => typeof(uint),
-            BasicType.I32 => typeof(int),
-            BasicType.F32 => typeof(float),
-            BasicType.U64 => typeof(ulong),
-            BasicType.I64 => typeof(long),
-            BasicType.Any => throw new NotImplementedException(),
+            PrimitiveTypeKind.U8 => typeof(byte),
+            PrimitiveTypeKind.I8 => typeof(sbyte),
+            PrimitiveTypeKind.U16 => typeof(ushort),
+            PrimitiveTypeKind.I16 => typeof(short),
+            PrimitiveTypeKind.U32 => typeof(uint),
+            PrimitiveTypeKind.I32 => typeof(int),
+            PrimitiveTypeKind.F32 => typeof(float),
+            PrimitiveTypeKind.U64 => typeof(ulong),
+            PrimitiveTypeKind.I64 => typeof(long),
             _ => throw new UnreachableException(),
         };
         return true;
@@ -2135,7 +2129,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
     string GenerateTypeId_(GeneralType type) => type.FinalValue switch
     {
         ArrayType v => MakeUnique($"{GenerateTypeId_(v.Of)}__{v.Length?.ToString() ?? ""}"),
-        BuiltinType v => MakeUnique(v.Type.ToString()),
+        VoidType v => MakeUnique(v.ToString()),
+        AnyType v => MakeUnique(v.ToString()),
+        PrimitiveType v => MakeUnique(v.ToString()),
         FunctionType => MakeUnique("fnc"),
         PointerType => MakeUnique("ptr"),
         ReferenceType => MakeUnique("ref"),
@@ -2392,7 +2388,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
         EmitFunctionBody(f.Body.Statements, il, ref successful);
 
         GeneralType returnType = GeneralType.TryInsertTemplateParameters(function.Type, templateArguments);
-        if (!returnType.SameAs(BasicType.Void) && !EmitDefaultValue(returnType, il, out PossibleDiagnostic? defaultValueError))
+        if (!returnType.SameAs(VoidType.Void) && !EmitDefaultValue(returnType, il, out PossibleDiagnostic? defaultValueError))
         {
             Diagnostics.Add(defaultValueError.ToError(f.Body.Location.After(), false));
             successful = false;
@@ -2479,7 +2475,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
         return type switch
         {
             UnknownType => false,
-            BuiltinType => false,
+            AnyType => false,
+            VoidType => false,
+            PrimitiveType => false,
             PointerType => true,
             ReferenceType => true,
             AliasType v => ScanForPointer(v.Value),
@@ -2516,7 +2514,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
         if (type switch
         {
             UnknownType => false,
-            BuiltinType => false,
+            PrimitiveType => false,
+            VoidType => false,
+            AnyType => false,
             PointerType v => ScanForPointer(v.To), // Top-level pointers are okay
             ReferenceType v => ScanForPointer(v.To), // Top-level pointers are okay
             AliasType v => ScanForPointer(v.Value),

@@ -96,7 +96,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
 
             if (type.Is(out ArrayType? arrayType))
             {
-                if (arrayType.Of.SameAs(BasicType.U16) &&
+                if (arrayType.Of.SameAs(PrimitiveTypeKind.U16) &&
                     variableDeclaration.InitialValue is CompiledString literal)
                 {
                     if (arrayType.Length is not null)
@@ -257,7 +257,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         FunctionType v => GenerateSize(v, result, out error),
         StructType v => GenerateSize(v, result, out error),
         UnresolvedTemplateType v => GenerateSize(v, result, out error),
-        BuiltinType v => GenerateSize(v, result, out error),
+        AnyType v => GenerateSize(v, result, out error),
+        VoidType v => GenerateSize(v, result, out error),
+        PrimitiveType v => GenerateSize(v, result, out error),
         AliasType v => GenerateSize(v, result, out error),
         EnumType v => GenerateSize(v, result, out error),
         TupleType v => GenerateSize(v, result, out error),
@@ -326,7 +328,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         return true;
     }
     bool GenerateSize(UnresolvedTemplateType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
-    bool GenerateSize(BuiltinType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    bool GenerateSize(AnyType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Any type doesn't have a size");
+    bool GenerateSize(VoidType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Void type doesn't have a size");
+    bool GenerateSize(PrimitiveType type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(type, out int size, out error))
         { return false; }
@@ -344,7 +348,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         CompiledFunctionTypeExpression v => GenerateSize(v, result, out error),
         CompiledStructTypeExpression v => GenerateSize(v, result, out error),
         CompiledUnresolvedTemplateTypeExpression v => GenerateSize(v, result, out error),
-        CompiledBuiltinTypeExpression v => GenerateSize(v, result, out error),
+        CompiledAnyTypeExpression v => GenerateSize(v, result, out error),
+        CompiledVoidTypeExpression v => GenerateSize(v, result, out error),
+        CompiledPrimitiveTypeExpression v => GenerateSize(v, result, out error),
         CompiledAliasTypeExpression v => GenerateSize(v, result, out error),
         CompiledEnumTypeExpression v => GenerateSize(v, result, out error),
         _ => throw new UnreachableException(type.GetType().Name),
@@ -418,9 +424,11 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         return true;
     }
     bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
-    bool GenerateSize(CompiledBuiltinTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    bool GenerateSize(CompiledAnyTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Any type doesn't have a size");
+    bool GenerateSize(CompiledVoidTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Void type doesn't have a size");
+    bool GenerateSize(CompiledPrimitiveTypeExpression type, int result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
-        if (!FindSize(new BuiltinType(type.Type), out int size, out error))
+        if (!FindSize(new PrimitiveType(type.Type), out int size, out error))
         { return false; }
         Code.AddValue(result, size);
         return true;
@@ -681,7 +689,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 {
                     if (!literal.IsUTF8) throw new NotImplementedException();
 
-                    if (arrayType.Of.SameAs(BasicType.U8))
+                    if (arrayType.Of.SameAs(PrimitiveTypeKind.U8))
                     {
                         int size = Snippets.ARRAY_SIZE(literal.Length);
 
@@ -1056,9 +1064,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
             int pointerAddress = Stack.NextAddress;
             GenerateCodeForStatement(elementAccess.Base);
 
-            if (!elementAccess.Index.Type.Is<BuiltinType>())
+            if (!elementAccess.Index.Type.Is<PrimitiveType>())
             {
-                Diagnostics.Add(DiagnosticAt.Error($"Index type must be built-in (ie. `{TypeKeywords.I32}`) and not `{elementAccess.Index.Type}`", elementAccess.Index));
+                Diagnostics.Add(DiagnosticAt.Error($"Index type must be a primitive (like `{TypeKeywords.I32}`) and not `{elementAccess.Index.Type}`", elementAccess.Index));
                 return;
             }
 
@@ -1133,7 +1141,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
     }
     void GenerateCodeForStatement(CompiledMeowExpression meowExpression)
     {
-        foreach (var item in meowExpression.Statements)
+        foreach (CompiledStatement item in meowExpression.Statements)
         {
             GenerateCodeForStatement(item);
         }
@@ -1203,9 +1211,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
             int pointerAddress = Stack.NextAddress;
             GenerateCodeForStatement(indexCall.Base);
 
-            if (!indexCall.Index.Type.Is<BuiltinType>())
+            if (!indexCall.Index.Type.Is<PrimitiveType>())
             {
-                Diagnostics.Add(DiagnosticAt.Error($"Index type must be built-in (ie. `{TypeKeywords.I32}`) and not `{indexCall.Index.Type}`", indexCall.Index));
+                Diagnostics.Add(DiagnosticAt.Error($"Index type must be primitive (like `{TypeKeywords.I32}`) and not `{indexCall.Index.Type}`", indexCall.Index));
                 return;
             }
 
@@ -1638,7 +1646,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         {
             int address = Stack.PushVirtual(1, functionCall);
             Code.SetPointer(address);
-            if (functionCall.Declaration.Type.SameAs(BasicType.Void))
+            if (functionCall.Declaration.Type.SameAs(VoidType.Void))
             {
                 Code += ',';
                 Code.ClearValue(address);
@@ -1673,7 +1681,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         {
             if (expectedType is not null &&
                 expectedType.Is(out PointerType? pointerType) &&
-                pointerType.To.SameAs(BasicType.U16))
+                pointerType.To.SameAs(PrimitiveTypeKind.U16))
             {
                 // todo: not true but false
                 GenerateCodeForLiteralString(statement);
@@ -2097,12 +2105,12 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
                 {
                     GeneralType leftType = statement.Left.Type;
 
-                    if ((leftType.SameAs(BasicType.U8) ||
-                        leftType.SameAs(BasicType.I8) ||
-                        leftType.SameAs(BasicType.U16) ||
-                        leftType.SameAs(BasicType.I16) ||
-                        leftType.SameAs(BasicType.U32) ||
-                        leftType.SameAs(BasicType.I32)) &&
+                    if ((leftType.SameAs(PrimitiveTypeKind.U8) ||
+                        leftType.SameAs(PrimitiveTypeKind.I8) ||
+                        leftType.SameAs(PrimitiveTypeKind.U16) ||
+                        leftType.SameAs(PrimitiveTypeKind.I16) ||
+                        leftType.SameAs(PrimitiveTypeKind.U32) ||
+                        leftType.SameAs(PrimitiveTypeKind.I32)) &&
                         statement.Right is CompiledConstantValue right)
                     {
                         if (right.Value == 1)
@@ -2269,9 +2277,9 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
 
                 GeneralType indexType = runtimeIndex.IndexValue.Type;
 
-                if (!indexType.Is<BuiltinType>())
+                if (!indexType.Is<PrimitiveType>())
                 {
-                    Diagnostics.Add(DiagnosticAt.Error($"Index type must be builtin (ie. `{TypeKeywords.I32}`) and not `{indexType}`", runtimeIndex.IndexValue));
+                    Diagnostics.Add(DiagnosticAt.Error($"Index type must be primitive (like `{TypeKeywords.I8}`) and not `{indexType}`", runtimeIndex.IndexValue));
                     return default;
                 }
 
@@ -2622,8 +2630,8 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         if (FindSize(valueType, value) != 1)
         { throw new NotSupportedException($"Only value of size {1} (not {FindSize(valueType, value)}) supported by the output printer in brainfuck", value); }
 
-        if (!valueType.Is<BuiltinType>())
-        { throw new NotSupportedException($"Only built-in types or string literals (not `{valueType}`) supported by the output printer in brainfuck", value); }
+        if (!valueType.Is<PrimitiveType>())
+        { throw new NotSupportedException($"Only primitive types or string literals (not `{valueType}`) supported by the output printer in brainfuck", value); }
 
         using (Code.Block(this, $"Print value `{value}` as text"))
         {
@@ -2657,7 +2665,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
     bool CanGenerateCodeForValuePrinter(GeneralType valueType) =>
         FindSize(valueType, out int size, out _)
         && size == 1
-        && valueType.Is<BuiltinType>();
+        && valueType.Is<PrimitiveType>();
 
     #endregion
 
@@ -2944,7 +2952,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         {
             int address = Stack.PushVirtual(1, callerPosition);
             Code.SetPointer(address);
-            if (GeneralType.TryInsertTemplateParameters(function.Type, templateArguments).SameAs(BasicType.Void))
+            if (GeneralType.TryInsertTemplateParameters(function.Type, templateArguments).SameAs(VoidType.Void))
             {
                 Code += ',';
                 Code.ClearValue(address);
@@ -3131,7 +3139,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         {
             int address = Stack.PushVirtual(1, callerPosition);
             Code.SetPointer(address);
-            if (function.Type.SameAs(BasicType.Void))
+            if (function.Type.SameAs(VoidType.Void))
             {
                 Code += ',';
                 Code.ClearValue(address);

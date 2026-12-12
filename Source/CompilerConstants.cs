@@ -43,25 +43,25 @@ public static class BuiltinFunctions
         {
             Allocate, new BuiltinFunction(
                 v => v.SameAs(PointerType.Any),
-                v => v.SameAs(BasicType.U8)
-                  || v.SameAs(BasicType.I8)
-                  || v.SameAs(BasicType.U16)
-                  || v.SameAs(BasicType.I16)
-                  || v.SameAs(BasicType.U32)
-                  || v.SameAs(BasicType.I32)
-                  || v.SameAs(BasicType.U64)
-                  || v.SameAs(BasicType.I64)
+                v => v.SameAs(PrimitiveTypeKind.U8)
+                  || v.SameAs(PrimitiveTypeKind.I8)
+                  || v.SameAs(PrimitiveTypeKind.U16)
+                  || v.SameAs(PrimitiveTypeKind.I16)
+                  || v.SameAs(PrimitiveTypeKind.U32)
+                  || v.SameAs(PrimitiveTypeKind.I32)
+                  || v.SameAs(PrimitiveTypeKind.U64)
+                  || v.SameAs(PrimitiveTypeKind.I64)
             )
         },
         {
             Free, new BuiltinFunction(
-                v => v.SameAs(BuiltinType.Void),
+                v => v.SameAs(VoidType.Void),
                 v => v.SameAs(PointerType.Any)
             )
         },
         {
             InitializeHeap, new BuiltinFunction(
-                v => v.SameAs(BuiltinType.Void)
+                v => v.SameAs(VoidType.Void)
             )
         },
     }.ToImmutableDictionary();

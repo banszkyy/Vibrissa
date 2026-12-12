@@ -17,24 +17,30 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 error = new PossibleDiagnostic($"Unknown type");
                 return false;
             }
-            case BuiltinType v:
+            case AnyType:
+            {
+                error = new PossibleDiagnostic($"Any type");
+                return false;
+            }
+            case VoidType:
+            {
+                error = new PossibleDiagnostic($"Void type");
+                return false;
+            }
+            case PrimitiveType v:
                 switch (v.Type)
                 {
-                    case BasicType.U8: il.Emit(OpCodes.Ldind_U1); return true;
-                    case BasicType.I8: il.Emit(OpCodes.Ldind_I1); return true;
-                    case BasicType.U16: il.Emit(OpCodes.Ldind_U2); return true;
-                    case BasicType.I16: il.Emit(OpCodes.Ldind_I2); return true;
-                    case BasicType.U32: il.Emit(OpCodes.Ldind_I4); return true;
-                    case BasicType.I32: il.Emit(OpCodes.Ldind_U4); return true;
-                    case BasicType.U64: il.Emit(OpCodes.Ldind_I8); return true;
-                    case BasicType.I64: il.Emit(OpCodes.Ldind_I8); return true;
-                    case BasicType.F32: il.Emit(OpCodes.Ldind_R4); return true;
-                    case BasicType.Void:
-                    case BasicType.Any:
-                        break;
+                    case PrimitiveTypeKind.U8: il.Emit(OpCodes.Ldind_U1); return true;
+                    case PrimitiveTypeKind.I8: il.Emit(OpCodes.Ldind_I1); return true;
+                    case PrimitiveTypeKind.U16: il.Emit(OpCodes.Ldind_U2); return true;
+                    case PrimitiveTypeKind.I16: il.Emit(OpCodes.Ldind_I2); return true;
+                    case PrimitiveTypeKind.U32: il.Emit(OpCodes.Ldind_I4); return true;
+                    case PrimitiveTypeKind.I32: il.Emit(OpCodes.Ldind_U4); return true;
+                    case PrimitiveTypeKind.U64: il.Emit(OpCodes.Ldind_I8); return true;
+                    case PrimitiveTypeKind.I64: il.Emit(OpCodes.Ldind_I8); return true;
+                    case PrimitiveTypeKind.F32: il.Emit(OpCodes.Ldind_R4); return true;
                     default: throw new UnreachableException();
                 }
-                break;
             case StructType v:
                 if (!ToType(v, out Type? _type, out error)) return false;
                 il.Emit(OpCodes.Ldobj, _type);
@@ -50,14 +56,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 if (!ToType(v, out Type? _type2, out error)) return false;
                 il.Emit(OpCodes.Ldobj, _type2);
                 return true;
-            case TupleType v:
-                throw new NotImplementedException();
             default:
-                break;
+                throw new NotImplementedException(type.GetType().Name);
         }
-
-        error = new PossibleDiagnostic($"Unimplemented dereference for type `{type.FinalValue}`");
-        return false;
     }
 
     bool StoreIndirect(GeneralType type, ILProxy il, [NotNullWhen(false)] out PossibleDiagnostic? error)
@@ -71,24 +72,30 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 error = new PossibleDiagnostic($"Unknown type");
                 return false;
             }
-            case BuiltinType v:
+            case AnyType:
+            {
+                error = new PossibleDiagnostic($"Any type");
+                return false;
+            }
+            case VoidType:
+            {
+                error = new PossibleDiagnostic($"Void type");
+                return false;
+            }
+            case PrimitiveType v:
                 switch (v.Type)
                 {
-                    case BasicType.U8: il.Emit(OpCodes.Stind_I1); return true;
-                    case BasicType.I8: il.Emit(OpCodes.Stind_I1); return true;
-                    case BasicType.U16: il.Emit(OpCodes.Stind_I2); return true;
-                    case BasicType.I16: il.Emit(OpCodes.Stind_I2); return true;
-                    case BasicType.U32: il.Emit(OpCodes.Stind_I4); return true;
-                    case BasicType.I32: il.Emit(OpCodes.Stind_I4); return true;
-                    case BasicType.U64: il.Emit(OpCodes.Stind_I8); return true;
-                    case BasicType.I64: il.Emit(OpCodes.Stind_I8); return true;
-                    case BasicType.F32: il.Emit(OpCodes.Stind_R4); return true;
-                    case BasicType.Void:
-                    case BasicType.Any:
-                        break;
+                    case PrimitiveTypeKind.U8: il.Emit(OpCodes.Stind_I1); return true;
+                    case PrimitiveTypeKind.I8: il.Emit(OpCodes.Stind_I1); return true;
+                    case PrimitiveTypeKind.U16: il.Emit(OpCodes.Stind_I2); return true;
+                    case PrimitiveTypeKind.I16: il.Emit(OpCodes.Stind_I2); return true;
+                    case PrimitiveTypeKind.U32: il.Emit(OpCodes.Stind_I4); return true;
+                    case PrimitiveTypeKind.I32: il.Emit(OpCodes.Stind_I4); return true;
+                    case PrimitiveTypeKind.U64: il.Emit(OpCodes.Stind_I8); return true;
+                    case PrimitiveTypeKind.I64: il.Emit(OpCodes.Stind_I8); return true;
+                    case PrimitiveTypeKind.F32: il.Emit(OpCodes.Stind_R4); return true;
                     default: throw new UnreachableException();
                 }
-                break;
             case StructType v:
                 if (!ToType(v, out Type? _type, out error)) return false;
                 il.Emit(OpCodes.Stobj, _type);
@@ -104,14 +111,9 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 if (!ToType(v, out Type? _type2, out error)) return false;
                 il.Emit(OpCodes.Stobj, _type2);
                 return true;
-            case TupleType v:
-                throw new NotImplementedException();
             default:
-                break;
+                throw new NotImplementedException(type.GetType().Name);
         }
-
-        error = new PossibleDiagnostic($"Unimplemented dereference for type `{type.FinalValue}`");
-        return false;
     }
 
     static bool LoadIndirect(Type type, ILProxy il, [NotNullWhen(false)] out PossibleDiagnostic? error)
@@ -200,42 +202,33 @@ public partial class CodeGeneratorForIL : CodeGenerator
         }
     }
 
-    static bool EmitDefaultValue(BasicType type, ILProxy il, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    static bool EmitDefaultValue(PrimitiveTypeKind type, ILProxy il, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         error = null;
         switch (type)
         {
-            case BasicType.Void: return true;
-            case BasicType.U8: il.Emit(OpCodes.Ldc_I4_S, (byte)0); return true;
-            case BasicType.I8: il.Emit(OpCodes.Ldc_I4_S, (sbyte)0); return true;
-            case BasicType.U16: il.Emit(OpCodes.Ldc_I4_0); return true;
-            case BasicType.I16: il.Emit(OpCodes.Ldc_I4_0); return true;
-            case BasicType.I32: il.Emit(OpCodes.Ldc_I4_0); return true;
-            case BasicType.U32: il.Emit(OpCodes.Ldc_I4_0); return true;
-            case BasicType.U64: il.Emit(OpCodes.Ldc_I8, (ulong)0); return true;
-            case BasicType.I64: il.Emit(OpCodes.Ldc_I8, (long)0); return true;
-            case BasicType.F32: il.Emit(OpCodes.Ldc_R4, 0f); return true;
-            case BasicType.Any:
-            default:
-                error = new PossibleDiagnostic($"Type `{type}` doesn't have a value");
-                return false;
+            case PrimitiveTypeKind.U8: il.Emit(OpCodes.Ldc_I4_S, (byte)0); return true;
+            case PrimitiveTypeKind.I8: il.Emit(OpCodes.Ldc_I4_S, (sbyte)0); return true;
+            case PrimitiveTypeKind.U16: il.Emit(OpCodes.Ldc_I4_0); return true;
+            case PrimitiveTypeKind.I16: il.Emit(OpCodes.Ldc_I4_0); return true;
+            case PrimitiveTypeKind.I32: il.Emit(OpCodes.Ldc_I4_0); return true;
+            case PrimitiveTypeKind.U32: il.Emit(OpCodes.Ldc_I4_0); return true;
+            case PrimitiveTypeKind.U64: il.Emit(OpCodes.Ldc_I8, (ulong)0); return true;
+            case PrimitiveTypeKind.I64: il.Emit(OpCodes.Ldc_I8, (long)0); return true;
+            case PrimitiveTypeKind.F32: il.Emit(OpCodes.Ldc_R4, 0f); return true;
+            default: throw new UnreachableException(type.ToString());
         }
     }
 
     bool EmitDefaultValue(GeneralType type, ILProxy il, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         error = null;
-
         switch (type.FinalValue)
         {
-            case UnknownType:
-            {
-                throw new InvalidOperationException();
-            }
-            case BuiltinType v:
-            {
-                return EmitDefaultValue(v.Type, il, out error);
-            }
+            case UnknownType: throw new InvalidOperationException();
+            case AnyType: throw new InvalidOperationException();
+            case VoidType: throw new InvalidOperationException();
+            case PrimitiveType v: return EmitDefaultValue(v.Type, il, out error);
             case PointerType:
             case ReferenceType:
             case FunctionType:
@@ -261,16 +254,8 @@ public partial class CodeGeneratorForIL : CodeGenerator
                 LoadLocal(il, l.LocalIndex);
                 return true;
             }
-            case EnumType v:
-            {
-                return EmitDefaultValue(v.Definition.Type, il, out error);
-            }
-            case TupleType v:
-                throw new NotImplementedException();
-            default:
-                Debugger.Break();
-                error = new PossibleDiagnostic($"Unimplemented return type `{type}`");
-                return false;
+            case EnumType v: return EmitDefaultValue(v.Definition.Type, il, out error);
+            default: throw new NotImplementedException(type.ToString());
         }
     }
 

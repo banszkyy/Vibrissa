@@ -121,21 +121,23 @@ public partial class StatementCompiler
         if (!CompilingDefinitionStack.Add(aliasDefinition))
         {
             Diagnostics.Add(DiagnosticAt.Error($"Circular dependency", aliasDefinition));
-            result = new CompiledAlias(new CompiledBuiltinTypeExpression(BasicType.Any, aliasDefinition.Value.Location), aliasDefinition);
+            result = new CompiledAlias(new CompiledAnyTypeExpression(aliasDefinition.Value.Location), aliasDefinition);
             CompiledAliases.Add(result);
             return result;
         }
 
         if (!CompileStatement(aliasDefinition.Value, out CompiledTypeExpression? aliasValue, Diagnostics))
         {
-            aliasValue = new CompiledBuiltinTypeExpression(BasicType.Any, aliasDefinition.Value.Location);
+            aliasValue = new CompiledAnyTypeExpression(aliasDefinition.Value.Location);
         }
 
         CompilingDefinitionStack.Remove(aliasDefinition);
 
         aliasDefinition.Identifier.AnalyzedType = aliasValue.FinalValue switch
         {
-            CompiledBuiltinTypeExpression => TokenAnalyzedType.BuiltinType,
+            CompiledPrimitiveTypeExpression => TokenAnalyzedType.BuiltinType,
+            CompiledVoidTypeExpression => TokenAnalyzedType.BuiltinType,
+            CompiledAnyTypeExpression => TokenAnalyzedType.BuiltinType,
             CompiledEnumTypeExpression => TokenAnalyzedType.Enum,
             CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameterType,
             CompiledStructTypeExpression => TokenAnalyzedType.Struct,
@@ -205,13 +207,12 @@ public partial class StatementCompiler
                 if (lastValue is null)
                 {
                     if (enumType is not null
-                        && enumType.Is(out BuiltinType? builtinEnumType)
-                        && builtinEnumType.TryGetRuntimeType(out RuntimeType runtimeType)
-                        && runtimeType != RuntimeType.Null)
+                        && enumType.Is(out PrimitiveType? primitiveEnumType)
+                        && primitiveEnumType.RuntimeType != RuntimeType.Null)
                     {
                         lastValue = new CompiledConstantValue()
                         {
-                            Value = runtimeType switch
+                            Value = primitiveEnumType.RuntimeType switch
                             {
                                 RuntimeType.Null => throw new UnreachableException(),
                                 RuntimeType.U8 => CompiledValue.CreateUnsafe(0, RuntimeType.U8),
@@ -262,14 +263,14 @@ public partial class StatementCompiler
                 {
                     Type = constLastValue.Type switch
                     {
-                        RuntimeType.Null => BuiltinType.Void,
-                        RuntimeType.U8 => BuiltinType.U8,
-                        RuntimeType.I8 => BuiltinType.I8,
-                        RuntimeType.U16 => BuiltinType.Char,
-                        RuntimeType.I16 => BuiltinType.I16,
-                        RuntimeType.U32 => BuiltinType.U32,
-                        RuntimeType.I32 => BuiltinType.I32,
-                        RuntimeType.F32 => BuiltinType.F32,
+                        RuntimeType.Null => VoidType.Void,
+                        RuntimeType.U8 => PrimitiveType.U8,
+                        RuntimeType.I8 => PrimitiveType.I8,
+                        RuntimeType.U16 => PrimitiveType.Char,
+                        RuntimeType.I16 => PrimitiveType.I16,
+                        RuntimeType.U32 => PrimitiveType.U32,
+                        RuntimeType.I32 => PrimitiveType.I32,
+                        RuntimeType.F32 => PrimitiveType.F32,
                         _ => throw new UnreachableException(),
                     },
                     Value = constLastValue,
@@ -294,25 +295,25 @@ public partial class StatementCompiler
 
             if (TryCompute(value, out CompiledValue constValue, out PossibleDiagnostic? evaluationError))
             {
-                if (!enumType.Is(out BuiltinType? enumBuiltinType))
+                if (!enumType.Is(out PrimitiveType? enumPrimitiveType))
                 {
-                    Diagnostics.Add(DiagnosticAt.Error($"Const enum must have a built-in type", enumDefinition.Type?.Location ?? enumDefinition.Location));
+                    Diagnostics.Add(DiagnosticAt.Error($"Const enum must have a primitive type", enumDefinition.Type?.Location ?? enumDefinition.Location));
                 }
-                else if (!enumBuiltinType.TryGetRuntimeType(out RuntimeType enumRuntimeType) || !constValue.TryCast(enumRuntimeType, out CompiledValue castedConstantValue))
+                else if (!constValue.TryCast(enumPrimitiveType.RuntimeType, out CompiledValue castedConstantValue))
                 {
-                    Diagnostics.Add(DiagnosticAt.Error($"Can't cast constant value {constValue} of type {constValue.Type} to {enumBuiltinType}", value));
+                    Diagnostics.Add(DiagnosticAt.Error($"Can't cast constant value {constValue} of type {constValue.Type} to {enumPrimitiveType}", value));
                     value = new CompiledConstantValue()
                     {
                         Type = constValue.Type switch
                         {
-                            RuntimeType.Null => BuiltinType.Void,
-                            RuntimeType.U8 => BuiltinType.U8,
-                            RuntimeType.I8 => BuiltinType.I8,
-                            RuntimeType.U16 => BuiltinType.Char,
-                            RuntimeType.I16 => BuiltinType.I16,
-                            RuntimeType.U32 => BuiltinType.U32,
-                            RuntimeType.I32 => BuiltinType.I32,
-                            RuntimeType.F32 => BuiltinType.F32,
+                            RuntimeType.Null => VoidType.Void,
+                            RuntimeType.U8 => PrimitiveType.U8,
+                            RuntimeType.I8 => PrimitiveType.I8,
+                            RuntimeType.U16 => PrimitiveType.Char,
+                            RuntimeType.I16 => PrimitiveType.I16,
+                            RuntimeType.U32 => PrimitiveType.U32,
+                            RuntimeType.I32 => PrimitiveType.I32,
+                            RuntimeType.F32 => PrimitiveType.F32,
                             _ => throw new UnreachableException(),
                         },
                         Value = constValue,
@@ -325,7 +326,7 @@ public partial class StatementCompiler
                     constValue = castedConstantValue;
                     value = new CompiledConstantValue()
                     {
-                        Type = enumBuiltinType,
+                        Type = enumPrimitiveType,
                         Value = constValue,
                         Location = value.Location,
                         SaveValue = value.SaveValue,
@@ -552,7 +553,7 @@ public partial class StatementCompiler
         int passedParametersSize = 0;
         int passedReturnType;
 
-        if (returnType.SameAs(BasicType.Void))
+        if (returnType.SameAs(VoidType.Void))
         {
             passedReturnType = 0;
         }
@@ -908,7 +909,7 @@ public partial class StatementCompiler
 
                 if (method.Identifier.Content == BuiltinFunctionIdentifiers.Initializer)
                 {
-                    returnType = BuiltinType.Void;
+                    returnType = VoidType.Void;
 
                     ImmutableArray<ParameterDefinition> parameters = method.Parameters.Parameters.Insert(0, new ParameterDefinition(
                         ImmutableArray.Create<Token>(new PhantomToken(ModifierKeywords.This)),
@@ -964,7 +965,7 @@ public partial class StatementCompiler
                         Context = method.Context,
                     };
 
-                    returnType = BuiltinType.Void;
+                    returnType = VoidType.Void;
 
                     if (!CompileGeneralFunctionDefinition(copy, returnType, compiledStruct, out CompiledGeneralFunctionDefinition? methodWithValue))
                     {
@@ -1164,7 +1165,7 @@ public partial class StatementCompiler
             Settings.TokenizerSettings
         );
 
-        ParserResult expressionAst = Parsing.Parser.ParseExpression(expressionTokens.Tokens, entryFile, Diagnostics);
+        ParserResult expressionAst = Parser.ParseExpression(expressionTokens.Tokens, entryFile, Diagnostics);
 
         ParsedFile parsedExpression = new(entryFile, null, expressionTokens, expressionAst, new ImportIndex(), expression);
 

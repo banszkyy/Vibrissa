@@ -19,7 +19,7 @@ public class CompiledGeneralFunctionDefinition :
     public List<Reference<Expression?>> References { get; }
 
     FunctionThingDefinition ICompiledDefinition<FunctionThingDefinition>.Definition => Definition;
-    public bool ReturnSomething => !Type.SameAs(BasicType.Void);
+    public bool ReturnSomething => !Type.SameAs(VoidType.Void);
     public Uri File => Definition.File;
     public Location Location => Definition.Location;
     public string Identifier => Definition.Identifier.Content;

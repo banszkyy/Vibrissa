@@ -34,7 +34,7 @@ class CompiledFrame
         CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
         InstructionLabels = ImmutableArray<CompiledLabelDeclaration>.Empty,
         Scopes = new(),
-        CurrentReturnType = BuiltinType.Void,
+        CurrentReturnType = VoidType.Void,
         IsTopLevel = false,
         IsEnd = false,
     };

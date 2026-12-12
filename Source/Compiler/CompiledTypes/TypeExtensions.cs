@@ -13,34 +13,34 @@ public static class TypeExtensions
         numericType = default;
         return type.FinalValue switch
         {
-            BuiltinType v => v.TryGetNumericType(out numericType),
+            PrimitiveType v => v.TryGetNumericType(out numericType),
             PointerType v => v.TryGetNumericType(out numericType),
             _ => false,
         };
     }
 
-    public static bool TryGetNumericType(this BuiltinType type, out NumericType numericType)
+    public static bool TryGetNumericType(this PrimitiveType type, out NumericType numericType)
     {
         numericType = default;
         switch (type.Type)
         {
-            case BasicType.U8:
-            case BasicType.U16:
-            case BasicType.U32:
-            case BasicType.U64:
+            case PrimitiveTypeKind.U8:
+            case PrimitiveTypeKind.U16:
+            case PrimitiveTypeKind.U32:
+            case PrimitiveTypeKind.U64:
                 numericType = NumericType.UnsignedInteger;
                 return true;
-            case BasicType.I8:
-            case BasicType.I16:
-            case BasicType.I32:
-            case BasicType.I64:
+            case PrimitiveTypeKind.I8:
+            case PrimitiveTypeKind.I16:
+            case PrimitiveTypeKind.I32:
+            case PrimitiveTypeKind.I64:
                 numericType = NumericType.SignedInteger;
                 return true;
-            case BasicType.F32:
+            case PrimitiveTypeKind.F32:
                 numericType = NumericType.Float;
                 return true;
             default:
-                return false;
+                throw new UnreachableException(type.Type.ToString());
         }
     }
 

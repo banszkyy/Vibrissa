@@ -334,43 +334,29 @@ public static partial class StatementWalker
 
         switch (statement)
         {
-            case CompiledUnknownTypeExpression:
-            {
-                break;
-            }
+            case CompiledUnknownTypeExpression: break;
             case CompiledAliasTypeExpression v:
-            {
                 foreach (CompiledStatement w in EnumerateNodes(v.Value, predicate, options)) yield return w;
                 break;
-            }
             case CompiledEnumTypeExpression: break;
             case CompiledArrayTypeExpression v:
-            {
                 foreach (CompiledStatement w in EnumerateNodes(v.Of, predicate, options)) yield return w;
                 foreach (CompiledStatement w in EnumerateNodes(v.Length, predicate, options)) yield return w;
                 break;
-            }
             case CompiledFunctionTypeExpression v:
-            {
                 foreach (CompiledStatement w in EnumerateNodes(v.ReturnType, predicate, options)) yield return w;
                 foreach (CompiledStatement w in EnumerateNodes(v.Parameters, predicate, options)) yield return w;
                 break;
-            }
             case CompiledPointerTypeExpression v:
-            {
                 foreach (CompiledStatement w in EnumerateNodes(v.To, predicate, options)) yield return w;
                 break;
-            }
             case CompiledReferenceTypeExpression v:
-            {
                 foreach (CompiledStatement w in EnumerateNodes(v.To, predicate, options)) yield return w;
                 break;
-            }
-            case CompiledStructTypeExpression:
-            {
-                break;
-            }
-            case CompiledBuiltinTypeExpression: break;
+            case CompiledStructTypeExpression: break;
+            case CompiledAnyTypeExpression: break;
+            case CompiledVoidTypeExpression: break;
+            case CompiledPrimitiveTypeExpression: break;
             case CompiledUnresolvedTemplateTypeExpression: break;
             default: throw new UnreachableException();
         }

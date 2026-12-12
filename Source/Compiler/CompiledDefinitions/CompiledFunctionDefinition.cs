@@ -21,7 +21,7 @@ public class CompiledFunctionDefinition :
     public List<Reference<ILocated>> References { get; }
 
     FunctionThingDefinition ICompiledDefinition<FunctionThingDefinition>.Definition => Definition;
-    public bool ReturnSomething => !Type.SameAs(BasicType.Void);
+    public bool ReturnSomething => !Type.SameAs(VoidType.Void);
     public Uri File => Definition.File;
     public Location Location => Definition.Location;
     public string? ExternalFunctionName => Definition.ExternalFunctionName;

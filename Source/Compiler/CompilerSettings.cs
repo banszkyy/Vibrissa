@@ -36,10 +36,10 @@ public struct CompilerSettings
     public required OptimizationSettings Optimizations { get; set; }
     public required ImmutableArray<IExternalFunction> ExternalFunctions { get; set; }
     public required ImmutableArray<ExternalConstant> ExternalConstants { get; set; }
-    public required BuiltinType ExitCodeType { get; set; }
-    public required BuiltinType BooleanType { get; set; }
-    public required BuiltinType SizeofStatementType { get; set; }
-    public required BuiltinType ArrayLengthType { get; set; }
+    public required PrimitiveType ExitCodeType { get; set; }
+    public required PrimitiveType BooleanType { get; set; }
+    public required PrimitiveType SizeofStatementType { get; set; }
+    public required PrimitiveType ArrayLengthType { get; set; }
     public required ImmutableArray<ISourceProvider> SourceProviders { get; set; }
     public required RuntimeInfo RuntimeInfo { get; set; }
 

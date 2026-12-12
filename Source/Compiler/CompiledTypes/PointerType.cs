@@ -8,7 +8,7 @@ public class PointerType : GeneralType,
 {
     public GeneralType To { get; }
 
-    public static readonly PointerType Any = new(BuiltinType.Any);
+    public static readonly PointerType Any = new(AnyType.Any);
 
     public PointerType(GeneralType to)
     {

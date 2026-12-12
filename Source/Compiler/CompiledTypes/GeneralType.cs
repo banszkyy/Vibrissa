@@ -5,7 +5,7 @@ namespace Vibrissa.Compiler;
 public abstract class GeneralType :
     IEquatable<GeneralType>,
     IEquatable<TypeInstance>,
-    IEquatable<BasicType>,
+    IEquatable<PrimitiveTypeKind>,
     IEquatable<RuntimeType>
 {
     public virtual GeneralType FinalValue => this;
@@ -27,9 +27,9 @@ public abstract class GeneralType :
     public static bool operator !=(GeneralType? a, RuntimeType b) => !(a == b);
 
     [Obsolete]
-    public static bool operator ==([NotNullWhen(true)] GeneralType? a, BasicType b) => a is not null && a.Equals(b);
+    public static bool operator ==([NotNullWhen(true)] GeneralType? a, PrimitiveTypeKind b) => a is not null && a.Equals(b);
     [Obsolete]
-    public static bool operator !=(GeneralType? a, BasicType b) => !(a == b);
+    public static bool operator !=(GeneralType? a, PrimitiveTypeKind b) => !(a == b);
 
     public bool SameAs([NotNullWhen(true)] GeneralType? other)
     {
@@ -37,7 +37,7 @@ public abstract class GeneralType :
         return FinalValue.Equals(other.FinalValue);
     }
     public bool SameAs(RuntimeType other) => FinalValue.Equals(other);
-    public bool SameAs(BasicType other) => FinalValue.Equals(other);
+    public bool SameAs(PrimitiveTypeKind other) => FinalValue.Equals(other);
 
     public bool Is<T>() => FinalValue is T;
     public bool Is<T>([NotNullWhen(true)] out T? value)
@@ -59,10 +59,10 @@ public abstract class GeneralType :
     public abstract bool Equals(TypeInstance? other);
     public abstract override string ToString();
     public override int GetHashCode() => base.GetHashCode();
-    public bool Equals(BasicType other) => FinalValue is BuiltinType builtinType && builtinType.Type == other;
+    public bool Equals(PrimitiveTypeKind other) => FinalValue is PrimitiveType v && v.Type == other;
     public bool Equals(RuntimeType other) => FinalValue switch
     {
-        BuiltinType builtinType => builtinType.TryGetRuntimeType(out RuntimeType runtimeType) && runtimeType == other,
+        PrimitiveType v => v.RuntimeType == other,
         PointerType => other == RuntimeType.I32,
         _ => false,
     };
@@ -178,7 +178,9 @@ public abstract class GeneralType :
         switch (FinalValue)
         {
             case UnresolvedTemplateType: return false;
-            case BuiltinType: return true;
+            case PrimitiveType: return true;
+            case VoidType: return true;
+            case AnyType: return true;
             case PointerType pointerType: return pointerType.To.AllGenericsDefined();
             case ReferenceType pointerType: return pointerType.To.AllGenericsDefined();
             case ArrayType arrayType: return arrayType.Of.AllGenericsDefined();
@@ -255,7 +257,7 @@ public abstract class GeneralType :
                         Value = w.Value,
                         Location = arrayType.Length.Location,
                         SaveValue = true,
-                        Type = BuiltinType.Create(w.Value.Type),
+                        Type = PrimitiveType.Create(w.Value.Type),
                     });
                 }
                 else
@@ -288,7 +290,13 @@ public abstract class GeneralType :
                 return type;
             }
 
-            case BuiltinType:
+            case PrimitiveType:
+                return type;
+
+            case AnyType:
+                return type;
+
+            case VoidType:
                 return type;
 
             case AliasType: // t

@@ -107,7 +107,17 @@ public class RuntimeException : LanguageException
                     result.Append(']');
 
                     break;
-                case BuiltinType v:
+                case AnyType v:
+                    if (colored) result.SetGraphics(Ansi.BrightForegroundBlue);
+                    result.Append(v.ToString());
+
+                    break;
+                case VoidType v:
+                    if (colored) result.SetGraphics(Ansi.BrightForegroundBlue);
+                    result.Append(v.ToString());
+
+                    break;
+                case PrimitiveType v:
                     if (colored) result.SetGraphics(Ansi.BrightForegroundBlue);
                     result.Append(v.ToString());
 
@@ -229,29 +239,29 @@ public class RuntimeException : LanguageException
                 return;
             }
             ReadOnlySpan<byte> value = context.Memory.AsSpan()[range.Start..(range.End + 1)];
-            if (type.SameAs(BasicType.F32))
+            if (type.SameAs(PrimitiveTypeKind.F32))
             { result.Append(value.To<float>() + "f"); }
-            else if (type.SameAs(BasicType.U8))
+            else if (type.SameAs(PrimitiveTypeKind.U8))
             { result.Append(value.To<byte>()); }
-            else if (type.SameAs(BasicType.I8))
+            else if (type.SameAs(PrimitiveTypeKind.I8))
             { result.Append(value.To<sbyte>()); }
-            else if (type.SameAs(BasicType.U16))
+            else if (type.SameAs(PrimitiveTypeKind.U16))
             { result.Append($"'{value.To<char>().Escape()}'"); }
-            else if (type.SameAs(BasicType.I16))
+            else if (type.SameAs(PrimitiveTypeKind.I16))
             { result.Append(value.To<short>()); }
-            else if (type.SameAs(BasicType.U32))
+            else if (type.SameAs(PrimitiveTypeKind.U32))
             { result.Append(value.To<uint>()); }
-            else if (type.SameAs(BasicType.I32))
+            else if (type.SameAs(PrimitiveTypeKind.I32))
             { result.Append(value.To<int>()); }
-            else if (type.SameAs(BasicType.U64))
+            else if (type.SameAs(PrimitiveTypeKind.U64))
             { result.Append(value.To<ulong>()); }
-            else if (type.SameAs(BasicType.I64))
+            else if (type.SameAs(PrimitiveTypeKind.I64))
             { result.Append(value.To<long>()); }
             else if (type.Is(out IReferenceType? pointerType))
             {
                 if (pointerType.To is ArrayType toArrayType)
                 {
-                    if (toArrayType.Of.SameAs(BasicType.U8))
+                    if (toArrayType.Of.SameAs(PrimitiveTypeKind.U8))
                     {
                         result.Append('"');
                         int i = value.To<int>();
@@ -282,8 +292,7 @@ public class RuntimeException : LanguageException
                         result.Append('?');
                     }
                 }
-                else if (pointerType.To is BuiltinType toBuiltinType &&
-                    toBuiltinType.SameAs(BasicType.Any))
+                else if (pointerType.To.SameAs(AnyType.Any))
                 {
                     result.Append('*');
                     result.Append(value.To<int>());

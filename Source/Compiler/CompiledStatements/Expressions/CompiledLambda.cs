@@ -20,7 +20,7 @@ public class CompiledLambda : CompiledExpression,
     public Uri File { get; }
 
     public FunctionThingDefinition Definition => throw new InvalidOperationException(); // FIXME
-    public bool ReturnSomething => !Type.SameAs(BasicType.Void);
+    public bool ReturnSomething => !Type.SameAs(VoidType.Void);
     AttributeScope IHaveAttributes.AttributeUsageKind => (Definition as IHaveAttributes).AttributeUsageKind;
     public ImmutableArray<AttributeDecorator> Attributes => Definition.Attributes;
 

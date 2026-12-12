@@ -125,7 +125,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
         FunctionType v => GenerateSize(v, result, out error),
         StructType v => GenerateSize(v, result, out error),
         UnresolvedTemplateType v => GenerateSize(v, result, out error),
-        BuiltinType v => GenerateSize(v, result, out error),
+        VoidType v => GenerateSize(v, result, out error),
+        AnyType v => GenerateSize(v, result, out error),
+        PrimitiveType v => GenerateSize(v, result, out error),
         AliasType v => GenerateSize(v, result, out error),
         EnumType v => GenerateSize(v, result, out error),
         TupleType v => GenerateSize(v, result, out error),
@@ -181,7 +183,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
         return true;
     }
     bool GenerateSize(UnresolvedTemplateType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
-    bool GenerateSize(BuiltinType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    bool GenerateSize(AnyType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Any type doesn't have a size");
+    bool GenerateSize(VoidType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Void type doesn't have a size");
+    bool GenerateSize(PrimitiveType type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         if (!FindSize(type, out int size, out error))
         { return false; }
@@ -208,7 +212,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
         CompiledFunctionTypeExpression v => GenerateSize(v, result, out error),
         CompiledStructTypeExpression v => GenerateSize(v, result, out error),
         CompiledUnresolvedTemplateTypeExpression v => GenerateSize(v, result, out error),
-        CompiledBuiltinTypeExpression v => GenerateSize(v, result, out error),
+        CompiledAnyTypeExpression v => GenerateSize(v, result, out error),
+        CompiledVoidTypeExpression v => GenerateSize(v, result, out error),
+        CompiledPrimitiveTypeExpression v => GenerateSize(v, result, out error),
         CompiledAliasTypeExpression v => GenerateSize(v, result, out error),
         CompiledEnumTypeExpression v => GenerateSize(v, result, out error),
         _ => throw new UnreachableException(type.GetType().Name),
@@ -242,9 +248,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         GeneralType lengthType = type.Length.Type;
-        if (!lengthType.Is<BuiltinType>())
+        if (!lengthType.Is<PrimitiveType>())
         {
-            error = new PossibleDiagnostic($"Array length must be a builtin type and not `{lengthType}`", type.Length);
+            error = new PossibleDiagnostic($"Array length must be a primitive type and not `{lengthType}`", type.Length);
             return false;
         }
 
@@ -282,9 +288,11 @@ public partial class CodeGeneratorForMain : CodeGenerator
         return true;
     }
     bool GenerateSize(CompiledUnresolvedTemplateTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Unresolved template parameter doesn't have a size");
-    bool GenerateSize(CompiledBuiltinTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    bool GenerateSize(CompiledAnyTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Any type doesn't have a size");
+    bool GenerateSize(CompiledVoidTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error) => throw new InvalidOperationException($"Void type doesn't have a size");
+    bool GenerateSize(CompiledPrimitiveTypeExpression type, Register result, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
-        if (!FindSize(new BuiltinType(type.Type), out int size, out error))
+        if (!FindSize(new PrimitiveType(type.Type), out int size, out error))
         { return false; }
         Code.Emit(Opcode.MathAdd, result, InstructionOperand.Immediate(size, result.BitWidth()));
         return true;
@@ -334,7 +342,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
                             Value = i,
                             Location = value.Location,
                             SaveValue = true,
-                            Type = BuiltinType.I32,
+                            Type = PrimitiveType.I32,
                         },
                         Location = value.Location,
                         SaveValue = true,
@@ -788,7 +796,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
         else
         {
-            using RegisterUsage.Auto reg = Registers.GetFree(FindBitWidth(BuiltinType.I32, anyCall.Of));
+            using RegisterUsage.Auto reg = Registers.GetFree(FindBitWidth(PrimitiveType.I32, anyCall.Of));
             Code.Emit(Opcode.Move, reg.Register, InstructionOperand.Immediate(0, reg.Register.BitWidth()));
             if (!GenerateSize(anyCall.Of, reg.Register, out PossibleDiagnostic? generateSizeError))
             { Diagnostics.Add(generateSizeError.ToError(anyCall)); }
@@ -958,12 +966,12 @@ public partial class CodeGeneratorForMain : CodeGenerator
             rightOperand = regRight.Value.Register;
         }
 
-        bool isFloat = Left.Type.SameAs(BasicType.F32)
-            || Right.Type.SameAs(BasicType.F32);
-        bool isSigned = Left.Type.SameAs(BasicType.F32)
-            || Left.Type.SameAs(BasicType.I8)
-            || Left.Type.SameAs(BasicType.I16)
-            || Left.Type.SameAs(BasicType.I32);
+        bool isFloat = Left.Type.SameAs(PrimitiveTypeKind.F32)
+            || Right.Type.SameAs(PrimitiveTypeKind.F32);
+        bool isSigned = Left.Type.SameAs(PrimitiveTypeKind.F32)
+            || Left.Type.SameAs(PrimitiveTypeKind.I8)
+            || Left.Type.SameAs(PrimitiveTypeKind.I16)
+            || Left.Type.SameAs(PrimitiveTypeKind.I32);
 
         using (RegisterUsage.Auto regLeft = Registers.GetFree(bitWidth))
         using (regRight)
@@ -1156,7 +1164,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             {
                 GenerateCodeForStatement(@operator.Expression);
 
-                bool isFloat = @operator.Expression.Type.SameAs(BasicType.F32);
+                bool isFloat = @operator.Expression.Type.SameAs(PrimitiveTypeKind.F32);
 
                 using (RegisterUsage.Auto left = Registers.GetFree(bitWidth))
                 using (RegisterUsage.Auto right = Registers.GetFree(bitWidth))
@@ -1220,8 +1228,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             }
             else
             {
-                BuiltinType charType = BuiltinType.Char;
-                int charSize = FindSize(charType, stringInstance);
+                int charSize = FindSize(PrimitiveType.Char, stringInstance);
                 BitWidth charBw = (BitWidth)charSize;
 
                 for (int i = 0; i < stringInstance.Value.Length; i++)
@@ -1808,9 +1815,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
                 return;
             }
 
-            if (!indexType.Is<BuiltinType>())
+            if (!indexType.Is<PrimitiveType>())
             {
-                Diagnostics.Add(DiagnosticAt.Error($"Index must be a builtin type (i.e. `{TypeKeywords.I32}`) and not `{indexType}`", index.Index));
+                Diagnostics.Add(DiagnosticAt.Error($"Index must be a primitive type (like `{TypeKeywords.I32}`) and not `{indexType}`", index.Index));
                 return;
             }
 
@@ -1898,9 +1905,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
                 GeneralType indexType = runtimeIndex.IndexValue.Type;
 
-                if (!indexType.Is<BuiltinType>())
+                if (!indexType.Is<PrimitiveType>())
                 {
-                    Diagnostics.Add(DiagnosticAt.Error($"Index type must be builtin (ie. `{TypeKeywords.I32}`) and not `{indexType}`", runtimeIndex.IndexValue));
+                    Diagnostics.Add(DiagnosticAt.Error($"Index type must be primitive (like `{TypeKeywords.I32}`) and not `{indexType}`", runtimeIndex.IndexValue));
                     return;
                 }
 
@@ -1958,8 +1965,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         // f32 -> i32
-        if (statementType.SameAs(BuiltinType.F32) &&
-            targetType.SameAs(BuiltinType.I32))
+        if (statementType.SameAs(PrimitiveType.F32) &&
+            targetType.SameAs(PrimitiveType.I32))
         {
             GenerateCodeForStatement(typeCast.Value);
             Code.Emit(Opcode.FFrom, (InstructionOperand)StackTop, (InstructionOperand)StackTop);
@@ -1967,8 +1974,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         // i32 -> f32
-        if (statementType.SameAs(BuiltinType.I32) &&
-            targetType.SameAs(BuiltinType.F32))
+        if (statementType.SameAs(PrimitiveType.I32) &&
+            targetType.SameAs(PrimitiveType.F32))
         {
             GenerateCodeForStatement(typeCast.Value);
             Code.Emit(Opcode.FTo, (InstructionOperand)StackTop, (InstructionOperand)StackTop);
@@ -1978,8 +1985,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
         // TODO
         /*
         // u32 -> i32
-        if (statementType.SameAs(BuiltinType.U32) &&
-            targetType.SameAs(BuiltinType.I32))
+        if (statementType.SameAs(PrimitiveType.U32) &&
+            targetType.SameAs(PrimitiveType.I32))
         {
             GenerateCodeForStatement(typeCast.Value);
             using (RegisterUsage.Auto reg = Registers.GetFree(BitWidth._32))
@@ -1999,7 +2006,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
                         IsASCII = false,
                         Location = typeCast.Location,
                         SaveValue = true,
-                        Type = new ArrayType(BuiltinType.Char, "mew".Length + 1),
+                        Type = new ArrayType(PrimitiveType.Char, "mew".Length + 1),
                     },
                     Location = typeCast.Location,
                 });
@@ -2079,17 +2086,17 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
         */
 
-        if (statementType.Is(out BuiltinType? statementBuiltinType)
-            && targetType.Is(out BuiltinType? targetbuiltinType))
+        if (statementType.Is(out PrimitiveType? statementPrimitiveType)
+            && targetType.Is(out PrimitiveType? targetPrimitiveType))
         {
-            int statementSize = FindSize(statementBuiltinType, typeCast.Value);
-            int targetSize = FindSize(targetbuiltinType, typeCast);
+            int statementSize = FindSize(statementPrimitiveType, typeCast.Value);
+            int targetSize = FindSize(targetPrimitiveType, typeCast);
 
             if (statementSize != targetSize)
             {
                 if (statementSize < targetSize)
                 {
-                    AddComment($"Grow `{statementBuiltinType}` ({statementSize} bytes) to `{targetbuiltinType}` ({targetSize}) {{");
+                    AddComment($"Grow `{statementPrimitiveType}` ({statementSize} bytes) to `{targetPrimitiveType}` ({targetSize}) {{");
 
                     AddComment("Make space");
 
@@ -2110,7 +2117,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
                 }
                 else if (statementSize > targetSize)
                 {
-                    AddComment($"Shrink `{statementBuiltinType}` ({statementSize} bytes) to `{targetbuiltinType}` ({targetSize}) {{");
+                    AddComment($"Shrink `{statementPrimitiveType}` ({statementSize} bytes) to `{targetPrimitiveType}` ({targetSize}) {{");
 
                     AddComment("Make space");
 
@@ -2135,7 +2142,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
                     return;
                 }
 
-                Diagnostics.Add(DiagnosticAt.Error($"Can't modify the size of the value. You tried to convert from `{statementBuiltinType}` (size of {statementSize}) to `{targetbuiltinType}` (size of {targetSize})", typeCast));
+                Diagnostics.Add(DiagnosticAt.Error($"Can't modify the size of the value. You tried to convert from `{statementPrimitiveType}` (size of {statementSize}) to `{targetPrimitiveType}` (size of {targetSize})", typeCast));
                 return;
             }
 
@@ -2457,12 +2464,12 @@ public partial class CodeGeneratorForMain : CodeGenerator
                 rightOperand = regRight.Value.Register;
             }
 
-            bool isFloat = Left.Type.SameAs(BasicType.F32)
-                || Right.Type.SameAs(BasicType.F32);
-            bool isSigned = Left.Type.SameAs(BasicType.F32)
-                || Left.Type.SameAs(BasicType.I8)
-                || Left.Type.SameAs(BasicType.I16)
-                || Left.Type.SameAs(BasicType.I32);
+            bool isFloat = Left.Type.SameAs(PrimitiveTypeKind.F32)
+                || Right.Type.SameAs(PrimitiveTypeKind.F32);
+            bool isSigned = Left.Type.SameAs(PrimitiveTypeKind.F32)
+                || Left.Type.SameAs(PrimitiveTypeKind.I8)
+                || Left.Type.SameAs(PrimitiveTypeKind.I16)
+                || Left.Type.SameAs(PrimitiveTypeKind.I32);
 
             using (RegisterUsage.Auto regLeft = Registers.GetFree(bitWidth))
             using (regRight)
@@ -2835,7 +2842,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             AddComment("}");
         }
         else if (newVariable.Type.Is(out ArrayType? arrayType1) &&
-            arrayType1.Of.SameAs(BasicType.U16) &&
+            arrayType1.Of.SameAs(PrimitiveTypeKind.U16) &&
             newVariable.InitialValue is CompiledString literalStatement1 &&
             arrayType1.TryGetLength(out int l) &&
             literalStatement1.Value.Length == l)
@@ -2848,7 +2855,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             }
         }
         else if (newVariable.Type.Is(out ArrayType? arrayType2) &&
-            arrayType2.Of.SameAs(BasicType.U8) &&
+            arrayType2.Of.SameAs(PrimitiveTypeKind.U8) &&
             newVariable.InitialValue is CompiledString literalStatement2 &&
             arrayType2.TryGetLength(out l) &&
             Encoding.UTF8.GetByteCount(literalStatement2.Value) == l)
@@ -2957,7 +2964,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         if (function is IHaveCompiledType functionWithType)
         { CurrentReturnType = functionWithType.Type; }
         else
-        { CurrentReturnType = BuiltinType.Void; }
+        { CurrentReturnType = VoidType.Void; }
 
         if (body is null)
         {
@@ -2975,7 +2982,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
         CompiledScope scope = OnScopeEnter(body, true);
 
-        if (function is IHaveCompiledType returnType && !returnType.Type.SameAs(BasicType.Void))
+        if (function is IHaveCompiledType returnType && !returnType.Type.SameAs(VoidType.Void))
         {
             CurrentScopeDebug.Last.Stack.Add(new StackElementInformation()
             {

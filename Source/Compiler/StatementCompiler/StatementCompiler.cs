@@ -383,9 +383,25 @@ public partial class StatementCompiler
     {
         result = null;
 
-        if (type.TemplateArguments is null && TypeKeywords.BasicTypes.TryGetValue(type.Identifier.Content, out BasicType builtinType))
+        if (type.TemplateArguments is null && TypeKeywords.PrimitiveTypes.TryGetValue(type.Identifier.Content, out PrimitiveTypeKind primitiveType))
         {
-            result = new CompiledBuiltinTypeExpression(builtinType, type.Location);
+            result = new CompiledPrimitiveTypeExpression(primitiveType, type.Location);
+            type.Identifier.AnalyzedType = TokenAnalyzedType.BuiltinType;
+            SetStatementType(type, result);
+            return true;
+        }
+
+        if (type.TemplateArguments is null && type.Identifier.Content == TypeKeywords.Any)
+        {
+            result = new CompiledAnyTypeExpression(type.Location);
+            type.Identifier.AnalyzedType = TokenAnalyzedType.BuiltinType;
+            SetStatementType(type, result);
+            return true;
+        }
+
+        if (type.TemplateArguments is null && type.Identifier.Content == TypeKeywords.Void)
+        {
+            result = new CompiledVoidTypeExpression(type.Location);
             type.Identifier.AnalyzedType = TokenAnalyzedType.BuiltinType;
             SetStatementType(type, result);
             return true;
@@ -444,7 +460,9 @@ public partial class StatementCompiler
 
                     type.Identifier.AnalyzedType = compiled.Value.FinalValue switch
                     {
-                        CompiledBuiltinTypeExpression => TokenAnalyzedType.BuiltinType,
+                        CompiledAnyTypeExpression => TokenAnalyzedType.BuiltinType,
+                        CompiledVoidTypeExpression => TokenAnalyzedType.BuiltinType,
+                        CompiledPrimitiveTypeExpression => TokenAnalyzedType.BuiltinType,
                         CompiledStructTypeExpression => TokenAnalyzedType.Struct,
                         CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameterType,
                         CompiledEnumTypeExpression => TokenAnalyzedType.Enum,
@@ -625,11 +643,11 @@ public partial class StatementCompiler
                     {
                         int realLength;
 
-                        if (arrayType.Of.SameAs(BasicType.U16))
+                        if (arrayType.Of.SameAs(PrimitiveTypeKind.U16))
                         {
                             realLength = literalStatement.Value.Length;
                         }
-                        else if (arrayType.Of.SameAs(BasicType.U8))
+                        else if (arrayType.Of.SameAs(PrimitiveTypeKind.U8))
                         {
                             realLength = Encoding.UTF8.GetByteCount(literalStatement.Value);
                         }
@@ -877,7 +895,7 @@ public partial class StatementCompiler
                 return false;
             }
 
-            if (!CompileExpression(keywordCall.Arguments[0], out CompiledExpression? throwValue, new ArrayType(BuiltinType.Char, null))) return false;
+            if (!CompileExpression(keywordCall.Arguments[0], out CompiledExpression? throwValue, new ArrayType(PrimitiveType.Char, null))) return false;
 
             ResolveReference(ref throwValue);
 
@@ -1274,7 +1292,7 @@ public partial class StatementCompiler
     {
         compiledStatement = null;
 
-        if (RegisterKeywords.TryGetValue(target.Content, out (Register Register, BuiltinType Type) registerKeyword))
+        if (RegisterKeywords.TryGetValue(target.Content, out (Register Register, PrimitiveType Type) registerKeyword))
         {
             if (!CompileExpression(value, out CompiledExpression? _value, registerKeyword.Type)) return false;
 
@@ -1317,7 +1335,7 @@ public partial class StatementCompiler
             if (templateArgument is CompiledTemplateArgumentValue templateArgumentValue)
             {
                 target.AnalyzedType = TokenAnalyzedType.ConstantName;
-                SetStatementType(target, BuiltinType.Create(templateArgumentValue.Value.Type));
+                SetStatementType(target, PrimitiveType.Create(templateArgumentValue.Value.Type));
                 templateArgumentValue.AddReference(target);
             }
 
@@ -1731,13 +1749,13 @@ public partial class StatementCompiler
     {
         switch (type)
         {
-            case RuntimeType.U8: result = BuiltinType.U8; error = null; return true;
-            case RuntimeType.I8: result = BuiltinType.I8; error = null; return true;
-            case RuntimeType.U16: result = BuiltinType.Char; error = null; return true;
-            case RuntimeType.I16: result = BuiltinType.I16; error = null; return true;
-            case RuntimeType.U32: result = BuiltinType.U32; error = null; return true;
-            case RuntimeType.I32: result = BuiltinType.I32; error = null; return true;
-            case RuntimeType.F32: result = BuiltinType.F32; error = null; return true;
+            case RuntimeType.U8: result = PrimitiveType.U8; error = null; return true;
+            case RuntimeType.I8: result = PrimitiveType.I8; error = null; return true;
+            case RuntimeType.U16: result = PrimitiveType.Char; error = null; return true;
+            case RuntimeType.I16: result = PrimitiveType.I16; error = null; return true;
+            case RuntimeType.U32: result = PrimitiveType.U32; error = null; return true;
+            case RuntimeType.I32: result = PrimitiveType.I32; error = null; return true;
+            case RuntimeType.F32: result = PrimitiveType.F32; error = null; return true;
             case RuntimeType.Null: result = null; error = new($"Invalid type"); return false;
             default: throw new UnreachableException();
         }

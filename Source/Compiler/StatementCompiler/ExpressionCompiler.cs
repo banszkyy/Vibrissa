@@ -441,7 +441,7 @@ public partial class StatementCompiler
                                 Statement = inlined1,
                                 Location = inlined1.Location,
                                 SaveValue = false,
-                                Type = BuiltinType.Void,
+                                Type = VoidType.Void,
                             };
                             return true;
                         }
@@ -590,7 +590,7 @@ public partial class StatementCompiler
                     Arguments = null,
                     RelevantFile = functionCall.File,
                     Identifier = functionCall.Identifier.Content,
-                    Converter = v => BuiltinType.Any, // FIXME why any?
+                    Converter = v => AnyType.Any, // FIXME why any?
                     AddCompilable = null,
                     ReturnType = null,
                     TemplateArguments = compiledTemplateArguments,
@@ -831,8 +831,8 @@ public partial class StatementCompiler
                 return false;
             }
 
-            leftType = BuiltinType.CreateNumeric(leftNType, leftBitWidth);
-            rightType = BuiltinType.CreateNumeric(rightNType, rightBitWidth);
+            leftType = PrimitiveType.CreateNumeric(leftNType, leftBitWidth);
+            rightType = PrimitiveType.CreateNumeric(rightNType, rightBitWidth);
 
             if (!CompileExpression(left, out compiledLeft, leftType)) return false;
 
@@ -860,18 +860,18 @@ public partial class StatementCompiler
             if (leftNType != NumericType.Float &&
                 rightNType == NumericType.Float)
             {
-                compiledLeft = CompiledCast.Wrap(compiledLeft, BuiltinType.F32);
-                leftType = BuiltinType.F32;
+                compiledLeft = CompiledCast.Wrap(compiledLeft, PrimitiveType.F32);
+                leftType = PrimitiveType.F32;
                 leftNType = NumericType.Float;
             }
 
             if (!CompileExpression(right, out compiledRight, rightType)) return false;
 
-            if (leftType.SameAs(BasicType.F32) &&
-                !rightType.SameAs(BasicType.F32))
+            if (leftType.SameAs(PrimitiveTypeKind.F32) &&
+                !rightType.SameAs(PrimitiveTypeKind.F32))
             {
-                compiledRight = CompiledCast.Wrap(compiledRight, BuiltinType.F32);
-                // rightType = BuiltinType.F32;
+                compiledRight = CompiledCast.Wrap(compiledRight, PrimitiveType.F32);
+                // rightType = PrimitiveType.F32;
                 rightNType = NumericType.Float;
             }
 
@@ -884,12 +884,12 @@ public partial class StatementCompiler
             GeneralType resultType;
 
             {
-                if (leftType.Is(out BuiltinType? leftBType) &&
-                    rightType.Is(out BuiltinType? rightBType))
+                if (leftType.Is(out PrimitiveType? leftBType) &&
+                    rightType.Is(out PrimitiveType? rightBType))
                 {
                     bool isFloat =
-                        leftBType.Type == BasicType.F32 ||
-                        rightBType.Type == BasicType.F32;
+                        leftBType.Type == PrimitiveTypeKind.F32 ||
+                        rightBType.Type == PrimitiveTypeKind.F32;
 
                     if (!FindBitWidth(leftType, out leftBitWidth, out e1, Settings.RuntimeInfo))
                     {
@@ -913,7 +913,7 @@ public partial class StatementCompiler
                     }
                     NumericType numericType = leftNType1 > rightNType1 ? leftNType1 : rightNType1;
 
-                    BuiltinType numericResultType = BuiltinType.CreateNumeric(numericType, bitWidth);
+                    PrimitiveType numericResultType = PrimitiveType.CreateNumeric(numericType, bitWidth);
 
                     switch (@operator.Operator.Content)
                     {
@@ -948,7 +948,7 @@ public partial class StatementCompiler
                         case BinaryOperatorCallExpression.Multiplication:
                         case BinaryOperatorCallExpression.Division:
                         case BinaryOperatorCallExpression.Modulo:
-                            resultType = isFloat ? BuiltinType.F32 : numericResultType;
+                            resultType = isFloat ? PrimitiveType.F32 : numericResultType;
                             break;
 
                         default:
@@ -1175,7 +1175,7 @@ public partial class StatementCompiler
                 {
                     if (!GetUsedBy(InternalTypes.Boolean, out GeneralType? resultType, out PossibleDiagnostic? booleanTypeError))
                     {
-                        resultType = BuiltinType.U8;
+                        resultType = PrimitiveType.U8;
                         Diagnostics.Add(DiagnosticAt.Warning($"Type for booleans not found, using `{resultType}` instead", @operator)
                             .WithSuberrors(booleanTypeError.ToError(@operator)));
                     }
@@ -1347,7 +1347,7 @@ public partial class StatementCompiler
             }
             else if (_body is CompiledExpression _compiledStatementWithValue)
             {
-                if ((frame.Value.CurrentReturnType ?? _compiledStatementWithValue.Type).SameAs(BasicType.Void))
+                if ((frame.Value.CurrentReturnType ?? _compiledStatementWithValue.Type).SameAs(VoidType.Void))
                 {
                     _compiledStatementWithValue.SaveValue = false;
                     block = new CompiledBlock()
@@ -1423,7 +1423,7 @@ public partial class StatementCompiler
             }
             ImmutableArray<CapturedLocal> closure = closureBuilder.DrainToImmutable();
 
-            functionType = new FunctionType(frame.Value.CurrentReturnType ?? BuiltinType.Void, functionType?.Parameters ?? frame.Value.CompiledParameters.ToImmutableArray(v => v.Type), !closure.IsEmpty);
+            functionType = new FunctionType(frame.Value.CurrentReturnType ?? VoidType.Void, functionType?.Parameters ?? frame.Value.CompiledParameters.ToImmutableArray(v => v.Type), !closure.IsEmpty);
 
             CompiledExpression? allocator = null;
             if (!closure.IsEmpty)
@@ -1483,7 +1483,7 @@ public partial class StatementCompiler
             {
                 if (expectedType is not null)
                 {
-                    if (expectedType.SameAs(BasicType.U8))
+                    if (expectedType.SameAs(PrimitiveTypeKind.U8))
                     {
                         if (intLiteral.Value is >= byte.MinValue and <= byte.MaxValue)
                         {
@@ -1498,7 +1498,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.I8))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I8))
                     {
                         if (intLiteral.Value is >= sbyte.MinValue and <= sbyte.MaxValue)
                         {
@@ -1513,7 +1513,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.U16))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.U16))
                     {
                         if (intLiteral.Value is >= ushort.MinValue and <= ushort.MaxValue)
                         {
@@ -1528,7 +1528,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.I16))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I16))
                     {
                         if (intLiteral.Value is >= short.MinValue and <= short.MaxValue)
                         {
@@ -1543,7 +1543,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.U32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.U32))
                     {
                         SetStatementType(literal, expectedType);
                         compiledStatement = new CompiledConstantValue()
@@ -1555,7 +1555,7 @@ public partial class StatementCompiler
                         };
                         return true;
                     }
-                    else if (expectedType.SameAs(BasicType.I32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I32))
                     {
                         SetStatementType(literal, expectedType);
                         compiledStatement = new CompiledConstantValue()
@@ -1567,7 +1567,7 @@ public partial class StatementCompiler
                         };
                         return true;
                     }
-                    else if (expectedType.SameAs(BasicType.F32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.F32))
                     {
                         SetStatementType(literal, expectedType);
                         compiledStatement = new CompiledConstantValue()
@@ -1594,7 +1594,7 @@ public partial class StatementCompiler
                 }
 
                 if (!GetLiteralType(LiteralType.Integer, out GeneralType? literalType, out _))
-                { literalType = BuiltinType.I32; }
+                { literalType = PrimitiveType.I32; }
 
                 SetStatementType(literal, literalType);
                 compiledStatement = new CompiledConstantValue()
@@ -1609,7 +1609,7 @@ public partial class StatementCompiler
             case FloatLiteralExpression floatLiteral:
             {
                 if (!GetLiteralType(LiteralType.Float, out GeneralType? literalType, out _))
-                { literalType = BuiltinType.F32; }
+                { literalType = PrimitiveType.F32; }
 
                 SetStatementType(literal, literalType);
                 compiledStatement = new CompiledConstantValue()
@@ -1626,12 +1626,12 @@ public partial class StatementCompiler
                 if (expectedType is not null &&
                     expectedType.Is(out PointerType? pointerType) &&
                     pointerType.To.Is(out ArrayType? arrayType) &&
-                    arrayType.Of.SameAs(BasicType.U8))
+                    arrayType.Of.SameAs(PrimitiveTypeKind.U8))
                 {
                     SetStatementType(literal, expectedType);
 
                     compiledStatement = null;
-                    if (!FindSize(BuiltinType.U8, out int charSize, out PossibleDiagnostic? sizeError, Settings.RuntimeInfo))
+                    if (!FindSize(PrimitiveType.U8, out int charSize, out PossibleDiagnostic? sizeError, Settings.RuntimeInfo))
                     {
                         Diagnostics.Add(sizeError.ToError(literal));
                     }
@@ -1653,12 +1653,12 @@ public partial class StatementCompiler
                 else if (expectedType is not null &&
                     expectedType.Is(out PointerType? pointerType2) &&
                     pointerType2.To.Is(out ArrayType? arrayType2) &&
-                    arrayType2.Of.SameAs(BasicType.U16))
+                    arrayType2.Of.SameAs(PrimitiveTypeKind.U16))
                 {
                     SetStatementType(literal, expectedType);
 
                     compiledStatement = null;
-                    if (!FindSize(BuiltinType.Char, out int charSize, out PossibleDiagnostic? sizeError, Settings.RuntimeInfo))
+                    if (!FindSize(PrimitiveType.Char, out int charSize, out PossibleDiagnostic? sizeError, Settings.RuntimeInfo))
                     {
                         Diagnostics.Add(sizeError.ToError(literal));
                     }
@@ -1677,7 +1677,7 @@ public partial class StatementCompiler
                 }
                 else if (expectedType is not null &&
                     expectedType.Is(out ArrayType? arrayType3) &&
-                    arrayType3.Of.SameAs(BasicType.U8))
+                    arrayType3.Of.SameAs(PrimitiveTypeKind.U8))
                 {
                     SetStatementType(literal, expectedType);
 
@@ -1700,7 +1700,7 @@ public partial class StatementCompiler
                 }
                 else if (expectedType is not null &&
                     expectedType.Is(out ArrayType? arrayType4) &&
-                    arrayType4.Of.SameAs(BasicType.U16))
+                    arrayType4.Of.SameAs(PrimitiveTypeKind.U16))
                 {
                     SetStatementType(literal, expectedType);
 
@@ -1775,7 +1775,7 @@ public partial class StatementCompiler
             {
                 if (expectedType is not null)
                 {
-                    if (expectedType.SameAs(BasicType.U8))
+                    if (expectedType.SameAs(PrimitiveTypeKind.U8))
                     {
                         if ((int)charLiteral.Value is >= byte.MinValue and <= byte.MaxValue)
                         {
@@ -1790,7 +1790,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.I8))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I8))
                     {
                         if ((int)charLiteral.Value is >= sbyte.MinValue and <= sbyte.MaxValue)
                         {
@@ -1805,7 +1805,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.U16))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.U16))
                     {
                         SetStatementType(literal, expectedType);
                         compiledStatement = new CompiledConstantValue()
@@ -1817,7 +1817,7 @@ public partial class StatementCompiler
                         };
                         return true;
                     }
-                    else if (expectedType.SameAs(BasicType.I16))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I16))
                     {
                         if ((int)charLiteral.Value is >= short.MinValue and <= short.MaxValue)
                         {
@@ -1832,7 +1832,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.U32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.U32))
                     {
                         if (charLiteral.Value >= uint.MinValue)
                         {
@@ -1847,7 +1847,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.I32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.I32))
                     {
                         if (charLiteral.Value >= int.MinValue)
                         {
@@ -1862,7 +1862,7 @@ public partial class StatementCompiler
                             return true;
                         }
                     }
-                    else if (expectedType.SameAs(BasicType.F32))
+                    else if (expectedType.SameAs(PrimitiveTypeKind.F32))
                     {
                         SetStatementType(literal, expectedType);
                         compiledStatement = new CompiledConstantValue()
@@ -2017,7 +2017,7 @@ public partial class StatementCompiler
             return true;
         }
 
-        if (RegisterKeywords.TryGetValue(variable.Content, out (Register Register, BuiltinType Type) registerKeyword))
+        if (RegisterKeywords.TryGetValue(variable.Content, out (Register Register, PrimitiveType Type) registerKeyword))
         {
             compiledStatement = new CompiledRegisterAccess()
             {
@@ -2124,13 +2124,13 @@ public partial class StatementCompiler
             if (templateArgument is CompiledTemplateArgumentValue templateArgumentValue)
             {
                 variable.AnalyzedType = TokenAnalyzedType.ConstantName;
-                SetStatementType(variable, BuiltinType.Create(templateArgumentValue.Value.Type));
+                SetStatementType(variable, PrimitiveType.Create(templateArgumentValue.Value.Type));
                 templateArgumentValue.AddReference(variable);
 
                 compiledStatement = new CompiledConstantValue()
                 {
                     Value = templateArgumentValue.Value,
-                    Type = BuiltinType.Create(templateArgumentValue.Value.Type),
+                    Type = PrimitiveType.Create(templateArgumentValue.Value.Type),
                     Location = variable.Location,
                     SaveValue = variable.SaveValue,
                 };
@@ -2892,7 +2892,7 @@ public partial class StatementCompiler
         }
 
         Diagnostics.Add(indexerError.ToError(index));
-        Diagnostics.Add(DiagnosticAt.Error($"Index getter for type `{baseStatement.Type}` not found", index, ignoreOnPartialSource: true, isTellingNothing: true).WithSuberrors(baseStatement.Type.SameAs(BasicType.Any) ? null : notFoundError.ToError(index)));
+        Diagnostics.Add(DiagnosticAt.Error($"Index getter for type `{baseStatement.Type}` not found", index, ignoreOnPartialSource: true, isTellingNothing: true).WithSuberrors(baseStatement.Type.SameAs(AnyType.Any) ? null : notFoundError.ToError(index)));
         return false;
     }
     bool CompileExpression(ArgumentExpression modifiedStatement, [NotNullWhen(true)] out CompiledExpression? compiledStatement, GeneralType? expectedType = null)
@@ -2971,7 +2971,7 @@ public partial class StatementCompiler
         compiledStatement = new CompiledPack()
         {
             Values = result.ToImmutable(),
-            Type = new ArrayType(BuiltinType.U8, new CompiledConstantValue()
+            Type = new ArrayType(PrimitiveType.U8, new CompiledConstantValue()
             {
                 Value = CompiledValue.CreateUnsafe(size, ArrayLengthType),
                 Type = ArrayLengthType,
@@ -3037,12 +3037,11 @@ public partial class StatementCompiler
 
         if (Settings.Optimizations.HasFlag(OptimizationSettings.StatementEvaluating)
             && value is CompiledConstantValue constantValue
-            && targetType.Is(out BuiltinType? builtinType)
-            && builtinType.TryGetRuntimeType(out RuntimeType runtimeType))
+            && targetType.Is(out PrimitiveType? primitiveType))
         {
             compiledStatement = new CompiledConstantValue()
             {
-                Value = CompiledValue.CreateUnsafe(constantValue.Value.I32, runtimeType),
+                Value = CompiledValue.CreateUnsafe(constantValue.Value.I32, primitiveType.RuntimeType),
                 Type = targetType,
                 Location = reinterpret.Location,
                 SaveValue = reinterpret.SaveValue,
@@ -3086,10 +3085,9 @@ public partial class StatementCompiler
         }
 
         if ((Settings.Optimizations.HasFlag(OptimizationSettings.StatementEvaluating) || Settings.OptimizationDiagnostics)
-            && targetType.Is(out BuiltinType? targetBuiltinType)
+            && targetType.Is(out PrimitiveType? targetPrimitiveType)
             && TryComputeSimple(typeCast.Expression, out CompiledValue prevValue)
-            && targetBuiltinType.TryGetRuntimeType(out RuntimeType targetRuntimeType)
-            && prevValue.TryCast(targetRuntimeType, out CompiledValue castedValue))
+            && prevValue.TryCast(targetPrimitiveType.RuntimeType, out CompiledValue castedValue))
         {
             Diagnostics.Add(DiagnosticAt.OptimizationNotice($"Type cast evaluated, converting {prevValue} ({prevValue.Type}) to {castedValue} ({castedValue.Type})", typeCast));
             if (Settings.Optimizations.HasFlag(OptimizationSettings.StatementEvaluating))
@@ -3097,7 +3095,7 @@ public partial class StatementCompiler
                 compiledStatement = new CompiledConstantValue()
                 {
                     Value = castedValue,
-                    Type = targetBuiltinType,
+                    Type = targetPrimitiveType,
                     Location = typeCast.Location,
                     SaveValue = typeCast.SaveValue,
                 };
@@ -3106,8 +3104,8 @@ public partial class StatementCompiler
         }
 
         // f32 -> i32
-        if (prev.Type.SameAs(BasicType.F32) &&
-            targetType.SameAs(BasicType.I32))
+        if (prev.Type.SameAs(PrimitiveTypeKind.F32) &&
+            targetType.SameAs(PrimitiveTypeKind.I32))
         {
             compiledStatement = new CompiledCast()
             {
@@ -3122,8 +3120,8 @@ public partial class StatementCompiler
         }
 
         // i32 -> f32
-        if (prev.Type.SameAs(BasicType.I32) &&
-            targetType.SameAs(BasicType.F32))
+        if (prev.Type.SameAs(PrimitiveTypeKind.I32) &&
+            targetType.SameAs(PrimitiveTypeKind.F32))
         {
             compiledStatement = new CompiledCast()
             {

@@ -88,7 +88,7 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
         if (other is not TypeInstanceSimple otherSimple)
         { return false; }
 
-        if (TypeKeywords.BasicTypes.ContainsKey(otherSimple.Identifier.Content))
+        if (TypeKeywords.List.Contains(otherSimple.Identifier.Content))
         { return false; }
 
         if (Struct.Identifier == otherSimple.Identifier.Content)

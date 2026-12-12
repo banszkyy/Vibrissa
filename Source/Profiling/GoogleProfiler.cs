@@ -79,13 +79,13 @@ public sealed class GoogleProfiler : Profiler
                 && a.TryGetValue(out string? p0)
                 && p0 == "alloc"
                 && f0.Function.Parameters.Length == 1
-                && f0.Function.Parameters[0].Type.SameAs(BasicType.I32))
+                && f0.Function.Parameters[0].Type.SameAs(PrimitiveTypeKind.I32))
             {
                 CollectedScopeInfo scope = _debugInformation.GetScopeInformation(state.Registers.CodePointer);
                 StackElementInformation sizeParameter = scope.Stack.FirstOrDefault(v => v.Identifier == f0.Function.Parameters[0].Identifier && v.Kind == StackElementKind.Parameter);
                 StackElementInformation returnValue = scope.Stack.FirstOrDefault(v => v.Identifier == "Return Value" && v.Kind == StackElementKind.Internal);
                 if (sizeParameter.Identifier is not null
-                    && sizeParameter.Type.SameAs(BasicType.I32)
+                    && sizeParameter.Type.SameAs(PrimitiveTypeKind.I32)
                     && state.Memory.TryGet<int>(sizeParameter.AbsoluteAddress(stacktrace[^1].BasePointer, 0), out int size))
                 {
                     if (heapAllocInstruction == -1) heapAllocInstruction = state.Registers.CodePointer;

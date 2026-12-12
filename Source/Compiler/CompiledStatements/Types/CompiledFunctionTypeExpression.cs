@@ -9,7 +9,7 @@ public class CompiledFunctionTypeExpression : CompiledTypeExpression,
     public ImmutableArray<CompiledTypeExpression> Parameters { get; }
     public bool HasClosure { get; }
 
-    public bool ReturnSomething => !ReturnType.SameAs(BasicType.Void);
+    public bool ReturnSomething => ReturnType.FinalValue is not CompiledVoidTypeExpression;
 
     [SetsRequiredMembers]
     public CompiledFunctionTypeExpression(CompiledTypeExpression returnType, ImmutableArray<CompiledTypeExpression> parameters, bool hasClosure, Location location) : base(location)

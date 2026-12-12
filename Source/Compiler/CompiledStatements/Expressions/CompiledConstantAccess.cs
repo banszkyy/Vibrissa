@@ -6,7 +6,7 @@ public abstract class CompiledConstantAccess : CompiledAccessExpression
     public bool SameAs(CompiledValue other) => SameAs(new CompiledConstantValue()
     {
         Value = other,
-        Type = BuiltinType.Create(other.Type),
+        Type = PrimitiveType.Create(other.Type),
         Location = default,
         SaveValue = false,
     });

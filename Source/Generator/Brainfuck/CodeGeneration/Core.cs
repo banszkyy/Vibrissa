@@ -76,10 +76,10 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
         {
             PointerSize = 1,
         },
-        ArrayLengthType = BuiltinType.U8,
-        BooleanType = BuiltinType.U8,
-        ExitCodeType = BuiltinType.U8,
-        SizeofStatementType = BuiltinType.U8,
+        ArrayLengthType = PrimitiveType.U8,
+        BooleanType = PrimitiveType.U8,
+        ExitCodeType = PrimitiveType.U8,
+        SizeofStatementType = PrimitiveType.U8,
         ExternalConstants = ImmutableArray<ExternalConstant>.Empty,
         ExternalFunctions = ImmutableArray.Create<IExternalFunction>(
             new ExternalFunctionStub(0, "stdin", 0, 1),
@@ -279,7 +279,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator, IBrainfuckGenera
 
     readonly int MaxRecursiveDepth;
 
-    static readonly BuiltinType ExitCodeType = BuiltinType.U8;
+    static readonly PrimitiveType ExitCodeType = PrimitiveType.U8;
 
     readonly ImmutableArray<CompiledFunction> FunctionBodies;
 

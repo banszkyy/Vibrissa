@@ -47,20 +47,17 @@ public static class TypeKeywords
         F32
     );
 
-    public static ImmutableDictionary<string, BasicType> BasicTypes { get; } = new Dictionary<string, BasicType>()
+    public static ImmutableDictionary<string, PrimitiveTypeKind> PrimitiveTypes { get; } = new Dictionary<string, PrimitiveTypeKind>()
     {
-        { Void, BasicType.Void },
-        { Any, BasicType.Any },
-
-        { U8, BasicType.U8 },
-        { I8, BasicType.I8 },
-        { U16, BasicType.U16 },
-        { I16, BasicType.I16 },
-        { U32, BasicType.U32 },
-        { I32, BasicType.I32 },
-        { U64, BasicType.U64 },
-        { I64, BasicType.I64 },
-        { F32, BasicType.F32 },
+        { U8, PrimitiveTypeKind.U8 },
+        { I8, PrimitiveTypeKind.I8 },
+        { U16, PrimitiveTypeKind.U16 },
+        { I16, PrimitiveTypeKind.I16 },
+        { U32, PrimitiveTypeKind.U32 },
+        { I32, PrimitiveTypeKind.I32 },
+        { U64, PrimitiveTypeKind.U64 },
+        { I64, PrimitiveTypeKind.I64 },
+        { F32, PrimitiveTypeKind.F32 },
     }.ToImmutableDictionary();
 }
 

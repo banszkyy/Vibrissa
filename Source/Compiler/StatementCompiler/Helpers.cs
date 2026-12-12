@@ -26,11 +26,11 @@ public partial class StatementCompiler
     readonly ImmutableArray<ExternalConstant> ExternalConstants;
     readonly ImmutableDictionary<string, GeneralType> InternalConstants;
 
-    public BuiltinType ArrayLengthType => Settings.ArrayLengthType;
-    public BuiltinType BooleanType => Settings.BooleanType;
+    public PrimitiveType ArrayLengthType => Settings.ArrayLengthType;
+    public PrimitiveType BooleanType => Settings.BooleanType;
     public int PointerSize => Settings.RuntimeInfo.PointerSize;
-    public BuiltinType SizeofStatementType => Settings.SizeofStatementType;
-    public BuiltinType ExitCodeType => Settings.ExitCodeType;
+    public PrimitiveType SizeofStatementType => Settings.SizeofStatementType;
+    public PrimitiveType ExitCodeType => Settings.ExitCodeType;
 
     public bool IsCached;
     readonly CompilerSettings Settings;
@@ -653,9 +653,9 @@ public partial class StatementCompiler
 
         if (constantType is not null)
         {
-            if (!constantValue.IsNull && constantType.Is(out BuiltinType? builtinType))
+            if (!constantValue.IsNull && constantType.Is(out PrimitiveType? primitiveType))
             {
-                if (!builtinType.TryGetRuntimeType(out RuntimeType runtimeType) || !constantValue.TryCast(runtimeType, out CompiledValue castedConstantValue))
+                if (!constantValue.TryCast(primitiveType.RuntimeType, out CompiledValue castedConstantValue))
                 {
                     Diagnostics.Add(DiagnosticAt.Error($"Can't cast constant value {constantValue} of type `{constantValue.Type}` to {constantType}", variableDefinition.InitialValue?.Location ?? variableDefinition.Location));
                 }
@@ -1327,7 +1327,7 @@ public partial class StatementCompiler
             return true;
         }
 
-        if (destination.SameAs(BasicType.Any))
+        if (destination.SameAs(AnyType.Any))
         {
             castLevel = CastLevel.Assignable;
             return true;
@@ -1374,7 +1374,7 @@ public partial class StatementCompiler
                 }
                 break;
             case (FunctionType, PointerType dstPointer):
-                if (dstPointer.To.SameAs(BasicType.Any))
+                if (dstPointer.To.SameAs(AnyType.Any))
                 {
                     castLevel = CastLevel.Assignable;
                     return true;
@@ -1519,7 +1519,7 @@ public partial class StatementCompiler
                 if (!stringInstance.IsUTF8
                     && destination.Is(out PointerType? pointerType)
                     && pointerType.To.Is(out ArrayType? arrayType)
-                    && arrayType.Of.SameAs(BasicType.U16))
+                    && arrayType.Of.SameAs(PrimitiveTypeKind.U16))
                 {
                     if (arrayType.Length is not null)
                     {
@@ -1552,7 +1552,7 @@ public partial class StatementCompiler
                 if (stringInstance.IsUTF8
                     && destination.Is(out pointerType)
                     && pointerType.To.Is(out arrayType)
-                    && arrayType.Of.SameAs(BasicType.U8))
+                    && arrayType.Of.SameAs(PrimitiveTypeKind.U8))
                 {
                     int byteCount = Encoding.UTF8.GetByteCount(stringInstance.Value) + 1;
 
@@ -1591,7 +1591,7 @@ public partial class StatementCompiler
                 {
                     assignedValue = new CompiledStackString()
                     {
-                        IsUTF8 = arrayType2.Of.SameAs(BasicType.U8),
+                        IsUTF8 = arrayType2.Of.SameAs(PrimitiveTypeKind.U8),
                         Value = stringInstance.Value,
                         Type = new ArrayType(arrayType2.Of, new CompiledConstantValue()
                         {
@@ -1613,7 +1613,7 @@ public partial class StatementCompiler
 
             case CompiledStackString stackStringInstance:
             {
-                if (destination.Is(out ArrayType? destArrayType) && destArrayType.Of.SameAs(BasicType.U16))
+                if (destination.Is(out ArrayType? destArrayType) && destArrayType.Of.SameAs(PrimitiveTypeKind.U16))
                 {
                     if (destArrayType.Length is null)
                     {
@@ -1646,7 +1646,7 @@ public partial class StatementCompiler
                     return true;
                 }
 
-                if (destination.Is(out ArrayType? destArrayType2) && destArrayType2.Of.SameAs(BasicType.U8))
+                if (destination.Is(out ArrayType? destArrayType2) && destArrayType2.Of.SameAs(PrimitiveTypeKind.U8))
                 {
                     byte[] bytes = Encoding.UTF8.GetBytes(stackStringInstance.Value);
 
@@ -1781,15 +1781,15 @@ public partial class StatementCompiler
 
     #region Initial Value
 
-    static CompiledValue GetInitialValue(BasicType type) => type switch
+    static CompiledValue GetInitialValue(PrimitiveTypeKind type) => type switch
     {
-        BasicType.U8 => new CompiledValue(default(byte)),
-        BasicType.I8 => new CompiledValue(default(sbyte)),
-        BasicType.U16 => new CompiledValue(default(ushort)),
-        BasicType.I16 => new CompiledValue(default(short)),
-        BasicType.U32 => new CompiledValue(default(uint)),
-        BasicType.I32 => new CompiledValue(default(int)),
-        BasicType.F32 => new CompiledValue(default(float)),
+        PrimitiveTypeKind.U8 => new CompiledValue(default(byte)),
+        PrimitiveTypeKind.I8 => new CompiledValue(default(sbyte)),
+        PrimitiveTypeKind.U16 => new CompiledValue(default(ushort)),
+        PrimitiveTypeKind.I16 => new CompiledValue(default(short)),
+        PrimitiveTypeKind.U32 => new CompiledValue(default(uint)),
+        PrimitiveTypeKind.I32 => new CompiledValue(default(int)),
+        PrimitiveTypeKind.F32 => new CompiledValue(default(float)),
         _ => throw new UnreachableException($"Type `{type}` can't have value"),
     };
 
@@ -1802,10 +1802,12 @@ public partial class StatementCompiler
             case FunctionType:
             case ArrayType:
             case TupleType:
+            case AnyType:
+            case VoidType:
                 value = default;
                 return false;
-            case BuiltinType builtinType:
-                value = GetInitialValue(builtinType.Type);
+            case PrimitiveType primitiveType:
+                value = GetInitialValue(primitiveType.Type);
                 return true;
             case PointerType:
                 value = new CompiledValue(0);
@@ -2151,7 +2153,13 @@ public partial class StatementCompiler
                 if (!Inline(v.Length, context, out CompiledExpression? lengthInlined, out error)) return false;
                 inlined = new CompiledArrayTypeExpression(ofInlined, lengthInlined, v.Location);
                 break;
-            case CompiledBuiltinTypeExpression v:
+            case CompiledAnyTypeExpression v:
+                inlined = v;
+                break;
+            case CompiledVoidTypeExpression v:
+                inlined = v;
+                break;
+            case CompiledPrimitiveTypeExpression v:
                 inlined = v;
                 break;
             case CompiledFunctionTypeExpression v:
@@ -3405,14 +3413,13 @@ public partial class StatementCompiler
             return false;
         }
 
-        if (!typeCast.Type.Is(out BuiltinType? builtinType)
-            || !builtinType.TryGetRuntimeType(out RuntimeType runtimeDstType))
+        if (!typeCast.Type.Is(out PrimitiveType? runtimeType))
         {
             error = new PossibleDiagnostic($"Cannot compute value of type `{typeCast.Type}`", typeCast.TypeExpression);
             return false;
         }
 
-        value = CompiledValue.CreateUnsafe(value.I32, runtimeDstType);
+        value = CompiledValue.CreateUnsafe(value.I32, runtimeType.RuntimeType);
         return true;
     }
     bool TryCompute(CompiledCast typeCast, EvaluationContext context, out CompiledValue value, [NotNullWhen(false)] out PossibleDiagnostic? error)
@@ -3423,16 +3430,15 @@ public partial class StatementCompiler
             return false;
         }
 
-        if (!typeCast.Type.Is(out BuiltinType? builtinType)
-            || !builtinType.TryGetRuntimeType(out RuntimeType runtimeType))
+        if (!typeCast.Type.Is(out PrimitiveType? primitiveType))
         {
             error = new PossibleDiagnostic($"Cannot cast to type `{typeCast.Type}`", typeCast.TypeExpression);
             return false;
         }
 
-        if (!value.TryCast(runtimeType, out CompiledValue casted))
+        if (!value.TryCast(primitiveType.RuntimeType, out CompiledValue casted))
         {
-            error = new PossibleDiagnostic($"Failed to cast {value.ToStringValue()} to type {runtimeType}", typeCast);
+            error = new PossibleDiagnostic($"Failed to cast {value.ToStringValue()} to type {primitiveType.RuntimeType}", typeCast);
             return false;
         }
 
@@ -3743,9 +3749,9 @@ public partial class StatementCompiler
 
         if (function.Function.ReturnSomething)
         {
-            if (!function.Function.Type.Is<BuiltinType>())
+            if (!function.Function.Type.Is<PrimitiveType>())
             {
-                error = new PossibleDiagnostic($"Can't evalute functions with not built-in return types");
+                error = new PossibleDiagnostic($"Can't evalute functions with not primitive return types");
                 return false;
             }
         }
@@ -4081,7 +4087,9 @@ public partial class StatementCompiler
         FunctionType v => FindSize(v, out size, out error, runtime),
         StructType v => FindSize(v, out size, out error, runtime),
         UnresolvedTemplateType v => FindSize(v, out size, out error, runtime),
-        BuiltinType v => FindSize(v, out size, out error, runtime),
+        PrimitiveType v => FindSize(v, out size, out error, runtime),
+        AnyType v => FindSize(v, out size, out error, runtime),
+        VoidType v => FindSize(v, out size, out error, runtime),
         AliasType v => FindSize(v, out size, out error, runtime),
         EnumType v => FindSize(v, out size, out error, runtime),
         TupleType v => FindSize(v, out size, out error, runtime),
@@ -4154,24 +4162,34 @@ public partial class StatementCompiler
         error = new PossibleDiagnostic($"Unresolved template parameter doesn't have a size");
         return false;
     }
-    static bool FindSize(BuiltinType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    static bool FindSize(AnyType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    {
+        size = default;
+        error = error = new PossibleDiagnostic($"Can't get the size of type `{type}`");
+        return false;
+    }
+    static bool FindSize(VoidType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    {
+        size = default;
+        error = error = new PossibleDiagnostic($"Can't get the size of type `{type}`");
+        return false;
+    }
+    static bool FindSize(PrimitiveType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
     {
         size = default;
         error = default;
         switch (type.Type)
         {
-            case BasicType.Void: error = new PossibleDiagnostic($"Can't get the size of type `{type}`"); return false;
-            case BasicType.Any: error = new PossibleDiagnostic($"Can't get the size of type `{type}`"); return false;
-            case BasicType.U8: size = 1; return true;
-            case BasicType.I8: size = 1; return true;
-            case BasicType.U16: size = 2; return true;
-            case BasicType.I16: size = 2; return true;
-            case BasicType.U32: size = 4; return true;
-            case BasicType.I32: size = 4; return true;
-            case BasicType.U64: size = 8; return true;
-            case BasicType.I64: size = 8; return true;
-            case BasicType.F32: size = 4; return true;
-            default: throw new UnreachableException();
+            case PrimitiveTypeKind.U8: size = 1; return true;
+            case PrimitiveTypeKind.I8: size = 1; return true;
+            case PrimitiveTypeKind.U16: size = 2; return true;
+            case PrimitiveTypeKind.I16: size = 2; return true;
+            case PrimitiveTypeKind.U32: size = 4; return true;
+            case PrimitiveTypeKind.I32: size = 4; return true;
+            case PrimitiveTypeKind.U64: size = 8; return true;
+            case PrimitiveTypeKind.I64: size = 8; return true;
+            case PrimitiveTypeKind.F32: size = 4; return true;
+            default: throw new UnreachableException(type.Type.ToString());
         }
     }
     static bool FindSize(AliasType type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
@@ -4204,7 +4222,9 @@ public partial class StatementCompiler
         CompiledFunctionTypeExpression v => FindSize(v, out size, out error, runtime),
         CompiledStructTypeExpression v => FindSize(v, out size, out error, runtime),
         CompiledUnresolvedTemplateTypeExpression v => FindSize(v, out size, out error, runtime),
-        CompiledBuiltinTypeExpression v => FindSize(v, out size, out error, runtime),
+        CompiledAnyTypeExpression v => FindSize(v, out size, out error, runtime),
+        CompiledVoidTypeExpression v => FindSize(v, out size, out error, runtime),
+        CompiledPrimitiveTypeExpression v => FindSize(v, out size, out error, runtime),
         CompiledAliasTypeExpression v => FindSize(v, out size, out error, runtime),
         CompiledEnumTypeExpression v => FindSize(v, out size, out error, runtime),
         _ => throw new UnreachableException(type.GetType().Name),
@@ -4268,24 +4288,34 @@ public partial class StatementCompiler
         error = new PossibleDiagnostic($"Unresolved template parameter doesn't have a size", type);
         return false;
     }
-    static bool FindSize(CompiledBuiltinTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    static bool FindSize(CompiledAnyTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    {
+        size = default;
+        error = new PossibleDiagnostic($"Can't get the size of type `{type}`", type);
+        return false;
+    }
+    static bool FindSize(CompiledVoidTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
+    {
+        size = default;
+        error = new PossibleDiagnostic($"Can't get the size of type `{type}`", type);
+        return false;
+    }
+    static bool FindSize(CompiledPrimitiveTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
     {
         size = default;
         error = default;
         switch (type.Type)
         {
-            case BasicType.Void: error = new PossibleDiagnostic($"Can't get the size of type `{type}`", type); return false;
-            case BasicType.Any: error = new PossibleDiagnostic($"Can't get the size of type `{type}`", type); return false;
-            case BasicType.U8: size = 1; return true;
-            case BasicType.I8: size = 1; return true;
-            case BasicType.U16: size = 2; return true;
-            case BasicType.I16: size = 2; return true;
-            case BasicType.U32: size = 4; return true;
-            case BasicType.I32: size = 4; return true;
-            case BasicType.U64: size = 8; return true;
-            case BasicType.I64: size = 8; return true;
-            case BasicType.F32: size = 4; return true;
-            default: throw new UnreachableException();
+            case PrimitiveTypeKind.U8: size = 1; return true;
+            case PrimitiveTypeKind.I8: size = 1; return true;
+            case PrimitiveTypeKind.U16: size = 2; return true;
+            case PrimitiveTypeKind.I16: size = 2; return true;
+            case PrimitiveTypeKind.U32: size = 4; return true;
+            case PrimitiveTypeKind.I32: size = 4; return true;
+            case PrimitiveTypeKind.U64: size = 8; return true;
+            case PrimitiveTypeKind.I64: size = 8; return true;
+            case PrimitiveTypeKind.F32: size = 4; return true;
+            default: throw new UnreachableException(type.Type.ToString());
         }
     }
     static bool FindSize(CompiledAliasTypeExpression type, out int size, [NotNullWhen(false)] out PossibleDiagnostic? error, RuntimeInfo runtime)
@@ -4320,7 +4350,9 @@ public partial class StatementCompiler
     public static StatementComplexity GetStatementComplexity(CompiledTypeExpression statement) => statement.FinalValue switch
     {
         CompiledArrayTypeExpression v => (v.Length is null || v.ComputedLength.HasValue) ? StatementComplexity.None : GetStatementComplexity(v.Length),
-        CompiledBuiltinTypeExpression => StatementComplexity.None,
+        CompiledAnyTypeExpression => StatementComplexity.None,
+        CompiledVoidTypeExpression => StatementComplexity.None,
+        CompiledPrimitiveTypeExpression => StatementComplexity.None,
         CompiledFunctionTypeExpression v => GetStatementComplexity(v.ReturnType) | v.Parameters.Select(GetStatementComplexity).Aggregate(StatementComplexity.None, (a, b) => a | b),
         CompiledUnresolvedTemplateTypeExpression => StatementComplexity.Bruh,
         CompiledPointerTypeExpression v => GetStatementComplexity(v.To),
@@ -4378,7 +4410,11 @@ public partial class StatementCompiler
     {
         switch (type)
         {
-            case CompiledBuiltinTypeExpression:
+            case CompiledAnyTypeExpression:
+                break;
+            case CompiledVoidTypeExpression:
+                break;
+            case CompiledPrimitiveTypeExpression:
                 break;
             case CompiledAliasTypeExpression v:
                 foreach (CompiledStatement v2 in Visit(v.Value)) yield return v2;
@@ -4836,9 +4872,19 @@ public partial class StatementCompiler
                 }
                 return true;
             }
-            case CompiledBuiltinTypeExpression v:
+            case CompiledAnyTypeExpression:
             {
-                type = new BuiltinType(v.Type);
+                type = AnyType.Any;
+                return true;
+            }
+            case CompiledVoidTypeExpression:
+            {
+                type = VoidType.Void;
+                return true;
+            }
+            case CompiledPrimitiveTypeExpression v:
+            {
+                type = new PrimitiveType(v.Type);
                 return true;
             }
             case CompiledFunctionTypeExpression v:

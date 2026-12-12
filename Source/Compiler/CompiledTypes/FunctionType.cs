@@ -9,7 +9,7 @@ public class FunctionType : GeneralType,
     public ImmutableArray<GeneralType> Parameters { get; }
     public bool HasClosure { get; }
 
-    public bool ReturnSomething => !ReturnType.SameAs(BasicType.Void);
+    public bool ReturnSomething => ReturnType.FinalValue is not VoidType;
 
     public FunctionType(GeneralType returnType, ImmutableArray<GeneralType> parameters, bool hasClosure)
     {

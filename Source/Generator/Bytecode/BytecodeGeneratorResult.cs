@@ -24,7 +24,9 @@ public struct BytecodeGeneratorResult
     public ImmutableArray<CompiledOperatorDefinition> CompiledOperators;
     public ImmutableArray<CompiledGeneralFunctionDefinition> CompiledGeneralFunctions;
     public FrozenDictionary<string, ExposedFunction> ExposedFunctions;
+    public FrozenDictionary<string, int> ExposedLabels;
     public ImmutableArray<ExternalFunctionScopedSync> GeneratedUnmanagedFunctions;
     public ImmutableArray<ExternalFunctionScopedSyncCallback> GeneratedUnmanagedFunctionReferences;
     public ImmutableArray<string> ILGeneratorBuilders;
+    public int TopLevelStackSize;
 }

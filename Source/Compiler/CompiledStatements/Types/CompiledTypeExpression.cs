@@ -1,5 +1,4 @@
 ﻿using Vibrissa.Parsing.AST;
-using Vibrissa.Tokens;
 
 namespace Vibrissa.Compiler;
 
@@ -163,7 +162,7 @@ public abstract class CompiledTypeExpression : CompiledStatement,
 
                 for (int i = 0; i < definedStructType.Struct.Definition.Template.Parameters.Length; i++)
                 {
-                    string typeParamName = definedStructType.Struct.Definition.Template.Parameters[i].Content;
+                    string typeParamName = definedStructType.Struct.Definition.Template.Parameters[i].Identifier.Content;
                     CompiledTemplateArgument typeParamValue = passedStructType.TemplateArguments[typeParamName];
 
                     if (templateParameters.TryGetValue(typeParamName, out CompiledTemplateArgument? addedTemplateParameter))
@@ -251,13 +250,13 @@ public abstract class CompiledTypeExpression : CompiledStatement,
                 if (structType.Struct.Definition.Template is not null)
                 {
                     ImmutableDictionary<string, CompiledTemplateArgument>.Builder structTemplateArguments = ImmutableDictionary.CreateBuilder<string, CompiledTemplateArgument>();
-                    foreach (Token templateParameter in structType.Struct.Definition.Template.Parameters)
+                    foreach (TemplateParameterDefinition templateParameter in structType.Struct.Definition.Template.Parameters)
                     {
-                        if (!templateArguments.TryGetValue(templateParameter.Content, out CompiledTemplateArgument? v))
+                        if (!templateArguments.TryGetValue(templateParameter.Identifier.Content, out CompiledTemplateArgument? v))
                         {
                             return type;
                         }
-                        structTemplateArguments.Add(templateParameter.Content, v);
+                        structTemplateArguments.Add(templateParameter.Identifier.Content, v);
                     }
 
                     return new CompiledStructTypeExpression(structType.Struct, structType.File, structTemplateArguments.ToImmutable(), type.Location);

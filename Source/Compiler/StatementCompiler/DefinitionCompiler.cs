@@ -50,8 +50,6 @@ public partial class StatementCompiler
         if (structDefinition.Template is not null)
         {
             GenericParameters.Push(structDefinition.Template.Parameters);
-            foreach (Token templateParameter in structDefinition.Template.Parameters)
-            { templateParameter.AnalyzedType = TokenAnalyzedType.TemplateParameterType; }
         }
 
         ImmutableArray<CompiledField>.Builder compiledFields = ImmutableArray.CreateBuilder<CompiledField>(structDefinition.Fields.Length);
@@ -139,7 +137,7 @@ public partial class StatementCompiler
             CompiledVoidTypeExpression => TokenAnalyzedType.BuiltinType,
             CompiledAnyTypeExpression => TokenAnalyzedType.BuiltinType,
             CompiledEnumTypeExpression => TokenAnalyzedType.Enum,
-            CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameterType,
+            CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameter,
             CompiledStructTypeExpression => TokenAnalyzedType.Struct,
             _ => TokenAnalyzedType.Type,
         };
@@ -591,8 +589,6 @@ public partial class StatementCompiler
         if (function.Template is not null)
         {
             GenericParameters.Push(function.Template.Parameters);
-            foreach (Token templateParameter in function.Template.Parameters)
-            { templateParameter.AnalyzedType = TokenAnalyzedType.TemplateParameterType; }
         }
 
         bool success = true;
@@ -890,8 +886,6 @@ public partial class StatementCompiler
             if (compiledStruct.Definition.Template is not null)
             {
                 GenericParameters.Push(compiledStruct.Definition.Template.Parameters);
-                foreach (Token templateParameter in compiledStruct.Definition.Template.Parameters)
-                { templateParameter.AnalyzedType = TokenAnalyzedType.TemplateParameterType; }
             }
 
             foreach (GeneralFunctionDefinition method in compiledStruct.Definition.GeneralFunctions)

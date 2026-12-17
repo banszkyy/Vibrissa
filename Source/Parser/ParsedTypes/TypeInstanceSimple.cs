@@ -57,7 +57,7 @@ public class TypeInstanceSimple : TypeInstance,
     public static TypeInstanceSimple CreateAnonymous(string name, Uri file)
         => new(new PhantomToken(name), file);
 
-    public static TypeInstanceSimple CreateAnonymous(string name, Uri file, ImmutableArray<Token>? templateArguments)
+    public static TypeInstanceSimple CreateAnonymous(string name, Uri file, ImmutableArray<TemplateParameterDefinition>? templateArguments)
     {
         if (templateArguments == null)
         {
@@ -68,7 +68,7 @@ public class TypeInstanceSimple : TypeInstance,
             TemplateArgumentExpression[] templateTypesConverted = new TemplateArgumentExpression[templateArguments.Value.Length];
             for (int i = 0; i < templateArguments.Value.Length; i++)
             {
-                templateTypesConverted[i] = new TemplateArgumentExpressionType(CreateAnonymous(templateArguments.Value[i].Content, file), file);
+                templateTypesConverted[i] = new TemplateArgumentExpressionType(CreateAnonymous(templateArguments.Value[i].Identifier.Content, file), file);
             }
             return new TypeInstanceSimple(new PhantomToken(name), file, new TemplateArgumentListExpression(templateTypesConverted.ToImmutableArray(), ImmutableArray<Token>.Empty, TokenPair.CreateAnonymous("<", ">"), file));
         }

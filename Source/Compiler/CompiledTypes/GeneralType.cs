@@ -137,7 +137,7 @@ public abstract class GeneralType :
 
                 for (int i = 0; i < definedStructType.Struct.Definition.Template.Parameters.Length; i++)
                 {
-                    string typeParamName = definedStructType.Struct.Definition.Template.Parameters[i].Content;
+                    string typeParamName = definedStructType.Struct.Definition.Template.Parameters[i].Identifier.Content;
                     CompiledTemplateArgument typeParamValue = passedStructType.TemplateArguments[typeParamName];
 
                     if (templateArguments.TryGetValue(typeParamName, out CompiledTemplateArgument? addedTemplateParameter))
@@ -249,7 +249,7 @@ public abstract class GeneralType :
             {
                 GeneralType of = InsertTemplateParameters(arrayType.Of, templateArguments);
                 if (arrayType.Length is CompiledTemplateParameterAccess compiledTemplateParameterAccess
-                    && templateArguments.TryGetValue(compiledTemplateParameterAccess.Parameter.Content, out CompiledTemplateArgument? v))
+                    && templateArguments.TryGetValue(compiledTemplateParameterAccess.Parameter.Identifier.Content, out CompiledTemplateArgument? v))
                 {
                     if (v is not CompiledTemplateArgumentValue w) throw new LanguageExceptionAt($"Template argument `{compiledTemplateParameterAccess.Parameter}` is not a value", compiledTemplateParameterAccess.Location.Position, compiledTemplateParameterAccess.Location.File);
                     return new ArrayType(of, new CompiledConstantValue()

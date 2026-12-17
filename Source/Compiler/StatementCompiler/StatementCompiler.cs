@@ -420,7 +420,7 @@ public partial class StatementCompiler
 
                     if (templateArgument is CompiledTemplateArgumentType templateArgumentType)
                     {
-                        type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
+                        type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameter;
                         result = CompiledTypeExpression.CreateAnonymous(templateArgumentType.Value, type.Location);
 
                         SetStatementType(type, result);
@@ -434,18 +434,18 @@ public partial class StatementCompiler
                     }
                 }
 
-                if (Frames.Count > 0 && Frames.Last.TemplateParameters.TryGetValue(v => v.Content == type.Identifier.Content, out Token? templateParameter))
+                if (Frames.Count > 0 && Frames.Last.TemplateParameters.TryGetValue(v => v.Identifier.Content == type.Identifier.Content, out TemplateParameterDefinition? templateParameter))
                 {
-                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
+                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameter;
                     result = new CompiledUnresolvedTemplateTypeExpression(templateParameter, type.File, type.Location);
                     SetStatementReference(type, templateParameter);
                     SetStatementType(type, result);
                     goto ok;
                 }
 
-                if (GenericParameters.Count > 0 && GenericParameters.Last.TryGetValue(v => v.Content == type.Identifier.Content, out templateParameter))
+                if (GenericParameters.Count > 0 && GenericParameters.Last.TryGetValue(v => v.Identifier.Content == type.Identifier.Content, out templateParameter))
                 {
-                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
+                    type.Identifier.AnalyzedType = TokenAnalyzedType.TemplateParameter;
                     result = new CompiledUnresolvedTemplateTypeExpression(templateParameter, type.File, type.Location);
                     SetStatementReference(type, templateParameter);
                     SetStatementType(type, result);
@@ -464,7 +464,7 @@ public partial class StatementCompiler
                         CompiledVoidTypeExpression => TokenAnalyzedType.BuiltinType,
                         CompiledPrimitiveTypeExpression => TokenAnalyzedType.BuiltinType,
                         CompiledStructTypeExpression => TokenAnalyzedType.Struct,
-                        CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameterType,
+                        CompiledUnresolvedTemplateTypeExpression => TokenAnalyzedType.TemplateParameter,
                         CompiledEnumTypeExpression => TokenAnalyzedType.Enum,
                         _ => TokenAnalyzedType.Type,
                     };
@@ -916,6 +916,21 @@ public partial class StatementCompiler
             }
 
             compiledStatement = new CompiledBreak()
+            {
+                Location = keywordCall.Location,
+            };
+            return true;
+        }
+
+        if (keywordCall.Keyword.Content == StatementKeywords.Continue)
+        {
+            if (keywordCall.Arguments.Length != 0)
+            {
+                Diagnostics.Add(DiagnosticAt.Error($"Wrong number of arguments passed to `{StatementKeywords.Continue}`: required {0} passed {keywordCall.Arguments.Length}", keywordCall));
+                return false;
+            }
+
+            compiledStatement = new CompiledContinue()
             {
                 Location = keywordCall.Location,
             };
@@ -1822,7 +1837,7 @@ public partial class StatementCompiler
         {
             localInstructionLabels.Add(new CompiledLabelDeclaration()
             {
-                Identifier = instructionLabel.Identifier.Content,
+                Definition = instructionLabel,
                 Location = instructionLabel.Location,
             });
         }
@@ -1831,7 +1846,7 @@ public partial class StatementCompiler
         {
             TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
             IsTemplate = function.Definition.IsTemplate,
-            TemplateParameters = function.Definition.Template?.Parameters ?? (function.Definition as IInContext<StructDefinition?>)?.Context?.Template?.Parameters ?? ImmutableArray<Token>.Empty,
+            TemplateParameters = function.Definition.Template?.Parameters ?? (function.Definition as IInContext<StructDefinition?>)?.Context?.Template?.Parameters ?? ImmutableArray<TemplateParameterDefinition>.Empty,
             CompiledParameters = compiledParameters.ToImmutable(),
             InstructionLabels = localInstructionLabels.ToImmutable(),
             Scopes = new(),
@@ -1996,7 +2011,7 @@ public partial class StatementCompiler
         {
             globalInstructionLabels.Add(new CompiledLabelDeclaration()
             {
-                Identifier = instructionLabel.Identifier.Content,
+                Definition = instructionLabel,
                 Location = instructionLabel.Location,
             });
         }
@@ -2005,7 +2020,7 @@ public partial class StatementCompiler
         {
             TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
             IsTemplate = false,
-            TemplateParameters = ImmutableArray<Token>.Empty,
+            TemplateParameters = ImmutableArray<TemplateParameterDefinition>.Empty,
             CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
             InstructionLabels = globalInstructionLabels.ToImmutable(),
             Scopes = new(),
@@ -2086,6 +2101,13 @@ public partial class StatementCompiler
 
         FunctionFlags topLevelFlags = default;
         Location? firstHeapUsageLocation = default;
+        CompiledStatement? manualHeapInit = null;
+
+        if (!TryGetBuiltinFunction(BuiltinFunctions.InitializeHeap, ImmutableArray<CompiledExpression>.Empty, entryFile, out FunctionQueryResult<CompiledFunctionDefinition>? heapInitFunction, out PossibleDiagnostic? heapInitFunctionError, AddCompilable))
+        {
+            heapInitFunction = null;
+        }
+
         foreach (CompiledStatement v in StatementWalker.EnumerateNodes(CompiledTopLevelStatements.Append(GeneratedFunctions.Where(v => v.Function is IExposeable exposeable && exposeable.ExposedFunctionName is not null).Select(v => v.Body)), StatementWalkerFilter.All))
         {
             FunctionFlags flags = GetStatementFlags(v, analyzed);
@@ -2094,20 +2116,34 @@ public partial class StatementCompiler
                 firstHeapUsageLocation ??= new Location(new Position(new Range<SinglePosition>(v.Location.Position.Range.Start, v.Location.Position.Range.Start), new Range<int>(v.Location.Position.AbsoluteRange.Start, v.Location.Position.AbsoluteRange.Start)), v.Location.File);
             }
             topLevelFlags |= flags;
+
+            if (heapInitFunction is not null)
+            {
+                if (v is CompiledFunctionCall compiledFunctionCall && Utils.ReferenceEquals(compiledFunctionCall.Function.Template, heapInitFunction.Function) && TemplateArgumentsEquals(compiledFunctionCall.Function.TemplateArguments, heapInitFunction.TemplateArguments))
+                {
+                    Diagnostics.Add(DiagnosticAt.Information($"Heap initialization handled manually", v));
+                    manualHeapInit = v;
+                }
+                else if (v is CompiledFunctionReference compiledFunctionReference && Utils.ReferenceEquals(compiledFunctionReference.Function.Template, heapInitFunction.Function) && TemplateArgumentsEquals(compiledFunctionReference.Function.TemplateArguments, heapInitFunction.TemplateArguments))
+                {
+                    Diagnostics.Add(DiagnosticAt.Information($"Heap initialization handled manually", v));
+                    manualHeapInit = v;
+                }
+            }
         }
 
-        if (topLevelFlags.HasFlag(FunctionFlags.AllocatesMemory) || topLevelFlags.HasFlag(FunctionFlags.DeallocatesMemory))
+        if (manualHeapInit is null && (topLevelFlags.HasFlag(FunctionFlags.AllocatesMemory) || topLevelFlags.HasFlag(FunctionFlags.DeallocatesMemory)))
         {
             if (!firstHeapUsageLocation.HasValue) throw new UnreachableException();
 
-            if (!TryGetBuiltinFunction(BuiltinFunctions.InitializeHeap, ImmutableArray<CompiledExpression>.Empty, entryFile, out FunctionQueryResult<CompiledFunctionDefinition>? result, out PossibleDiagnostic? notFoundError, AddCompilable))
+            if (heapInitFunction is null)
             {
                 Diagnostics.Add(
                     DiagnosticAt.Error($"Failed to generate heap initialization code", firstHeapUsageLocation.Value)
                     .WithSuberrors(
                         DiagnosticAt.Error($"Function with attribute `[{AttributeConstants.BuiltinIdentifier}(\"{BuiltinFunctions.InitializeHeap}\")]` not found", firstHeapUsageLocation.Value)
                         .WithSuberrors(
-                            notFoundError.ToError(firstHeapUsageLocation.Value)
+                            heapInitFunctionError!.ToError(firstHeapUsageLocation.Value)
                         )
                     )
                 );
@@ -2116,13 +2152,13 @@ public partial class StatementCompiler
             {
                 FunctionCallExpression c = new(
                     null,
-                    new PhantomToken(result.Function.Identifier, TokenType.Identifier, firstHeapUsageLocation.Value.Position),
+                    new PhantomToken(heapInitFunction.Function.Identifier, TokenType.Identifier, firstHeapUsageLocation.Value.Position),
                     null,
                     ArgumentListExpression.CreateAnonymous(TokenPair.CreateAnonymous(firstHeapUsageLocation.Value.Position, "(", ")"), entryFile),
                     entryFile
                 );
-                result.Function.AddReference(c);
-                if (CompileFunctionCall(c, ImmutableArray<CompiledExpression>.Empty, ImmutableArray<ArgumentExpression>.Empty, result, out CompiledExpression? call))
+                heapInitFunction.Function.AddReference(c);
+                if (CompileFunctionCall(c, ImmutableArray<CompiledExpression>.Empty, ImmutableArray<ArgumentExpression>.Empty, heapInitFunction, out CompiledExpression? call))
                 {
                     if (!cacheHits.Contains(call.Location.File))
                     {

@@ -100,7 +100,7 @@ public partial class StatementCompiler
             {
                 TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
                 IsTemplate = compiledFunction.Definition.IsTemplate,
-                TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<Token>.Empty,
+                TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<TemplateParameterDefinition>.Empty,
                 CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
                 InstructionLabels = ImmutableArray<CompiledLabelDeclaration>.Empty,
                 Scopes = new(),
@@ -186,7 +186,7 @@ public partial class StatementCompiler
                 {
                     TemplateArguments = templateArguments ?? ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
                     IsTemplate = compiledFunction.Definition.IsTemplate,
-                    TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<Token>.Empty,
+                    TemplateParameters = compiledFunction.Definition.Template?.Parameters ?? ImmutableArray<TemplateParameterDefinition>.Empty,
                     CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
                     InstructionLabels = ImmutableArray<CompiledLabelDeclaration>.Empty,
                     Scopes = new(),
@@ -1315,7 +1315,7 @@ public partial class StatementCompiler
         {
             localInstructionLabels.Add(new CompiledLabelDeclaration()
             {
-                Identifier = instructionLabel.Identifier.Content,
+                Definition = instructionLabel,
                 Location = instructionLabel.Location,
             });
         }
@@ -2119,11 +2119,10 @@ public partial class StatementCompiler
 
         if (Frames.Count > 0 && Frames.Last.TemplateArguments.TryGetValue(variable.Content, out CompiledTemplateArgument? templateArgument))
         {
-            SetStatementReference(variable, templateArgument);
+            SetStatementReference(variable, templateArgument.Definition);
 
             if (templateArgument is CompiledTemplateArgumentValue templateArgumentValue)
             {
-                variable.AnalyzedType = TokenAnalyzedType.ConstantName;
                 SetStatementType(variable, PrimitiveType.Create(templateArgumentValue.Value.Type));
                 templateArgumentValue.AddReference(variable);
 
@@ -2143,8 +2142,11 @@ public partial class StatementCompiler
             }
         }
 
-        if (Frames.Count > 0 && Frames.Last.TemplateParameters.TryGetValue(v => v.Content == variable.Content, out Token? templateParameter))
+        if (Frames.Count > 0 && Frames.Last.TemplateParameters.TryGetValue(v => v.Identifier.Content == variable.Content, out TemplateParameterDefinition? templateParameter))
         {
+            SetStatementReference(variable, templateParameter);
+            variable.AnalyzedType = TokenAnalyzedType.TemplateParameter;
+
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
@@ -2155,8 +2157,11 @@ public partial class StatementCompiler
             return true;
         }
 
-        if (GenericParameters.Count > 0 && GenericParameters.Last.TryGetValue(v => v.Content == variable.Content, out templateParameter))
+        if (GenericParameters.Count > 0 && GenericParameters.Last.TryGetValue(v => v.Identifier.Content == variable.Content, out templateParameter))
         {
+            SetStatementReference(variable, templateParameter);
+            variable.AnalyzedType = TokenAnalyzedType.TemplateParameter;
+
             compiledStatement = new CompiledTemplateParameterAccess()
             {
                 Parameter = templateParameter,
@@ -3196,7 +3201,7 @@ public partial class StatementCompiler
 
         return res;
     }
-    bool CompileExpression(TemplateArgumentExpressionValue expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    bool CompileExpression(TemplateArgumentExpressionValue expression, TemplateParameterDefinition? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
     {
         compiledExpression = null;
         expression.Reference = definition;
@@ -3219,7 +3224,7 @@ public partial class StatementCompiler
         };
         return true;
     }
-    bool CompileExpression(TemplateArgumentExpressionType expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    bool CompileExpression(TemplateArgumentExpressionType expression, TemplateParameterDefinition? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
     {
         compiledExpression = null;
         expression.Reference = definition;
@@ -3236,7 +3241,7 @@ public partial class StatementCompiler
         };
         return true;
     }
-    bool CompileExpression(TemplateArgumentExpression expression, Token? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
+    bool CompileExpression(TemplateArgumentExpression expression, TemplateParameterDefinition? definition, [NotNullWhen(true)] out CompiledTemplateArgument? compiledExpression)
     {
         return expression switch
         {
@@ -3245,7 +3250,7 @@ public partial class StatementCompiler
             _ => throw new UnreachableException(expression.GetType().Name),
         };
     }
-    bool CompileExpression(IReadOnlyList<TemplateArgumentExpression> expressions, IReadOnlyList<Token>? definitions, [NotNullWhen(true)] out ImmutableArray<CompiledTemplateArgument> compiledExpression)
+    bool CompileExpression(IReadOnlyList<TemplateArgumentExpression> expressions, IReadOnlyList<TemplateParameterDefinition>? definitions, [NotNullWhen(true)] out ImmutableArray<CompiledTemplateArgument> compiledExpression)
     {
         if (definitions is not null && expressions.Count != definitions.Count) throw new InternalExceptionWithoutContext();
 

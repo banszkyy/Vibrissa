@@ -1,17 +1,15 @@
-﻿using Vibrissa.Tokens;
-
-namespace Vibrissa.Parsing.AST;
+﻿namespace Vibrissa.Parsing.AST;
 
 public class TemplateDecorator : IPositioned, IDecorator
 {
     public TokenPair Brackets { get; }
-    public ImmutableArray<Token> Parameters { get; }
+    public ImmutableArray<TemplateParameterDefinition> Parameters { get; }
 
     public Position Position =>
         new Position(Parameters.As<IPositioned>().DefaultIfEmpty(Brackets))
         .Union(Brackets);
 
-    public TemplateDecorator(TokenPair brackets, ImmutableArray<Token> parameters)
+    public TemplateDecorator(TokenPair brackets, ImmutableArray<TemplateParameterDefinition> parameters)
     {
         Brackets = brackets;
         Parameters = parameters;
@@ -22,7 +20,7 @@ public class TemplateDecorator : IPositioned, IDecorator
         index = -1;
         for (int i = 0; i < Parameters.Length; i++)
         {
-            if (Parameters[i].Content == templateArgumentName)
+            if (Parameters[i].Identifier.Content == templateArgumentName)
             {
                 index = i;
                 return true;

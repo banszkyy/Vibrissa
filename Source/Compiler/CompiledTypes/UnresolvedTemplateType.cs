@@ -1,26 +1,24 @@
 ﻿using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
-using Vibrissa.Tokens;
 
 namespace Vibrissa.Compiler;
 
 public class UnresolvedTemplateType : GeneralType,
     IEquatable<UnresolvedTemplateType>,
-    IReferenceableTo<Token>
+    IReferenceableTo<TemplateParameterDefinition>
 {
-    public string Identifier { get; }
-    public Token Definition { get; }
+    public string Identifier => Definition.Identifier.Content;
+    public TemplateParameterDefinition Definition { get; }
     public Uri File { get; }
 
-    Token? IReferenceableTo<Token>.Reference
+    TemplateParameterDefinition? IReferenceableTo<TemplateParameterDefinition>.Reference
     {
         get => Definition;
         set => throw new InvalidOperationException();
     }
 
-    public UnresolvedTemplateType(Token definition, Uri originalFile)
+    public UnresolvedTemplateType(TemplateParameterDefinition definition, Uri originalFile)
     {
-        Identifier = definition.Content;
         Definition = definition;
         File = originalFile;
     }

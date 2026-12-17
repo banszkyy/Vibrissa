@@ -285,6 +285,7 @@ public static partial class StatementWalker
                 break;
             }
             case CompiledBreak: break;
+            case CompiledContinue: break;
             case CompiledGoto v:
             {
                 foreach (CompiledStatement w in EnumerateNodes(v.Value, predicate, options)) yield return w;

@@ -32,7 +32,7 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
         if (@struct.Definition.Template is not null)
         {
             TemplateArguments = @struct.Definition.Template.Parameters
-                .Select(v => new KeyValuePair<string, CompiledTemplateArgument>(v.Content, new CompiledTemplateArgumentType()
+                .Select(v => new KeyValuePair<string, CompiledTemplateArgument>(v.Identifier.Content, new CompiledTemplateArgumentType()
                 {
                     Value = new UnresolvedTemplateType(v, originalFile),
                     Definition = v,
@@ -56,7 +56,7 @@ public class CompiledStructTypeExpression : CompiledTypeExpression,
             { throw new InternalExceptionWithoutContext($"Wrong number of template arguments defined: expected {@struct.Definition.Template.Parameters.Length} passed {templateArguments.Count}"); }
 
             for (int i = 0; i < @struct.Definition.Template.Parameters.Length; i++)
-            { result.Add(@struct.Definition.Template.Parameters[i].Content, templateArguments[i]); }
+            { result.Add(@struct.Definition.Template.Parameters[i].Identifier.Content, templateArguments[i]); }
 
             TemplateArguments = result.ToImmutableDictionary();
         }

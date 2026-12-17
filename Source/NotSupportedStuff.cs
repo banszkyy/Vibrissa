@@ -2,6 +2,8 @@
 global using MemberNotNullWhenAttribute = System.Runtime.CompilerServices.MemberNotNullWhenAttribute_;
 global using Lock = _Lock;
 using System.Threading;
+using System.Reflection;
+using System.Linq.Expressions;
 
 [assembly: SuppressMessage("Design", "CS8604")]
 [assembly: SuppressMessage("Design", "CS8632")]
@@ -23,7 +25,25 @@ namespace System.Runtime.InteropServices
 {
     static class CollectionsMarshal
     {
-        public static Span<T> AsSpan<T>(List<T> values) => values.ToArray();
+        static class Accessor<T>
+        {
+            public static readonly Func<List<T>, T[]> GetItems = Build();
+
+            static Func<List<T>, T[]> Build()
+            {
+                FieldInfo field = typeof(List<T>).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?? throw new MissingFieldException(typeof(List<T>).FullName, "_items");
+
+                ParameterExpression param = Expression.Parameter(typeof(List<T>), "list");
+                return Expression.Lambda<Func<List<T>, T[]>>(Expression.Field(param, field), param).Compile();
+            }
+        }
+
+        public static Span<T> AsSpan<T>(List<T> list)
+        {
+            if (list is null) throw new ArgumentNullException(nameof(list));
+            return new Span<T>(Accessor<T>.GetItems(list), 0, list.Count);
+        }
     }
 }
 

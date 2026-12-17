@@ -609,7 +609,7 @@ public partial class StatementCompiler
             for (int i = 0; i < checkCount; i++)
             {
                 CompiledTemplateArgument passed = query.TemplateArguments.Value[i];
-                _templateArguments![function.Definition.Template!.Parameters[i].Content] = passed;
+                _templateArguments![function.Definition.Template!.Parameters[i].Identifier.Content] = passed;
             }
         }
 
@@ -860,7 +860,7 @@ public partial class StatementCompiler
 
                 for (int i = 0; i < v.Struct.Definition.Template.Parameters.Length; i++)
                 {
-                    string typeParamName = v.Struct.Definition.Template.Parameters[i].Content;
+                    string typeParamName = v.Struct.Definition.Template.Parameters[i].Identifier.Content;
                     CompiledTemplateArgument typeParamValue = w.TemplateArguments[typeParamName];
 
                     if (templateArguments.TryGetValue(typeParamName, out CompiledTemplateArgument? addedTemplateParameter))
@@ -886,14 +886,14 @@ public partial class StatementCompiler
                 {
                     error = new PossibleDiagnostic($"Type `{passed}` is not the same as `{defined}`");
 
-                    if (templateArguments.ContainsKey(templateParameterAccess.Parameter.Content))
+                    if (templateArguments.ContainsKey(templateParameterAccess.Parameter.Identifier.Content))
                     { return false; }
                     throw new NotImplementedException($"This should not be a template parameter");
                 }
 
                 if (w.Length is not CompiledConstantValue constantValue) return true;
 
-                string typeParamName = templateParameterAccess.Parameter.Content;
+                string typeParamName = templateParameterAccess.Parameter.Identifier.Content;
                 CompiledTemplateArgument typeParamValue = new CompiledTemplateArgumentValue()
                 {
                     Definition = templateParameterAccess.Parameter,

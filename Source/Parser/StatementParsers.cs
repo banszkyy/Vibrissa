@@ -81,6 +81,12 @@ public sealed partial class Parser
             return true;
         }
 
+        if (ExpectKeywordCall(StatementKeywords.Continue, 0, out KeywordCallStatement? keywordCallContinue, diagnostics))
+        {
+            statement = keywordCallContinue;
+            return true;
+        }
+
         if (ExpectKeywordCall(StatementKeywords.Delete, 1, out KeywordCallStatement? keywordCallDelete, diagnostics))
         {
             statement = keywordCallDelete;
@@ -652,6 +658,8 @@ public sealed partial class Parser
         instructionLabel = null;
         ParseRestorePoint savepoint = SavePoint();
 
+        ImmutableArray<AttributeDecorator> attributes = ExpectAttributes();
+
         if (!ExpectIdentifier(out Token? identifier))
         {
             diagnostics.Add(0, DiagnosticAt.Error($"Expected identifier for instruction label definition", CurrentLocation, false));
@@ -669,6 +677,7 @@ public sealed partial class Parser
         identifier.AnalyzedType = TokenAnalyzedType.InstructionLabel;
 
         instructionLabel = new InstructionLabelDeclaration(
+            attributes,
             identifier,
             colon,
             File

@@ -1,12 +1,12 @@
-using Vibrissa.Tokens;
+using Vibrissa.Parsing.AST;
 
 namespace Vibrissa.Compiler;
 
 public class CompiledTemplateParameterAccess : CompiledConstantAccess
 {
-    public required Token Parameter { get; init; }
+    public required TemplateParameterDefinition Parameter { get; init; }
 
-    public override string ToString() => $"{Parameter.Content}";
+    public override string ToString() => $"{Parameter.Identifier}";
 
     public override bool SameAs(CompiledConstantAccess other) => false; // TODO
 }

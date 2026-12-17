@@ -6,22 +6,21 @@ namespace Vibrissa.Compiler;
 
 public class CompiledUnresolvedTemplateTypeExpression : CompiledTypeExpression,
     IEquatable<CompiledUnresolvedTemplateTypeExpression>,
-    IReferenceableTo<Token>
+    IReferenceableTo<TemplateParameterDefinition>
 {
-    public string Identifier { get; }
-    public Token Definition { get; }
+    public string Identifier => Definition.Identifier.Content;
+    public TemplateParameterDefinition Definition { get; }
     public Uri File { get; }
 
-    Token? IReferenceableTo<Token>.Reference
+    TemplateParameterDefinition? IReferenceableTo<TemplateParameterDefinition>.Reference
     {
         get => Definition;
         set => throw new InvalidOperationException();
     }
 
     [SetsRequiredMembers]
-    public CompiledUnresolvedTemplateTypeExpression(Token definition, Uri originalFile, Location location) : base(location)
+    public CompiledUnresolvedTemplateTypeExpression(TemplateParameterDefinition definition, Uri originalFile, Location location) : base(location)
     {
-        Identifier = definition.Content;
         Definition = definition;
         File = originalFile;
     }
@@ -50,7 +49,7 @@ public class CompiledUnresolvedTemplateTypeExpression : CompiledTypeExpression,
     public override string ToString() => Identifier;
 
     public static CompiledUnresolvedTemplateTypeExpression CreateAnonymous(UnresolvedTemplateType type, ILocated location) => new(
-        new PhantomToken(type.Identifier),
+        new TemplateParameterDefinition(new PhantomToken(type.Identifier), type.File),
         type.File,
         location.Location
     );

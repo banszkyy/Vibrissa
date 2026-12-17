@@ -31,11 +31,6 @@ public class InstructionLabel
 
 record struct CompiledScope(ImmutableArray<CompiledCleanup> Variables, bool IsFunction);
 
-class GeneratedInstructionLabel : IHaveInstructionOffset
-{
-
-}
-
 class GeneratedVariable
 {
     public int MemoryAddress { get; set; }
@@ -194,7 +189,6 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
     readonly ImmutableArray<IExternalFunction> ExternalFunctions;
     readonly List<(ExternalFunctionScopedSync Function, ExternalFunctionScopedSyncCallback Reference)> GeneratedUnmanagedFunctions = new();
-    readonly Dictionary<CompiledLabelDeclaration, GeneratedInstructionLabel> GeneratedInstructionLabels = new();
     readonly Dictionary<CompiledVariableDefinition, GeneratedVariable> GeneratedVariables = new();
     readonly List<TemplateInstance<ICompiledFunctionDefinition>> GeneratedFunctions = new();
 
@@ -203,6 +197,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
     readonly Stack<ControlFlowFrame> ReturnInstructions;
     readonly Stack<ControlFlowFrame> BreakInstructions;
+    readonly Stack<ControlFlowFrame> ContinueInstructions;
 
     readonly BytecodeEmitter Code;
 
@@ -265,6 +260,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         CleanupStack2 = new();
         ReturnInstructions = new();
         BreakInstructions = new();
+        ContinueInstructions = new();
         UndefinedFunctionOffsets = new();
         Settings = settings;
         Registers = new(this);

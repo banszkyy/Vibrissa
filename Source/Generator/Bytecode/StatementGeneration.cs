@@ -20,6 +20,12 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         label = Code.DefineLabel();
+
+        if (definition.Template is IExposeable exposeable && exposeable.ExposedFunctionName is not null)
+        {
+            label.Keep = true;
+        }
+
         DefinitionLabels.Add((definition, label));
         return label;
     }
@@ -370,12 +376,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
     {
         foreach (ControlFlowFrame v in ReturnInstructions) v.IsSkipping = false;
         foreach (ControlFlowFrame v in BreakInstructions) v.IsSkipping = false;
+        foreach (ControlFlowFrame v in ContinueInstructions) v.IsSkipping = false;
 
-        if (!GeneratedInstructionLabels.TryGetValue(instructionLabel, out GeneratedInstructionLabel? generatedInstructionLabel))
-        {
-            generatedInstructionLabel = GeneratedInstructionLabels[instructionLabel] = new();
-        }
-        Code.MarkLabel(LabelForDefinition(TemplateInstance.New(generatedInstructionLabel, null)));
+        Code.MarkLabel(LabelForDefinition(TemplateInstance.New(instructionLabel, null)));
     }
     void GenerateCodeForStatement(CompiledReturn keywordCall)
     {
@@ -458,6 +461,17 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
         ReturnInstructions.Last.IsSkipping = true;
         Code.Emit(Opcode.Jump, BreakInstructions.Last.Label.Relative());
+    }
+    void GenerateCodeForStatement(CompiledContinue keywordCall)
+    {
+        if (ContinueInstructions.Count == 0)
+        {
+            Diagnostics.Add(DiagnosticAt.Error($"The keyword `{StatementKeywords.Continue}` does not available in the current context", keywordCall));
+            return;
+        }
+
+        ReturnInstructions.Last.IsSkipping = true;
+        Code.Emit(Opcode.Jump, ContinueInstructions.Last.Label.Relative());
     }
     void GenerateCodeForStatement(CompiledDelete compiledDelete)
     {
@@ -1369,17 +1383,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
     }
     void GenerateCodeForStatement(CompiledLabelReference labelRef)
     {
-        InstructionLabel label;
-
-        if (!GeneratedInstructionLabels.TryGetValue(labelRef.InstructionLabel, out GeneratedInstructionLabel? instructionLabel))
-        {
-            instructionLabel = GeneratedInstructionLabels[labelRef.InstructionLabel] = new();
-            label = LabelForDefinition(TemplateInstance.New(instructionLabel, null));
-        }
-        else
-        {
-            label = LabelForDefinition(TemplateInstance.New(instructionLabel, null));
-        }
+        InstructionLabel label = LabelForDefinition(TemplateInstance.New(labelRef.InstructionLabel, null));
 
         Push(label.Absolute());
     }
@@ -1435,6 +1439,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         BreakInstructions.Push(new ControlFlowFrame(endLabel));
+        ContinueInstructions.Push(new ControlFlowFrame(conditionOffset));
 
         GenerateCodeForStatement(block, true);
 
@@ -1450,6 +1455,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
         AddComment("}");
 
         BreakInstructions.Pop();
+        ContinueInstructions.Pop();
     }
     void GenerateCodeForStatement(CompiledForLoop forLoop)
     {
@@ -1463,9 +1469,9 @@ public partial class CodeGeneratorForMain : CodeGenerator
             GenerateCodeForStatement(forLoop.Initialization);
         }
 
-        InstructionLabel conditionOffsetFor = Code.MarkLabel();
-
+        InstructionLabel conditionLabel = Code.MarkLabel();
         InstructionLabel endLabel = Code.DefineLabel();
+        InstructionLabel stepLabel = Code.DefineLabel();
 
         if (forLoop.Condition is not null)
         {
@@ -1474,8 +1480,10 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         BreakInstructions.Push(new ControlFlowFrame(endLabel));
+        ContinueInstructions.Push(new ControlFlowFrame(forLoop.Step is null ? conditionLabel : stepLabel));
         GenerateCodeForStatement(forLoop.Body);
 
+        Code.MarkLabel(stepLabel);
         if (forLoop.Step is not null)
         {
             AddComment("For-loop expression");
@@ -1483,13 +1491,16 @@ public partial class CodeGeneratorForMain : CodeGenerator
         }
 
         AddComment("Jump back");
-        Code.Emit(Opcode.Jump, conditionOffsetFor.Relative());
+        Code.Emit(Opcode.Jump, conditionLabel.Relative());
 
         ReturnInstructions.Last.IsSkipping = false;
 
         Code.MarkLabel(endLabel);
 
         OnScopeExit(forLoop.Location.Position.After(), forLoop.Location.File, scope);
+
+        BreakInstructions.Pop();
+        ContinueInstructions.Pop();
 
         AddComment("}");
     }
@@ -1517,6 +1528,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
                 ReturnInstructions.Last.IsSkipping = false;
                 if (BreakInstructions.Count > 0) BreakInstructions.Last.IsSkipping = false;
+                if (ContinueInstructions.Count > 0) ContinueInstructions.Last.IsSkipping = false;
 
                 AddComment("}");
 
@@ -1532,6 +1544,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
                 ReturnInstructions.Last.IsSkipping = false;
                 if (BreakInstructions.Count > 0) BreakInstructions.Last.IsSkipping = false;
+                if (ContinueInstructions.Count > 0) ContinueInstructions.Last.IsSkipping = false;
 
                 AddComment("}");
 
@@ -2188,7 +2201,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
         {
             if (Settings.Optimizations.HasFlag(GeneratorOptimizationSettings.TrimReturnBreak) &&
                 ((ReturnInstructions.Count > 0 && ReturnInstructions.Last.IsSkipping) ||
-                (BreakInstructions.Count > 0 && BreakInstructions.Last.IsSkipping)) &&
+                (BreakInstructions.Count > 0 && BreakInstructions.Last.IsSkipping) ||
+                (ContinueInstructions.Count > 0 && ContinueInstructions.Last.IsSkipping)) &&
                 !StatementCompiler.Visit(v).Any(v => v is CompiledLabelDeclaration))
             {
                 continue;
@@ -2213,6 +2227,7 @@ public partial class CodeGeneratorForMain : CodeGenerator
             case CompiledReturn v: GenerateCodeForStatement(v); break;
             case CompiledCrash v: GenerateCodeForStatement(v); break;
             case CompiledBreak v: GenerateCodeForStatement(v); break;
+            case CompiledContinue v: GenerateCodeForStatement(v); break;
             case CompiledDelete v: GenerateCodeForStatement(v); break;
             case CompiledGoto v: GenerateCodeForStatement(v); break;
             case CompiledSetter v: GenerateCodeForValueSetter(v); break;
@@ -2924,11 +2939,6 @@ public partial class CodeGeneratorForMain : CodeGenerator
         InstructionLabel label = LabelForDefinition(TemplateInstance.New(function, templateArguments));
         Code.MarkLabel(label);
 
-        if (function is IExposeable exposeable && exposeable.ExposedFunctionName is not null)
-        {
-            label.Keep = true;
-        }
-
         CurrentContext = function;
         InFunction = true;
         FunctionFlags functionFlags;
@@ -3354,6 +3364,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
             });
         }
 
+        int topLevelStackSize = ScopeSizes.Last + (int)((InstructionOperand)Register.BasePointer).BitWidth;
+
         GenerateCodeForTopLevelStatements(compilerResult.Statements);
 
         if (HasCapturedGlobalVariables)
@@ -3447,6 +3459,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
         });
 
         Dictionary<string, ExposedFunction> exposedFunctions = new();
+        Dictionary<string, int> exposedLabels = new();
+
         if (!compilerResult.IsExpression)
         {
             foreach (CompiledFunctionDefinition f in compilerResult.FunctionDefinitions)
@@ -3473,6 +3487,22 @@ public partial class CodeGeneratorForMain : CodeGenerator
 
                 exposedFunctions[f.ExposedFunctionName] = new(f.ExposedFunctionName, returnValueSize, label.Address, argumentsSize, e.Flags);
             }
+
+            foreach (CompiledStatement? v in compilerResult.Statements.Append(compilerResult.Functions.Select(v => v.Body)))
+            {
+                if (v is CompiledLabelDeclaration labelDeclaration
+                    && labelDeclaration.Definition.ExposedFunctionName is not null)
+                {
+                    InstructionLabel label = LabelForDefinition(TemplateInstance.New(labelDeclaration, null));
+                    if (!label.IsMarked)
+                    {
+                        Diagnostics.Add(DiagnosticAt.Internal($"Exposed label `{labelDeclaration.Identifier}` was not compiled", labelDeclaration.Definition.Identifier, labelDeclaration.Definition.File));
+                        continue;
+                    }
+
+                    exposedLabels[labelDeclaration.Definition.ExposedFunctionName] = label.Address;
+                }
+            }
         }
 
         return new BytecodeGeneratorResult()
@@ -3484,9 +3514,11 @@ public partial class CodeGeneratorForMain : CodeGenerator
             CompiledOperators = compilerResult.OperatorDefinitions,
             CompiledGeneralFunctions = compilerResult.GeneralFunctionDefinitions,
             ExposedFunctions = exposedFunctions.ToFrozenDictionary(),
+            ExposedLabels = exposedLabels.ToFrozenDictionary(),
             GeneratedUnmanagedFunctions = GeneratedUnmanagedFunctions.ToImmutableArray(v => v.Function),
             GeneratedUnmanagedFunctionReferences = GeneratedUnmanagedFunctions.ToImmutableArray(v => v.Reference),
             ILGeneratorBuilders = ILGenerator?.Builders?.ToImmutableArray() ?? ImmutableArray<string>.Empty,
+            TopLevelStackSize = topLevelStackSize,
         };
     }
 }

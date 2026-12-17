@@ -78,7 +78,7 @@ public static partial class Stringifier
         if (signature.Definition.Template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(signature.Definition.Template.Parameters, (v, _, _) => builder.Append(v.Content));
+            builder.AppendJoin(signature.Definition.Template.Parameters, (v, _, _) => builder.Append(v.Identifier.Content));
             builder.Append('>');
         }
         builder.Append('(');
@@ -143,7 +143,7 @@ public static partial class Stringifier
         if (@struct.Definition.Template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(@struct.Definition.Template.Parameters, (v, _, _) => builder.Append(v.Content));
+            builder.AppendJoin(@struct.Definition.Template.Parameters, (v, _, _) => builder.Append(v.Identifier.Content));
             builder.Append('>');
         }
         builder.NewLine();

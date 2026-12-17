@@ -422,13 +422,13 @@ public sealed partial class Parser
 
             if (!ExpectOperator("=", out Token? @operator) && !ExpectOperator(CompoundAssignmentOperators, out @operator))
             {
-                @operator = new MissingToken(TokenType.Operator, lastPosition.After(), "=");
+                @operator = new MissingToken(TokenType.Operator, memberIdentifier.Position.After(), "=");
                 Diagnostics.Add(DiagnosticAt.Error("Expected operator or `}`", @operator, File, false));
             }
 
             if (!ExpectAnyExpression(out Expression? value))
             {
-                value = new MissingExpression(lastPosition.After(), File);
+                value = new MissingExpression(@operator.Position.After(), File);
                 Diagnostics.Add(DiagnosticAt.Error("Expected expression or `}`", value, false));
             }
 
@@ -469,17 +469,12 @@ public sealed partial class Parser
         if (!ExpectIdentifier(out Token? fieldName))
         {
             fieldName = new MissingToken(TokenType.Identifier, tokenDot.Position.After());
-            fieldAccessor = new FieldExpression(
-                prevStatement,
-                fieldName,
-                File
-            );
             Diagnostics.Add(DiagnosticAt.Error("Expected a symbol after `.`", fieldName, File, false));
-            return true;
         }
 
         fieldAccessor = new FieldExpression(
             prevStatement,
+            tokenDot,
             fieldName,
             File
         );

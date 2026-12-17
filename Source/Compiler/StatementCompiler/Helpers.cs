@@ -49,7 +49,7 @@ public partial class StatementCompiler
 
     readonly List<(ImmutableArray<Statement> Statements, Uri File)> TopLevelStatements = new();
 
-    readonly Stack<ImmutableArray<Token>> GenericParameters = new();
+    readonly Stack<ImmutableArray<TemplateParameterDefinition>> GenericParameters = new();
     readonly ImmutableArray<UserDefinedAttribute> UserDefinedAttributes;
     readonly ImmutableHashSet<string> PreprocessorVariables;
     readonly ImmutableArray<CompiledStatement>.Builder CompiledTopLevelStatements = ImmutableArray.CreateBuilder<CompiledStatement>();
@@ -1425,20 +1425,22 @@ public partial class StatementCompiler
             {
                 if (!IsLValue(value, out PossibleDiagnostic? lvalueError))
                 {
-                    error = new PossibleDiagnostic($"Can't cast `{value.Type}` to `{definitionRefType.To}`", value, lvalueError);
-                    return false;
+                    error = lvalueError;
+                    goto fail;
                 }
-
-                assignedValue = new CompiledGetReference()
+                else
                 {
-                    Of = value,
-                    Location = value.Location,
-                    SaveValue = true,
-                    Type = new ReferenceType(value.Type),
-                };
-                castLevel = CastLevel.GotReferenceOf;
-                if (subcastLevel < castLevel) castLevel = subcastLevel;
-                return true;
+                    assignedValue = new CompiledGetReference()
+                    {
+                        Of = value,
+                        Location = value.Location,
+                        SaveValue = true,
+                        Type = new ReferenceType(value.Type),
+                    };
+                    castLevel = CastLevel.GotReferenceOf;
+                    if (subcastLevel < castLevel) castLevel = subcastLevel;
+                    return true;
+                }
             }
             else
             {
@@ -1487,7 +1489,7 @@ public partial class StatementCompiler
 
                 if (sourceFunctionType.HasClosure && !targetFunctionType.HasClosure)
                 {
-                    error = new($"Can't convert `{sourceFunctionType}` to `{targetFunctionType}` because it would lose the closure", value);
+                    error = new($"Cannot assign `{sourceFunctionType}` to `{targetFunctionType}` because it would lose it's closure", value);
                     return false;
                 }
 
@@ -1525,17 +1527,18 @@ public partial class StatementCompiler
                     {
                         if (arrayType.Length is null)
                         {
-                            error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{stringInstance.Value.Length}`) to array `{destination}` (with a non-constant length)", stringInstance);
+                            error = new($"Cannot assign string literal `{stringInstance.Value}` (length of `{stringInstance.Value.Length}`) to `{destination}` (with a non-constant length)", stringInstance);
                             return false;
                         }
 
                         if (!arrayType.Length.SameAs(CompiledValue.CreateUnsafe(stringInstance.Value.Length, ArrayLengthType)))
                         {
-                            error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{stringInstance.Value.Length}`) to array `{destination}` (length of `{arrayType.Length}`)", stringInstance);
+                            error = new($"Cannot assign string literal `{stringInstance.Value}` (length of `{stringInstance.Value.Length}`) to `{destination}` (length of `{arrayType.Length}`)", stringInstance);
                             return false;
                         }
                     }
 
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledString()
                     {
                         Allocator = stringInstance.Allocator,
@@ -1545,7 +1548,6 @@ public partial class StatementCompiler
                         Type = destination,
                         Value = stringInstance.Value,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
 
@@ -1560,17 +1562,18 @@ public partial class StatementCompiler
                     {
                         if (arrayType.Length is null)
                         {
-                            error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{byteCount}`) to array `{destination}` (with a non-constant length)", stringInstance);
+                            error = new($"Cannot assign string literal `{stringInstance.Value}` (length of `{byteCount}`) to `{destination}` (with a non-constant length)", stringInstance);
                             return false;
                         }
 
                         if (!arrayType.Length.SameAs(CompiledValue.CreateUnsafe(byteCount, ArrayLengthType)))
                         {
-                            error = new($"Can't cast literal value `{stringInstance.Value}` (length of `{byteCount}`) to array `{destination}` (length of `{arrayType.Length}`)", stringInstance);
+                            error = new($"Cannot assign string literal `{stringInstance.Value}` (length of `{byteCount}`) to `{destination}` (length of `{arrayType.Length}`)", stringInstance);
                             return false;
                         }
                     }
 
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledString()
                     {
                         Allocator = stringInstance.Allocator,
@@ -1580,7 +1583,6 @@ public partial class StatementCompiler
                         Type = destination,
                         Value = stringInstance.Value,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
 
@@ -1589,6 +1591,7 @@ public partial class StatementCompiler
                     && pointerType1.To.Is(out ArrayType? arrayType2)
                     && IsAssignable(arrayType1.Of, arrayType2.Of, out _, out _, templateArguments, ImmediateTypeContext.None))
                 {
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledStackString()
                     {
                         IsUTF8 = arrayType2.Of.SameAs(PrimitiveTypeKind.U8),
@@ -1604,7 +1607,6 @@ public partial class StatementCompiler
                         SaveValue = value.SaveValue,
                         IsNullTerminated = true,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
 
@@ -1617,32 +1619,41 @@ public partial class StatementCompiler
                 {
                     if (destArrayType.Length is null)
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to stack array `{destination}` (without length)", stackStringInstance);
+                        error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to `{destination}` (without length)", stackStringInstance);
                         return false;
                     }
 
                     if (destArrayType.Length is null)
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to stack array `{destination}` (with a non-constant length)", stackStringInstance);
+                        error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to `{destination}` (with a non-constant length)", stackStringInstance);
                         return false;
                     }
+
+                    bool isNullTerminated = false;
 
                     if (!destArrayType.Length.SameAs(CompiledValue.CreateUnsafe(stackStringInstance.Value.Length, ArrayLengthType)))
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to stack array `{destination}` (length of `{destArrayType.Length}`)", stackStringInstance);
-                        return false;
+                        if (!destArrayType.Length.SameAs(CompiledValue.CreateUnsafe(stackStringInstance.Value.Length + 1, ArrayLengthType)))
+                        {
+                            error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{stackStringInstance.Value.Length}`) to `{destination}` (length of `{destArrayType.Length}`)", stackStringInstance);
+                            return false;
+                        }
+                        else
+                        {
+                            isNullTerminated = true;
+                        }
                     }
 
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledStackString()
                     {
                         Value = stackStringInstance.Value,
-                        IsNullTerminated = false,
+                        IsNullTerminated = isNullTerminated,
                         IsUTF8 = false,
                         Type = destination,
                         Location = stackStringInstance.Location,
                         SaveValue = stackStringInstance.SaveValue,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
 
@@ -1652,32 +1663,41 @@ public partial class StatementCompiler
 
                     if (destArrayType2.Length is null)
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{bytes.Length}`) to stack array `{destination}` (without length)", stackStringInstance);
+                        error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{bytes.Length}`) to `{destination}` (without length)", stackStringInstance);
                         return false;
                     }
 
                     if (destArrayType2.Length is null)
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{bytes.Length}`) to stack array `{destination}` (with a non-constant length)", stackStringInstance);
+                        error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{bytes.Length}`) to `{destination}` (with a non-constant length)", stackStringInstance);
                         return false;
                     }
+
+                    bool isNullTerminated = false;
 
                     if (!destArrayType2.Length.SameAs(CompiledValue.CreateUnsafe(bytes.Length, ArrayLengthType)))
                     {
-                        error = new($"Can't cast literal value `{stackStringInstance.Value}` (length of `{bytes.Length}`) to stack array `{destination}` (length of `{destArrayType2.Length}`)", stackStringInstance);
-                        return false;
+                        if (!destArrayType2.Length.SameAs(CompiledValue.CreateUnsafe(bytes.Length + 1, ArrayLengthType)))
+                        {
+                            error = new($"Cannot assign string literal `{stackStringInstance.Value}` (length of `{bytes.Length}`) to `{destination}` (length of `{destArrayType2.Length}`)", stackStringInstance);
+                            return false;
+                        }
+                        else
+                        {
+                            isNullTerminated = true;
+                        }
                     }
 
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledStackString()
                     {
                         Value = stackStringInstance.Value,
-                        IsNullTerminated = false,
+                        IsNullTerminated = isNullTerminated,
                         IsUTF8 = true,
                         Type = destination,
                         Location = stackStringInstance.Location,
                         SaveValue = stackStringInstance.SaveValue,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
 
@@ -1688,13 +1708,6 @@ public partial class StatementCompiler
             {
                 if (constantValue.Value.TryCast(destination, out CompiledValue assignedConstValue))
                 {
-                    assignedValue = new CompiledConstantValue()
-                    {
-                        Value = assignedConstValue,
-                        Type = destination,
-                        Location = value.Location,
-                        SaveValue = value.SaveValue,
-                    };
                     if (constantValue.Type.SameAs(destination))
                     {
                         castLevel = CastLevel.LiteralTypeAdjusting;
@@ -1703,6 +1716,13 @@ public partial class StatementCompiler
                     {
                         castLevel = CastLevel.ConstantCasting;
                     }
+                    assignedValue = new CompiledConstantValue()
+                    {
+                        Value = assignedConstValue,
+                        Type = destination,
+                        Location = value.Location,
+                        SaveValue = value.SaveValue,
+                    };
                     return true;
                 }
 
@@ -1712,6 +1732,7 @@ public partial class StatementCompiler
             case CompiledBinaryOperatorCall binaryOperatorCall:
                 if (value.Type.SameAs(destination))
                 {
+                    castLevel = CastLevel.OperatorTypeAdjusting;
                     assignedValue = new CompiledBinaryOperatorCall()
                     {
                         Left = binaryOperatorCall.Left,
@@ -1721,7 +1742,6 @@ public partial class StatementCompiler
                         SaveValue = binaryOperatorCall.SaveValue,
                         Location = binaryOperatorCall.Location,
                     };
-                    castLevel = CastLevel.OperatorTypeAdjusting;
                     return true;
                 }
                 break;
@@ -1729,6 +1749,7 @@ public partial class StatementCompiler
             case CompiledSizeof sizeOf:
                 if (value.Type.SameAs(destination))
                 {
+                    castLevel = CastLevel.LiteralTypeAdjusting;
                     assignedValue = new CompiledSizeof()
                     {
                         Of = sizeOf.Of,
@@ -1736,7 +1757,6 @@ public partial class StatementCompiler
                         Location = sizeOf.Location,
                         SaveValue = sizeOf.SaveValue,
                     };
-                    castLevel = CastLevel.LiteralTypeAdjusting;
                     return true;
                 }
                 break;
@@ -1754,10 +1774,11 @@ public partial class StatementCompiler
 
                 if (packSize != destSize)
                 {
-                    error = new($"Can't cast pack of size {packSize} bytes to type `{destination}` of size {destSize} bytes implicitly", value);
+                    error = new($"Cannot assign pack of size {packSize} bytes to type `{destination}` of size {destSize} bytes", value);
                     return false;
                 }
 
+                castLevel = CastLevel.Assignable;
                 assignedValue = new CompiledReinterpretation()
                 {
                     Value = pack,
@@ -1768,12 +1789,44 @@ public partial class StatementCompiler
                 };
                 return true;
 
+            case CompiledList list:
+            {
+                if (destination is ArrayType arrayType)
+                {
+                    castLevel = CastLevel.LiteralTypeAdjusting;
+                    List<CompiledExpression> values = new(list.Values.Length);
+                    foreach (var item in list.Values)
+                    {
+                        if (!IsAssignable(item, arrayType.Of, out var assignedItem, out var itemError, out var itemCastLevel, templateArguments, ImmediateTypeContext.None))
+                        {
+                            error = itemError;
+                            return false;
+                        }
+
+                        if (itemCastLevel < castLevel) castLevel = itemCastLevel;
+                        values.Add(assignedItem);
+                    }
+
+                    assignedValue = new CompiledList()
+                    {
+                        Values = values.ToImmutableArray(),
+                        Type = destination,
+                        Location = list.Location,
+                        SaveValue = list.SaveValue,
+                    };
+                    return true;
+                }
+                break;
+            }
+
             case CompiledTemplateParameterAccess:
                 castLevel = CastLevel.Fine;
                 return true;
         }
 
-        error = new($"Can't cast `{value.Type}` to `{destination}` implicitly", value, error);
+    fail:
+
+        error = new($"Cannot assign assign value of type `{value.Type}` to `{destination}`", value, error);
         return false;
     }
 
@@ -2403,6 +2456,25 @@ public partial class StatementCompiler
         error = null;
         return true;
     }
+    static bool Inline(CompiledList statement, InlineContext context, out CompiledExpression inlined, [NotNullWhen(false)] out DiagnosticAt? error)
+    {
+        inlined = statement;
+        ImmutableArray<CompiledExpression>.Builder result = ImmutableArray.CreateBuilder<CompiledExpression>(statement.Values.Length);
+        foreach (CompiledExpression item in statement.Values)
+        {
+            if (!Inline(item, context, out CompiledExpression? inlinedItem, out error)) return false;
+            result.Add(inlinedItem);
+        }
+        inlined = new CompiledList()
+        {
+            Values = result.MoveToImmutable(),
+            Type = statement.Type,
+            Location = statement.Location,
+            SaveValue = statement.SaveValue,
+        };
+        error = null;
+        return true;
+    }
     static bool Inline(CompiledInitializationItem statement, InlineContext context, out CompiledInitializationItem inlined, [NotNullWhen(false)] out DiagnosticAt? error)
     {
         inlined = statement;
@@ -2618,6 +2690,12 @@ public partial class StatementCompiler
         error = null;
         return true;
     }
+    static bool Inline(CompiledContinue statement, InlineContext context, out CompiledStatement inlined, [NotNullWhen(false)] out DiagnosticAt? error)
+    {
+        inlined = statement;
+        error = null;
+        return true;
+    }
     static bool Inline(CompiledDelete statement, InlineContext context, out CompiledStatement inlined, [NotNullWhen(false)] out DiagnosticAt? error)
     {
         inlined = statement;
@@ -2799,6 +2877,7 @@ public partial class StatementCompiler
             case CompiledReturn v: return Inline(v, context, out inlined, out error);
             case CompiledCrash v: return Inline(v, context, out inlined, out error);
             case CompiledBreak v: return Inline(v, context, out inlined, out error);
+            case CompiledContinue v: return Inline(v, context, out inlined, out error);
             case CompiledDelete v: return Inline(v, context, out inlined, out error);
             case CompiledGoto v: return Inline(v, context, out inlined, out error);
             case CompiledSetter v: return Inline(v, context, out inlined, out error);
@@ -2860,6 +2939,7 @@ public partial class StatementCompiler
             CompiledStackString v => Inline(v, context, out inlined, out error),
             CompiledCompilerVariableAccess v => Inline(v, context, out inlined, out error),
             CompiledPack v => Inline(v, context, out inlined, out error),
+            CompiledList v => Inline(v, context, out inlined, out error),
 
             _ => throw new UnreachableException(statement.GetType().Name),
         };
@@ -2876,6 +2956,7 @@ public partial class StatementCompiler
         Return = 0x1,
         ConditionalReturn = 0x2,
         Break = 0x4,
+        Continue = 0x8,
     }
 
     static ControlFlowUsage FindControlFlowUsage(IEnumerable<Statement> statements, bool inDepth = false)
@@ -2924,6 +3005,11 @@ public partial class StatementCompiler
                 return ControlFlowUsage.Break;
             }
 
+            case StatementKeywords.Continue:
+            {
+                return ControlFlowUsage.Continue;
+            }
+
             case StatementKeywords.Delete:
             case StatementKeywords.Crash:
                 return ControlFlowUsage.None;
@@ -2944,6 +3030,7 @@ public partial class StatementCompiler
         CompiledBlock v => FindControlFlowUsage(v.Statements, true),
         CompiledReturn => inDepth ? ControlFlowUsage.ConditionalReturn : ControlFlowUsage.Return,
         CompiledBreak => ControlFlowUsage.Break,
+        CompiledContinue => ControlFlowUsage.Continue,
         CompiledWhileLoop v => FindControlFlowUsage(v.Body, true),
         CompiledForLoop v => FindControlFlowUsage(v.Body, true),
         CompiledIf v => FindControlFlowUsage(v.Body, true) | (v.Next is null ? ControlFlowUsage.None : FindControlFlowUsage(v.Next, true)),
@@ -3578,7 +3665,7 @@ public partial class StatementCompiler
             return false;
         }
 
-        if (!context.Frames.Last.Function.TemplateArguments.TryGetValue(expression.Parameter.Content, out CompiledTemplateArgument? compiledTemplateArgument))
+        if (!context.Frames.Last.Function.TemplateArguments.TryGetValue(expression.Parameter.Identifier.Content, out CompiledTemplateArgument? compiledTemplateArgument))
         {
             value = CompiledValue.Null;
             error = new PossibleDiagnostic($"no", expression);
@@ -4013,6 +4100,12 @@ public partial class StatementCompiler
         error = null;
         return true;
     }
+    bool TryEvaluate(CompiledContinue keywordCall, EvaluationContext context, [NotNullWhen(false)] out PossibleDiagnostic? error)
+    {
+        // TODO
+        error = new PossibleDiagnostic("todo");
+        return false;
+    }
     bool TryEvaluate(CompiledCrash keywordCall, EvaluationContext context, [NotNullWhen(false)] out PossibleDiagnostic? error)
     {
         error = new PossibleDiagnostic($"Cannot evaluate crash call", keywordCall);
@@ -4039,6 +4132,7 @@ public partial class StatementCompiler
         CompiledReturn v => TryEvaluate(v, context, out error),
         CompiledCrash v => TryEvaluate(v, context, out error),
         CompiledBreak v => TryEvaluate(v, context, out error),
+        CompiledContinue v => TryEvaluate(v, context, out error),
         CompiledGoto v => TryEvaluate(v, context, out error),
         CompiledDelete v => TryEvaluate(v, context, out error),
         CompiledIf v => TryEvaluate(v, context, out error),
@@ -4481,6 +4575,9 @@ public partial class StatementCompiler
             case CompiledBreak v:
                 yield return v;
                 break;
+            case CompiledContinue v:
+                yield return v;
+                break;
             case CompiledDelete v:
                 yield return v;
                 foreach (CompiledStatement v2 in Visit(v.Value)) yield return v2;
@@ -4900,7 +4997,7 @@ public partial class StatementCompiler
             }
             case CompiledUnresolvedTemplateTypeExpression v:
             {
-                type = v.Definition is null ? new UnresolvedTemplateType(v.Definition ?? new PhantomToken(v.Identifier), v.File) : new UnresolvedTemplateType(v.Definition, v.File);
+                type = v.Definition is null ? new UnresolvedTemplateType(v.Definition ?? new TemplateParameterDefinition(new PhantomToken(v.Identifier), v.File), v.File) : new UnresolvedTemplateType(v.Definition, v.File);
                 return true;
             }
             case CompiledPointerTypeExpression v:

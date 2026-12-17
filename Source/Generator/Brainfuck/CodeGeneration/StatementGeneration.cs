@@ -1102,6 +1102,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
         {
             case CompiledReturn v: GenerateCodeForStatement(v); break;
             case CompiledBreak v: GenerateCodeForStatement(v); break;
+            case CompiledContinue v: GenerateCodeForStatement(v); break;
             case CompiledCrash v: GenerateCodeForStatement(v); break;
             case CompiledDelete v: GenerateCodeForStatement(v); break;
             case CompiledSizeof v: GenerateCodeForStatement(v); break;
@@ -1439,7 +1440,7 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
 
             using (Code.LoopBlock(this, conditionAddress))
             {
-                using (Code.Block(this, "The while statements"))
+                using (Code.Block(this, "The for statements"))
                 {
                     GenerateCodeForStatement(CompiledBlock.CreateIfNot(@for.Body));
                 }
@@ -1553,6 +1554,10 @@ public partial class CodeGeneratorForBrainfuck : CodeGenerator
 
         Breaks.Last.PendingJumps.Last++;
         Breaks.Last.Doings.Last = true;
+    }
+    void GenerateCodeForStatement(CompiledContinue statement)
+    {
+        throw new NotImplementedException();
     }
     void GenerateCodeForStatement(CompiledDelete statement)
     {

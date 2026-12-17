@@ -64,7 +64,7 @@ public class CompiledFunctionDefinition :
         if (Definition.Template is not null)
         {
             result.Append('<');
-            result.AppendJoin(", ", Definition.Template.Parameters.Select(v => v.Content));
+            result.AppendJoin(", ", Definition.Template.Parameters.Select(v => v.Identifier.Content));
             result.Append('>');
         }
 

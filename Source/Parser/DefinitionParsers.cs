@@ -263,12 +263,12 @@ public sealed partial class Parser
 
         if (ExpectOperator(">", out Token? endBracket))
         {
-            templateInfo = new TemplateDecorator(new TokenPair(startBracket, endBracket), ImmutableArray<Token>.Empty);
+            templateInfo = new TemplateDecorator(new TokenPair(startBracket, endBracket), ImmutableArray<TemplateParameterDefinition>.Empty);
             Diagnostics.Add(DiagnosticAt.Warning($"Empty template", templateInfo, File));
             return true;
         }
 
-        List<Token> parameters = new();
+        List<TemplateParameterDefinition> parameters = new();
         Position lastPosition = startBracket.Position;
 
         while (true)
@@ -279,8 +279,8 @@ public sealed partial class Parser
                 parameter = new MissingToken(TokenType.Identifier, lastPosition.After());
             }
 
-            parameter.AnalyzedType = TokenAnalyzedType.TemplateParameterType;
-            parameters.Add(parameter);
+            parameter.AnalyzedType = TokenAnalyzedType.TemplateParameter;
+            parameters.Add(new TemplateParameterDefinition(parameter, File));
 
             if (ExpectOperator(">", out endBracket))
             { break; }

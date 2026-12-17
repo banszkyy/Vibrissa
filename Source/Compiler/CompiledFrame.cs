@@ -1,11 +1,11 @@
-using Vibrissa.Tokens;
+using Vibrissa.Parsing.AST;
 
 namespace Vibrissa.Compiler;
 
 class CompiledFrame
 {
     public required ImmutableDictionary<string, CompiledTemplateArgument> TemplateArguments { get; init; }
-    public required ImmutableArray<Token> TemplateParameters { get; init; }
+    public required ImmutableArray<TemplateParameterDefinition> TemplateParameters { get; init; }
     public bool IsTemplateInstance => !TemplateArguments.IsEmpty;
     public bool AllTemplateArgumentsValid => TemplateArguments.Values.All(v => v switch
     {
@@ -29,7 +29,7 @@ class CompiledFrame
     public static CompiledFrame Empty => new()
     {
         TemplateArguments = ImmutableDictionary<string, CompiledTemplateArgument>.Empty,
-        TemplateParameters = ImmutableArray<Token>.Empty,
+        TemplateParameters = ImmutableArray<TemplateParameterDefinition>.Empty,
         IsTemplate = false,
         CompiledParameters = ImmutableArray<CompiledParameter>.Empty,
         InstructionLabels = ImmutableArray<CompiledLabelDeclaration>.Empty,

@@ -1016,6 +1016,17 @@ public partial class CodeGeneratorForIL : CodeGenerator
 
         il.Emit(OpCodes.Br, LoopLabels.Last);
     }
+    void EmitStatement(CompiledContinue statement, ILProxy il, ref bool successful)
+    {
+        if (LoopLabels.Count == 0)
+        {
+            Diagnostics.Add(DiagnosticAt.Error($"You can only continue in a loop", statement));
+            successful = false;
+            return;
+        }
+        throw new NotImplementedException();
+        //il.Emit(OpCodes.Br, LoopLabels.Last);
+    }
     void EmitStatement(CompiledBlock statement, ILProxy il, ref bool successful)
     {
         foreach (CompiledStatement v in statement.Statements)
@@ -1916,6 +1927,7 @@ public partial class CodeGeneratorForIL : CodeGenerator
             case CompiledForLoop v: EmitStatement(v, il, ref successful); break;
             case CompiledIf v: EmitStatement(v, il, ref successful); break;
             case CompiledBreak v: EmitStatement(v, il, ref successful); break;
+            case CompiledContinue v: EmitStatement(v, il, ref successful); break;
             case CompiledGetReference v: EmitStatement(v, il, ref successful); break;
             case CompiledReinterpretation v: EmitStatement(v, il, ref successful); break;
             case CompiledCast v: EmitStatement(v, il, ref successful); break;

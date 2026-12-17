@@ -104,6 +104,7 @@ public static class StatementKeywords
     public const string As = "as";
     public const string Var = "var";
     public const string Break = "break";
+    public const string Continue = "continue";
     public const string Sizeof = "sizeof";
 
     public static readonly ImmutableArray<string> List = ImmutableArray.Create(
@@ -122,6 +123,7 @@ public static class StatementKeywords
         As,
         Var,
         Break,
+        Continue,
         Sizeof
     );
 }

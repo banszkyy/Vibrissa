@@ -157,7 +157,7 @@ public class BrainfuckRenderer
                     for (int i = 0; i < v.Struct.Definition.Template.Parameters.Length; i++)
                     {
                         if (i > 0) t.Write(", ");
-                        WriteType(ref t, v.TemplateArguments[v.Struct.Definition.Template.Parameters[i].Content]);
+                        WriteType(ref t, v.TemplateArguments[v.Struct.Definition.Template.Parameters[i].Identifier.Content]);
                     }
                     t.Write('>');
                 }
@@ -211,7 +211,7 @@ public class BrainfuckRenderer
                         Tokens.TokenAnalyzedType.ParameterName => AnsiColor.White,
                         Tokens.TokenAnalyzedType.Statement => AnsiColor.BrightMagenta,
                         Tokens.TokenAnalyzedType.BuiltinType => AnsiColor.BrightGreen,
-                        Tokens.TokenAnalyzedType.TemplateParameterType => AnsiColor.BrightGreen,
+                        Tokens.TokenAnalyzedType.TemplateParameter => AnsiColor.BrightGreen,
                         Tokens.TokenAnalyzedType.ConstantName => AnsiColor.White,
                         _ => tokens[i].TokenType switch
                         {

@@ -26,7 +26,7 @@ public static partial class Stringifier
         if (@struct.Template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(@struct.Template.Parameters, (v, _, _) => builder.Append(v.Content));
+            builder.AppendJoin(@struct.Template.Parameters, (v, _, _) => builder.Append(v.Identifier.Content));
             builder.Append('>');
         }
         builder.NewLine();
@@ -103,7 +103,7 @@ public static partial class Stringifier
         if (template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(template.Parameters, (v, _, _) => builder.Append(v.Content));
+            builder.AppendJoin(template.Parameters, (v, _, _) => builder.Append(v.Identifier.Content));
             builder.Append('>');
         }
         builder.Append('(');
@@ -145,7 +145,7 @@ public static partial class Stringifier
         if (template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(template.Parameters, (v, _, _) => builder.Append(v.Content));
+            builder.AppendJoin(template.Parameters, (v, _, _) => builder.Append(v.Identifier.Content));
             builder.Append('>');
         }
         builder.Append('(');

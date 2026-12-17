@@ -123,6 +123,10 @@ public static partial class Stringifier
     {
         builder.Append(StatementKeywords.Break);
     }
+    public static void Stringify(CompiledContinue statement, BuilderBase builder, StringifyContext context = default)
+    {
+        builder.Append(StatementKeywords.Continue);
+    }
     public static void Stringify(CompiledCrash statement, BuilderBase builder, StringifyContext context = default)
     {
         builder.Append(StatementKeywords.Crash);

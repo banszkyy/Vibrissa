@@ -30,7 +30,7 @@ public class StructType : GeneralType,
         if (@struct.Definition.Template is not null)
         {
             TemplateArguments = @struct.Definition.Template.Parameters
-                .Select(v => new KeyValuePair<string, CompiledTemplateArgument>(v.Content, new CompiledTemplateArgumentType()
+                .Select(v => new KeyValuePair<string, CompiledTemplateArgument>(v.Identifier.Content, new CompiledTemplateArgumentType()
                 {
                     Definition = v,
                     Value = new UnresolvedTemplateType(v, originalFile),
@@ -53,7 +53,7 @@ public class StructType : GeneralType,
             { throw new InternalExceptionWithoutContext($"Wrong number of template arguments defined: expected {@struct.Definition.Template.Parameters.Length} passed {templateArguments.Count}"); }
 
             for (int i = 0; i < @struct.Definition.Template.Parameters.Length; i++)
-            { result.Add(@struct.Definition.Template.Parameters[i].Content, templateArguments[i]); }
+            { result.Add(@struct.Definition.Template.Parameters[i].Identifier.Content, templateArguments[i]); }
 
             TemplateArguments = result.ToImmutableDictionary();
         }
@@ -149,7 +149,7 @@ public class StructType : GeneralType,
         if (Struct.Definition.Template is not null)
         {
             result.Append('<');
-            result.Append(string.Join(", ", Struct.Definition.Template.Parameters.Select(v => TemplateArguments.TryGetValue(v.Content, out CompiledTemplateArgument? w) ? w.ToString() : v.Content)));
+            result.Append(string.Join(", ", Struct.Definition.Template.Parameters.Select(v => TemplateArguments.TryGetValue(v.Identifier.Content, out CompiledTemplateArgument? w) ? w.ToString() : v.Identifier.Content)));
             result.Append('>');
         }
 

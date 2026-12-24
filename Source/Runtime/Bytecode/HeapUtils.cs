@@ -1,4 +1,6 @@
 ﻿using System.Runtime.InteropServices;
+using Vibrissa.Compiler;
+using Vibrissa.Generators.Bytecode;
 using Vibrissa.Parsing.AST;
 using Vibrissa.Runtime.Bytecode;
 
@@ -28,58 +30,30 @@ public static class HeapUtils
         }
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public readonly struct HeapBlock
     {
         public readonly bool IsUsed;
         public readonly int Size;
+        public readonly int Ptr;
+        public readonly int Next;
 
-        public HeapBlock(bool isUsed, int size)
-        {
-            IsUsed = isUsed;
-            Size = size;
-        }
+        public override string ToString() => $"{Ptr} ({Size}b {(IsUsed ? "USED" : "FREE")})";
     }
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    readonly struct GetHeapBlockResult
-    {
-        public readonly byte Status;
-        public readonly int Size;
-    }
-
-    const string GetBlockCountIdentifier = "memprof_block_count";
     const string GetBlockIdentifier = "memprof_block_get";
+    const string FreeIdentifier = "free";
 
     static bool PrepareAnalyzeMemory(
         FrozenDictionary<string, ExposedFunction>? exposedFunctions,
-        [NotNullWhen(true)] out ExposedFunction getBlockCount,
         [NotNullWhen(true)] out ExposedFunction getBlock,
         [NotNullWhen(false)] out string? error)
     {
-        getBlockCount = default;
         getBlock = default;
 
         if (exposedFunctions is null)
         {
             error = $"There are no exposed functions avaliable";
-            return false;
-        }
-
-        if (!exposedFunctions.TryGetValue(GetBlockCountIdentifier, out getBlockCount))
-        {
-            error = $"Exposed function \"{GetBlockCountIdentifier}\" not found";
-            return false;
-        }
-
-        if (getBlockCount.ArgumentsSize != 0)
-        {
-            error = $"Exposed function \"{GetBlockCountIdentifier}\" must not have any arguments";
-            return false;
-        }
-
-        if (getBlockCount.ReturnValueSize != sizeof(int))
-        {
-            error = $"Exposed function \"{GetBlockCountIdentifier}\" must have a return type `{TypeKeywords.I32}`";
             return false;
         }
 
@@ -97,11 +71,46 @@ public static class HeapUtils
 
         unsafe
         {
-            if (getBlock.ReturnValueSize != sizeof(GetHeapBlockResult))
+            if (getBlock.ReturnValueSize != sizeof(HeapBlock))
             {
-                error = $"Exposed function \"{GetBlockIdentifier}\" must have a return type of a struct with fields `{TypeKeywords.U8}` and `{TypeKeywords.I32}` in order";
+                error = $"Exposed function \"{GetBlockIdentifier}\" has an invalid return type";
                 return false;
             }
+        }
+
+        error = null;
+        return true;
+    }
+
+    static bool PrepareGc(
+        FrozenDictionary<string, ExposedFunction>? exposedFunctions,
+        [NotNullWhen(true)] out ExposedFunction free,
+        [NotNullWhen(false)] out string? error)
+    {
+        free = default;
+
+        if (exposedFunctions is null)
+        {
+            error = $"There are no exposed functions avaliable";
+            return false;
+        }
+
+        if (!exposedFunctions.TryGetValue(FreeIdentifier, out free))
+        {
+            error = $"Exposed function \"{FreeIdentifier}\" not found";
+            return false;
+        }
+
+        if (free.ArgumentsSize != sizeof(int))
+        {
+            error = $"Exposed function \"{FreeIdentifier}\" must have 1 parameter of pointer type";
+            return false;
+        }
+
+        if (free.ReturnValueSize != 0)
+        {
+            error = $"Exposed function \"{FreeIdentifier}\" has an invalid return type";
+            return false;
         }
 
         error = null;
@@ -116,7 +125,7 @@ public static class HeapUtils
     {
         blocks = ImmutableArray<HeapBlock>.Empty;
 
-        if (!PrepareAnalyzeMemory(exposedFunctions, out ExposedFunction getBlockCount, out ExposedFunction getBlock, out error)) return false;
+        if (!PrepareAnalyzeMemory(exposedFunctions, out ExposedFunction getBlock, out error)) return false;
 
         BytecodeProcessor processor = new(
             bytecodeProcessor,
@@ -124,21 +133,15 @@ public static class HeapUtils
         );
         processor.Registers.CodePointer = processor.Code.Length;
 
-        int blockCount = processor.CallSync(getBlockCount).To<int>();
-
-        if (blockCount < 0)
-        {
-            error = $"Exposed function \"{GetBlockCountIdentifier}\" returned {blockCount}";
-            return false;
-        }
-
         List<HeapBlock> result = new();
 
-        for (int i = 0; i < blockCount; i++)
+        int next = -1;
+        while (true)
         {
-            GetHeapBlockResult block = processor.CallSync(getBlock, i).To<GetHeapBlockResult>();
-            if (block.Size <= 0) continue;
-            result.Add(new HeapBlock(block.Status != 0, block.Size));
+            HeapBlock block = processor.CallSync(getBlock, next).To<HeapBlock>();
+            if (block.Ptr >= 0) result.Add(block);
+            if (block.Next < 0) break;
+            next = block.Next;
         }
 
         blocks = result.ToImmutableArray();
@@ -149,27 +152,24 @@ public static class HeapUtils
     {
         public readonly List<HeapBlock> Blocks;
         public string? Error;
-        public bool IsDone => Error != null || (BlockCount >= 0 && BlockCount == Blocks.Count);
+        public bool IsDone => Error != null || _isDone;
 
         readonly BytecodeProcessor BytecodeProcessor;
-        readonly ExposedFunction GetBlockCount;
         readonly ExposedFunction GetBlock;
 
-        int BlockCount;
-        int CurrentBlockIndex;
+        int NextPtr;
         UserCall? LastUserCall;
+        bool _isDone;
 
-        AnalyzeMemoryTask(BytecodeProcessor bytecodeProcessor, ExposedFunction getBlockCount, ExposedFunction getBlock)
+        AnalyzeMemoryTask(BytecodeProcessor bytecodeProcessor, ExposedFunction getBlock)
         {
             Blocks = new List<HeapBlock>();
             Error = null;
 
             BytecodeProcessor = bytecodeProcessor;
-            GetBlockCount = getBlockCount;
             GetBlock = getBlock;
 
-            BlockCount = -1;
-            CurrentBlockIndex = 0;
+            NextPtr = -1;
             LastUserCall = null;
         }
 
@@ -179,7 +179,7 @@ public static class HeapUtils
             [NotNullWhen(true)] out AnalyzeMemoryTask? task,
             [NotNullWhen(false)] out string? error)
         {
-            if (!PrepareAnalyzeMemory(exposedFunctions, out ExposedFunction getBlockCount, out ExposedFunction getBlock, out error))
+            if (!PrepareAnalyzeMemory(exposedFunctions, out ExposedFunction getBlock, out error))
             {
                 task = null;
                 return false;
@@ -191,56 +191,204 @@ public static class HeapUtils
             );
             processor.Registers.CodePointer = processor.Code.Length;
 
-            task = new AnalyzeMemoryTask(processor, getBlockCount, getBlock);
+            task = new AnalyzeMemoryTask(processor, getBlock);
             return true;
         }
 
         public bool Tick(int tickCount)
         {
-            if (BlockCount < 0)
+            if (_isDone) return true;
+
+            if (LastUserCall is null) LastUserCall = BytecodeProcessor.Call(GetBlock, NextPtr);
+
+            for (int i = 0; i < tickCount && LastUserCall.Result is null; i++)
             {
-                if (LastUserCall is null) LastUserCall = BytecodeProcessor.Call(GetBlockCount);
-
-                for (int i = 0; i < tickCount && LastUserCall.Result is null; i++)
-                {
-                    BytecodeProcessor.Tick();
-                }
-
-                if (LastUserCall.Result is null) return false;
-
-                BlockCount = LastUserCall.Result.To<int>();
-                LastUserCall = null;
-
-                if (BlockCount < 0)
-                {
-                    Error = $"Exposed function \"{GetBlockCountIdentifier}\" returned {BlockCount}";
-                    return true;
-                }
+                BytecodeProcessor.Tick();
             }
 
-            if (CurrentBlockIndex < BlockCount)
+            if (LastUserCall.Result is null) return false;
+
+            HeapBlock block = LastUserCall.Result.To<HeapBlock>();
+            LastUserCall = null;
+            NextPtr = block.Next;
+            Blocks.Add(block);
+
+            return _isDone = NextPtr < 0;
+        }
+    }
+
+    public static void GC(Span<byte> memory, CompilerResult compilerResult, BytecodeGeneratorResult bytecodeGeneratorResult, ImmutableArray<ExternalFunctionScopedSync> scopedExternalFunctions)
+    {
+        BytecodeProcessor bytecodeProcessor = new(
+            new BytecodeInterpreterSettings(BytecodeInterpreterSettings.Default)
             {
-                if (LastUserCall is null) LastUserCall = BytecodeProcessor.Call(GetBlock, CurrentBlockIndex);
+                MemorySize = memory.Length,
+            },
+            bytecodeGeneratorResult.Code,
+            memory.ToArray(),
+            bytecodeGeneratorResult.DebugInfo,
+            compilerResult.ExternalFunctions,
+            scopedExternalFunctions
+        );
 
-                for (int i = 0; i < tickCount && LastUserCall.Result is null; i++)
-                {
-                    BytecodeProcessor.Tick();
-                }
+        if (!AnalyzeMemorySync(bytecodeProcessor, bytecodeGeneratorResult.ExposedFunctions, out ImmutableArray<HeapBlock> blocks, out string? error))
+        {
+#if UNITY_EDITOR
+            UnityEngine.Debug.LogWarning(error);
+#else
+            System.Diagnostics.Debug.WriteLine(error);
+#endif
+            return;
+        }
 
-                if (LastUserCall.Result is null) return false;
+        HashSet<int> pointers = new();
 
-                GetHeapBlockResult block = LastUserCall.Result.To<GetHeapBlockResult>();
-                LastUserCall = null;
-                CurrentBlockIndex++;
+        MarkPointers(memory, compilerResult, blocks, pointers);
 
-                if (block.Size <= 0) return false;
+        if (!PrepareGc(bytecodeGeneratorResult.ExposedFunctions, out ExposedFunction freeFunc, out error))
+        {
+#if UNITY_EDITOR
+            UnityEngine.Debug.LogWarning(error);
+#else
+            System.Diagnostics.Debug.WriteLine(error);
+#endif
+            return;
+        }
 
-                Blocks.Add(new HeapBlock(block.Status != 0, block.Size));
-
-                return false;
+        foreach (HeapBlock item in blocks)
+        {
+            if (item.IsUsed && !pointers.Contains(item.Ptr))
+            {
+#if UNITY_EDITOR
+                UnityEngine.Debug.Log($"Disposing block {item.Ptr} size {item.Size}b");
+#else
+                System.Diagnostics.Debug.WriteLine($"Disposing block {item.Ptr} size {item.Size}b");
+#endif
+                bytecodeProcessor.CallSync(freeFunc, item.Ptr);
             }
+        }
+    }
 
-            return true;
+    static int FindSize(GeneralType type) => type switch
+    {
+        PointerType => 4,
+        ReferenceType => 4,
+        ArrayType v => FindSize(v),
+        FunctionType => 4,
+        StructType v => FindSize(v),
+        UnresolvedTemplateType => throw new InvalidOperationException(),
+        VoidType => throw new InvalidOperationException(),
+        AnyType => throw new InvalidOperationException(),
+        PrimitiveType v => FindSize(v),
+        AliasType v => FindSize(v.Value),
+        EnumType v => FindSize(v.Definition.Type),
+        TupleType v => FindSize(v),
+        _ => throw new UnreachableException(type.GetType().Name),
+    };
+    static int FindSize(ArrayType type)
+    {
+        if (!type.TryGetLength(out int l)) throw new InvalidOperationException();
+        if (l == 0) return 0;
+        return FindSize(type.Of) * l;
+    }
+    static int FindSize(StructType type)
+    {
+        int size = 0;
+        foreach (CompiledField field in type.Struct.GetFieldsRecursively())
+        {
+            GeneralType fieldType = type.ReplaceType(field.Type, out PossibleDiagnostic? error);
+            if (error is not null) throw new InvalidOperationException();
+            size += FindSize(fieldType);
+        }
+        return size;
+    }
+    static int FindSize(PrimitiveType type) => type.Type switch
+    {
+        PrimitiveTypeKind.U8 => 1,
+        PrimitiveTypeKind.I8 => 1,
+        PrimitiveTypeKind.U16 => 2,
+        PrimitiveTypeKind.I16 => 2,
+        PrimitiveTypeKind.U32 => 4,
+        PrimitiveTypeKind.I32 => 4,
+        PrimitiveTypeKind.U64 => 8,
+        PrimitiveTypeKind.I64 => 8,
+        PrimitiveTypeKind.F32 => 4,
+        _ => throw new UnreachableException(type.Type.ToString()),
+    };
+    static int FindSize(TupleType type)
+    {
+        int size = 0;
+        foreach (GeneralType item in type.Items) size += FindSize(item);
+        return size;
+    }
+
+    static void MarkPointers(Span<byte> memory, CompilerResult source, ImmutableArray<HeapBlock> blocks, HashSet<int> pointers)
+    {
+        int offset = memory.Length;
+        offset -= 4; // exit code
+
+        foreach (CompiledVariableDefinition item in source.Statements.OfType<CompiledVariableDefinition>().Reverse())
+        {
+            offset -= FindSize(item.Type);
+            MarkPointers(memory, offset, item.Type, blocks, pointers);
+        }
+    }
+
+    static void MarkPointers(Span<byte> memory, int offset, GeneralType type, ImmutableArray<HeapBlock> blocks, HashSet<int> pointers)
+    {
+        switch (type.FinalValue)
+        {
+            case IReferenceType v:
+                int pointerValue = memory.Get<int>(offset);
+                if (pointerValue > 0 && pointerValue < memory.Length && pointers.Add(pointerValue))
+                {
+                    MarkPointers(memory, pointerValue, v.To, blocks, pointers);
+                }
+                break;
+            case FunctionType v:
+                if (v.HasClosure) throw new System.NotSupportedException();
+                break;
+            case ArrayType v:
+                int elementSize = FindSize(v.Of);
+                if (v.TryGetLength(out int l))
+                {
+                    for (int i = 0; i < l; i++)
+                    {
+                        MarkPointers(memory, offset, v.Of, blocks, pointers);
+                        offset += elementSize;
+                    }
+                }
+                else
+                {
+                    foreach (HeapBlock block in blocks)
+                    {
+                        if (offset < block.Ptr || offset >= block.Ptr + block.Size) continue;
+
+                        while (offset + elementSize < block.Ptr + block.Size)
+                        {
+                            MarkPointers(memory, offset, v.Of, blocks, pointers);
+                            offset += elementSize;
+                        }
+
+                        break;
+                    }
+                }
+                break;
+            case TupleType v:
+                foreach (GeneralType item in v.Items)
+                {
+                    MarkPointers(memory, offset, item, blocks, pointers);
+                    offset += FindSize(item);
+                }
+                break;
+            case StructType v:
+                foreach (CompiledField item in v.Struct.GetFieldsRecursively())
+                {
+                    GeneralType fieldType = GeneralType.TryInsertTemplateParameters(item.Type, v.TemplateArguments);
+                    MarkPointers(memory, offset, fieldType, blocks, pointers);
+                    offset += FindSize(fieldType);
+                }
+                break;
         }
     }
 }

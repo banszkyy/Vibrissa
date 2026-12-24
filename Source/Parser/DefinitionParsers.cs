@@ -253,7 +253,7 @@ public sealed partial class Parser
         return true;
     }
 
-    bool ExpectTemplateInfo([NotNullWhen(true)] out TemplateDecorator? templateInfo)
+    bool ExpectTemplateDecorator([NotNullWhen(true)] out TemplateDecorator? templateInfo)
     {
         if (!ExpectOperator("<", out Token? startBracket))
         {
@@ -280,7 +280,9 @@ public sealed partial class Parser
             }
 
             parameter.AnalyzedType = TokenAnalyzedType.TemplateParameter;
-            parameters.Add(new TemplateParameterDefinition(parameter, File));
+            List<TypeInstance> restrictions = new();
+
+            parameters.Add(new TemplateParameterDefinition(parameter, restrictions.ToImmutableArray(), File));
 
             if (ExpectOperator(">", out endBracket))
             { break; }
@@ -330,7 +332,7 @@ public sealed partial class Parser
             return false;
         }
 
-        ExpectTemplateInfo(out TemplateDecorator? templateInfo);
+        ExpectTemplateDecorator(out TemplateDecorator? templateInfo);
 
         OrderedDiagnosticCollection parameterDiagnostics = new();
         if (!ExpectParameters(ParameterModifiers, true, out ParameterDefinitionCollection? parameters, parameterDiagnostics))
@@ -447,7 +449,7 @@ public sealed partial class Parser
 
         possibleStructName.AnalyzedType = TokenAnalyzedType.Struct;
 
-        ExpectTemplateInfo(out TemplateDecorator? templateDecorator);
+        ExpectTemplateDecorator(out TemplateDecorator? templateDecorator);
 
         ParentAnnotation? parentAnnotation = null;
         if (ExpectOperator(":", out Token? parentAnnotationColon))

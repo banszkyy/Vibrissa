@@ -45,7 +45,7 @@ public class IRFunctionRef : IRValue
 
 public class IRVoid : IRValue
 {
-    public IRVoid() : base(BuiltinType.Void)
+    public IRVoid() : base(VoidType.Void)
     {
     }
 
@@ -458,7 +458,7 @@ public class IRGenerator
             case CompiledAliasTypeExpression v: return EmitSizeof(v.Value, builder);
             case CompiledArrayTypeExpression v:
             {
-                IRTemporary res = builder.NewTemporary(BuiltinType.I32);
+                IRTemporary res = builder.NewTemporary(PrimitiveType.I32);
                 IRValue a = EmitSizeof(v.Of, builder);
                 builder.Statements.Add(new IRAssignment()
                 {
@@ -467,7 +467,7 @@ public class IRGenerator
                 });
                 if (v.Length is null) throw new NotImplementedException();
                 IRValue b = EmitExpression(v.Length, builder);
-                IRTemporary res1 = builder.NewTemporary(BuiltinType.I32);
+                IRTemporary res1 = builder.NewTemporary(PrimitiveType.I32);
                 builder.Statements.Add(new IROperator()
                 {
                     Target = res1,
@@ -477,24 +477,24 @@ public class IRGenerator
                 });
                 return res1;
             }
-            case CompiledBuiltinTypeExpression v:
+            case CompiledPrimitiveTypeExpression v:
                 return v.RuntimeType switch
                 {
-                    RuntimeType.Null => new IRConstant(BuiltinType.I32) { Value = 0 },
-                    RuntimeType.U8 => new IRConstant(BuiltinType.I32) { Value = 1 },
-                    RuntimeType.I8 => new IRConstant(BuiltinType.I32) { Value = 1 },
-                    RuntimeType.U16 => new IRConstant(BuiltinType.I32) { Value = 2 },
-                    RuntimeType.I16 => new IRConstant(BuiltinType.I32) { Value = 2 },
-                    RuntimeType.U32 => new IRConstant(BuiltinType.I32) { Value = 4 },
-                    RuntimeType.I32 => new IRConstant(BuiltinType.I32) { Value = 4 },
-                    RuntimeType.F32 => new IRConstant(BuiltinType.I32) { Value = 4 },
+                    RuntimeType.Null => new IRConstant(PrimitiveType.I32) { Value = 0 },
+                    RuntimeType.U8 => new IRConstant(PrimitiveType.I32) { Value = 1 },
+                    RuntimeType.I8 => new IRConstant(PrimitiveType.I32) { Value = 1 },
+                    RuntimeType.U16 => new IRConstant(PrimitiveType.I32) { Value = 2 },
+                    RuntimeType.I16 => new IRConstant(PrimitiveType.I32) { Value = 2 },
+                    RuntimeType.U32 => new IRConstant(PrimitiveType.I32) { Value = 4 },
+                    RuntimeType.I32 => new IRConstant(PrimitiveType.I32) { Value = 4 },
+                    RuntimeType.F32 => new IRConstant(PrimitiveType.I32) { Value = 4 },
                     _ => throw new UnreachableException(),
                 };
             case CompiledEnumTypeExpression: throw new NotImplementedException();
-            case CompiledFunctionTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
+            case CompiledFunctionTypeExpression: return new IRConstant(PrimitiveType.I32) { Value = 4 };
             case CompiledUnresolvedTemplateTypeExpression: throw new UnreachableException();
-            case CompiledPointerTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
-            case CompiledReferenceTypeExpression: return new IRConstant(BuiltinType.I32) { Value = 4 };
+            case CompiledPointerTypeExpression: return new IRConstant(PrimitiveType.I32) { Value = 4 };
+            case CompiledReferenceTypeExpression: return new IRConstant(PrimitiveType.I32) { Value = 4 };
             case CompiledStructTypeExpression:
             {
                 throw new NotImplementedException();

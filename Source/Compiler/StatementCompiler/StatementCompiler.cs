@@ -376,7 +376,7 @@ public partial class StatementCompiler
     bool CompileStatement(MissingTypeInstance type, [NotNullWhen(true)] out CompiledTypeExpression? result, DiagnosticsCollection diagnostics)
     {
         result = null;
-        diagnostics.Add(DiagnosticAt.Error("Incomplete AST", type, false));
+        diagnostics.Add(DiagnosticAt.Error("Incomplete AST", type, @break: false, isTellingNothing: true));
         return false;
     }
     bool CompileStatement(TypeInstanceSimple type, [NotNullWhen(true)] out CompiledTypeExpression? result, DiagnosticsCollection diagnostics)
@@ -1256,7 +1256,7 @@ public partial class StatementCompiler
 
         if (statement is IMissingNode)
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", statement, false));
+            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", statement, @break: false, isTellingNothing: true));
             compiledStatement = null;
             return false;
         }
@@ -1286,7 +1286,7 @@ public partial class StatementCompiler
 
         if (target is IMissingNode)
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", target, false));
+            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", target, @break: false, isTellingNothing: true));
             compiledStatement = null;
             CompileExpression(value, out _);
             return false;

@@ -206,6 +206,15 @@ public readonly struct Position :
         return result;
     }
 
+    public Position Union(IEnumerable<Position>? other)
+    {
+        if (other is null) return this;
+
+        Position result = this;
+        foreach (Position v in other) result = result.Union(v);
+        return result;
+    }
+
     public static bool operator ==(Position left, Position right) => left.Equals(right);
     public static bool operator !=(Position left, Position right) => !left.Equals(right);
 }

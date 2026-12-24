@@ -1795,9 +1795,9 @@ public partial class StatementCompiler
                 {
                     castLevel = CastLevel.LiteralTypeAdjusting;
                     List<CompiledExpression> values = new(list.Values.Length);
-                    foreach (var item in list.Values)
+                    foreach (CompiledExpression item in list.Values)
                     {
-                        if (!IsAssignable(item, arrayType.Of, out var assignedItem, out var itemError, out var itemCastLevel, templateArguments, ImmediateTypeContext.None))
+                        if (!IsAssignable(item, arrayType.Of, out CompiledExpression assignedItem, out PossibleDiagnostic? itemError, out CastLevel itemCastLevel, templateArguments, ImmediateTypeContext.None))
                         {
                             error = itemError;
                             return false;
@@ -4997,7 +4997,7 @@ public partial class StatementCompiler
             }
             case CompiledUnresolvedTemplateTypeExpression v:
             {
-                type = v.Definition is null ? new UnresolvedTemplateType(v.Definition ?? new TemplateParameterDefinition(new PhantomToken(v.Identifier), v.File), v.File) : new UnresolvedTemplateType(v.Definition, v.File);
+                type = v.Definition is null ? new UnresolvedTemplateType(v.Definition ?? new TemplateParameterDefinition(new PhantomToken(v.Identifier), ImmutableArray<TypeInstance>.Empty, v.File), v.File) : new UnresolvedTemplateType(v.Definition, v.File);
                 return true;
             }
             case CompiledPointerTypeExpression v:

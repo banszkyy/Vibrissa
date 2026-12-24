@@ -3302,11 +3302,8 @@ public partial class CodeGeneratorForMain : CodeGenerator
             });
         }
 
-        IEnumerable<CompiledVariableDefinition> globalVariableDeclarations = compilerResult.Statements
-            .OfType<CompiledVariableDefinition>();
-
         Stack<CompiledCleanup> globalVariablesCleanup = new();
-        foreach (CompiledVariableDefinition variableDeclaration in globalVariableDeclarations)
+        foreach (CompiledVariableDefinition variableDeclaration in compilerResult.Statements.OfType<CompiledVariableDefinition>())
         {
             // if (variableDeclaration.Getters.Count == 0 &&
             //     variableDeclaration.Setters.Count == 0)

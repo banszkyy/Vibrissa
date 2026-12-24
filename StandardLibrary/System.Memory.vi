@@ -235,6 +235,7 @@ export bool resize(any* ptr, int size)
 #endif
 }
 
+[Expose("free")]
 [Builtin("free")]
 [MSILIncompatible]
 export void free(any* pointer)
@@ -258,61 +259,47 @@ export void free(any* pointer)
 #endif
 }
 
-[Expose("memprof_block_count")]
-i32 memprof_block_count()
+struct memprof_block
 {
-#if IL
-    crash "The function `memprof_block_count` is not compatible with MSIL";
-#else
-    i32 result = 0;
-
-    BlockHeader* headerPointer = MemoryStart as BlockHeader*;
-    while (headerPointer < get_heap_end())
-    {
-        int blockSize;
-        bool blockUsed;
-        get_header(headerPointer, &blockSize, &blockUsed);
-        headerPointer += blockSize + HeaderSize;
-        result++;
-    }
-
-    return result;
-#endif
-}
-
-struct memprof_block_get_result
-{
-    bool status;
+    bool used;
     int size;
+    any* ptr;
+    any* next;
 }
 
 [Expose("memprof_block_get")]
-memprof_block_get_result memprof_block_get(i32 index)
+memprof_block memprof_block_get(int ptr)
 {
 #if IL
     crash "The function `memprof_block_get` is not compatible with MSIL";
 #else
-    i32 i = 0;
+    if (ptr < 0) {
+        ptr = MemoryStart + HeaderSize;
+    }
 
-    BlockHeader* headerPointer = MemoryStart as BlockHeader*;
-    while (headerPointer < get_heap_end())
+    int heapEnd = get_heap_end();
+    if (ptr < heapEnd)
     {
         int blockSize;
         bool blockUsed;
-        get_header(headerPointer, &blockSize, &blockUsed);
+        get_header((ptr - HeaderSize) as BlockHeader*, &blockSize, &blockUsed);
 
-        if (i == index)
-        {
-            memprof_block_get_result res;
-            res.status = blockUsed;
-            res.size = blockSize;
-            return res;
-        }
-
-        headerPointer += blockSize + HeaderSize;
-        i++;
+        memprof_block res;
+        res.used = blockUsed;
+        res.size = blockSize;
+        res.ptr = ptr as any*;
+        i32 next = ptr + blockSize + HeaderSize;
+        if (next < heapEnd) res.next = next as any*;
+        else res.next = -1;
+        return res;
     }
 
-    return new memprof_block_get_result;
+    return new memprof_block
+    {
+        used = false,
+        size = 0,
+        ptr = -1,
+        next = -1,
+    };
 #endif
 }

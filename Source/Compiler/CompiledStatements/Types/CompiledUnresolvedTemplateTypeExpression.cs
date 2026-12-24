@@ -49,7 +49,7 @@ public class CompiledUnresolvedTemplateTypeExpression : CompiledTypeExpression,
     public override string ToString() => Identifier;
 
     public static CompiledUnresolvedTemplateTypeExpression CreateAnonymous(UnresolvedTemplateType type, ILocated location) => new(
-        new TemplateParameterDefinition(new PhantomToken(type.Identifier), type.File),
+        new TemplateParameterDefinition(new PhantomToken(type.Identifier), ImmutableArray<TypeInstance>.Empty, type.File),
         type.File,
         location.Location
     );

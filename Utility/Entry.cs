@@ -287,15 +287,17 @@ public static class Entry
                     //},
                 };
 
+                CompilerResult compiled;
+
                 try
                 {
-                    CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics, logger);
-                    generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, logger, diagnostics);
+                    compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics, logger);
 
                     //using FileStream file = new("meow.txt", FileMode.Create, FileAccess.Write);
                     //using StreamWriter writer = new(file);
                     //IRResult block = IRGenerator.Generate(compiled);
                     //IRGenerator.Dump(block, writer);
+                    generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, logger, diagnostics);
 
                     if (arguments.IntermediateOutput is not null)
                     {
@@ -501,19 +503,15 @@ public static class Entry
                         Console.WriteLine($" ===== HEAP ===== ");
                         Console.WriteLine();
 
-                        if (interpreter.Memory.AsSpan().Get<int>(0) != 0)
+                        if (HeapUtils.AnalyzeMemorySync(interpreter, generatedCode.ExposedFunctions, out ImmutableArray<HeapUtils.HeapBlock> blocks, out _))
                         {
-                            int endlessSafe = interpreter.Memory.Length;
-                            int i = 0;
-                            while (i + BytecodeHeapImplementation.HeaderSize < 127)
+                            foreach (HeapUtils.HeapBlock block in blocks)
                             {
-                                (int size, bool status) = BytecodeHeapImplementation.GetHeader(interpreter.Memory, i);
+                                Console.Write($"BLOCK {block.Ptr}: ");
 
-                                Console.Write($"BLOCK {i}: ");
+                                Console.Write($"SIZE: {block.Size} ");
 
-                                Console.Write($"SIZE: {size} ");
-
-                                if (status)
+                                if (block.IsUsed)
                                 {
                                     Console.ForegroundColor = ConsoleColor.Yellow;
                                     Console.Write("USED");
@@ -521,9 +519,9 @@ public static class Entry
                                     Console.Write(" :");
                                     Console.WriteLine();
 
-                                    for (int j = 0; j < size; j++)
+                                    for (int j = 0; j < block.Size; j++)
                                     {
-                                        int address = i + BytecodeHeapImplementation.HeaderSize + j;
+                                        int address = block.Ptr + j;
                                         if (address >= interpreter.Memory.Length) break;
                                         Console.ForegroundColor = ConsoleColor.Green;
                                         Console.Write(interpreter.Memory.AsSpan().Get<byte>(address));
@@ -540,14 +538,8 @@ public static class Entry
                                     Console.ResetColor();
                                     Console.WriteLine();
                                 }
-
-                                i += size + BytecodeHeapImplementation.HeaderSize;
-
-                                if (endlessSafe-- < 0) throw new EndlessLoopException();
                             }
                         }
-                        else
-                        { Console.WriteLine("Empty"); }
 
                         Console.WriteLine();
                         Console.WriteLine($" ===== STACK ===== ");

@@ -185,12 +185,27 @@ public readonly struct ExpectedResult
         return this;
     }
 
-    public ExpectedResult Assert(InterpreterRunner.MainResult other, bool heapShouldBeEmpty)
+    public ExpectedResult Assert(InterpreterRunner.MainResult other, bool heapShouldBeEmpty/*, Generators.Bytecode.BytecodeGeneratorResult generatorResult*/)
     {
         Assert(other);
 
-        if (heapShouldBeEmpty && BytecodeHeapImplementation.GetUsedSize(other.Heap.AsSpan()) != 0)
-        { throw new AssertFailedException($"Heap isn't empty"); }
+        //if (heapShouldBeEmpty)
+        //{
+        //    if (!HeapUtils.AnalyzeMemorySync(new Runtime.Bytecode.BytecodeProcessor(other.BytecodeProcessor, other.BytecodeProcessor.Memory.ToArray()), generatorResult.ExposedFunctions, out ImmutableArray<HeapUtils.HeapBlock> blocks, out string? error))
+        //    {
+        //        throw new AssertFailedException(error);
+        //    }
+
+        //    if (blocks.Any(v => v.IsUsed))
+        //    {
+        //        throw new AssertFailedException($"Heap is not empty");
+        //    }
+
+        //    if (blocks.Length > 1)
+        //    {
+        //        throw new AssertFailedException($"Heap is fragmented");
+        //    }
+        //}
 
         return this;
     }

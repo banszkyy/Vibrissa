@@ -3,7 +3,7 @@ using Vibrissa.Tokens;
 
 namespace Vibrissa.Parsing.AST;
 
-public class ConstructorCallExpression : Expression, IReferenceableTo<CompiledGeneralFunctionDefinition>, IHaveType
+public class ConstructorCallExpression : Expression, IReferenceableTo<CompiledGeneralFunctionDefinition>, IReferenceableTo, IHaveType
 {
     /// <summary>
     /// Set by the compiler

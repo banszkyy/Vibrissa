@@ -2001,7 +2001,7 @@ public partial class StatementCompiler
 
         if (variable is IMissingNode)
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", variable, false));
+            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", variable, @break: false, isTellingNothing: true));
             return false;
         }
 
@@ -2700,7 +2700,7 @@ public partial class StatementCompiler
 
             if (field.Identifier is IMissingNode)
             {
-                Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", field.Identifier, field.File, false));
+                Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", field.Identifier, field.File, @break: false, isTellingNothing: true));
                 return false;
             }
 
@@ -2735,7 +2735,7 @@ public partial class StatementCompiler
 
         if (field.Identifier is IMissingNode)
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", field.Identifier, field.File, false));
+            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", field.Identifier, field.File, @break: false, isTellingNothing: true));
             return false;
         }
 
@@ -2976,13 +2976,13 @@ public partial class StatementCompiler
         compiledStatement = new CompiledPack()
         {
             Values = result.ToImmutable(),
-            Type = new ArrayType(PrimitiveType.U8, new CompiledConstantValue()
+            Type = SetStatementType(expression, new ArrayType(PrimitiveType.U8, new CompiledConstantValue()
             {
                 Value = CompiledValue.CreateUnsafe(size, ArrayLengthType),
                 Type = ArrayLengthType,
                 Location = expression.Location,
                 SaveValue = true,
-            }),
+            })),
             Location = expression.Location,
             SaveValue = expression.SaveValue,
         };
@@ -3158,7 +3158,7 @@ public partial class StatementCompiler
 
         if (statement is IMissingNode)
         {
-            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", statement, false));
+            Diagnostics.Add(DiagnosticAt.Error($"Incomplete AST", statement, @break: false, isTellingNothing: true));
             compiledStatement = null;
             return false;
         }

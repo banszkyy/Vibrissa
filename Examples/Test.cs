@@ -12,7 +12,6 @@ using Vibrissa.Compiler;
 using Vibrissa.Runtime;
 using Vibrissa.Runtime.Bytecode;
 using Vibrissa.Source;
-using Vibrissa.Parsing.AST;
 
 namespace Examples;
 
@@ -232,7 +231,7 @@ public static class Test
 
         MainGeneratorSettings mainGeneratorSettings = MainGeneratorSettings.Default;
         mainGeneratorSettings.CleanupGlobalVariables = false;
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 
@@ -331,7 +330,7 @@ public static class Test
         MainGeneratorSettings ms = MainGeneratorSettings.Default;
         ms.CleanupGlobalVariables = false;
         CompilerResult compiled = StatementCompiler.CompileFile(program, compilerSettings, diagnostics);
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, ms, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, ms, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 

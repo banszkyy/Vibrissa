@@ -51,7 +51,6 @@ public static class Interactive
             generated = CodeGeneratorForMain.Generate(
                 compiled,
                 MainGeneratorSettings.Default,
-                null,
                 diagnostics);
         }
         catch (LanguageExceptionAt ex)

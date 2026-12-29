@@ -49,7 +49,7 @@ public static class ExecutionManager
         BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, new MainGeneratorSettings(MainGeneratorSettings.Default)
         {
             CleanupGlobalVariables = false,
-        }, null, diagnostics);
+        }, diagnostics);
         diagnostics.Throw();
 
         BytecodeProcessor = new(

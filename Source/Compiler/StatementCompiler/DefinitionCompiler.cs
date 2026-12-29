@@ -288,6 +288,9 @@ public partial class StatementCompiler
             else if (!IsAssignable(value, enumType, out CompiledExpression? assignedValue, out PossibleDiagnostic? castError, out _))
             {
                 Diagnostics.Add(castError.ToError(value));
+            }
+            else
+            {
                 value = assignedValue;
             }
 
@@ -1094,7 +1097,7 @@ public partial class StatementCompiler
 
     public CompilerResult CompileFile(string file)
     {
-        SourceCodeManagerResult res = SourceCodeManager.Collect(file, Diagnostics, Settings.GetSourceManagerSettings() with { PreprocessorVariables = PreprocessorVariables }, Logger);
+        SourceCodeManagerResult res = SourceCodeManager.Collect(file, Diagnostics, Settings.GetSourceManagerSettings() with { PreprocessorVariables = PreprocessorVariables });
 
         ImmutableHashSet<Uri> cacheHits = IsCached ? res.CacheHits : ImmutableHashSet<Uri>.Empty;
 
@@ -1124,7 +1127,7 @@ public partial class StatementCompiler
 
     public CompilerResult CompileFiles(ReadOnlySpan<string> files)
     {
-        SourceCodeManagerResult res = SourceCodeManager.CollectMultiple(files, Diagnostics, Settings.GetSourceManagerSettings() with { PreprocessorVariables = PreprocessorVariables }, Logger);
+        SourceCodeManagerResult res = SourceCodeManager.CollectMultiple(files, Diagnostics, Settings.GetSourceManagerSettings() with { PreprocessorVariables = PreprocessorVariables });
 
         ImmutableHashSet<Uri> cacheHits = IsCached ? res.CacheHits : ImmutableHashSet<Uri>.Empty;
 
@@ -1242,20 +1245,18 @@ public partial class StatementCompiler
     public static CompilerResult CompileFiles(
         ReadOnlySpan<string> files,
         CompilerSettings settings,
-        DiagnosticsCollection diagnostics,
-        ITraceLogger? logger = null)
+        DiagnosticsCollection diagnostics)
     {
-        StatementCompiler compiler = new(settings, diagnostics, logger);
+        StatementCompiler compiler = new(settings, diagnostics);
         return compiler.CompileFiles(files);
     }
 
     public static CompilerResult CompileFile(
         string file,
         CompilerSettings settings,
-        DiagnosticsCollection diagnostics,
-        ITraceLogger? logger = null)
+        DiagnosticsCollection diagnostics)
     {
-        StatementCompiler compiler = new(settings, diagnostics, logger);
+        StatementCompiler compiler = new(settings, diagnostics);
         return compiler.CompileFile(file);
     }
 
@@ -1263,10 +1264,9 @@ public partial class StatementCompiler
         string expression,
         CompilerSettings settings,
         DiagnosticsCollection diagnostics,
-        CompilerResult previous,
-        ITraceLogger? logger = null)
+        CompilerResult previous)
     {
-        StatementCompiler compiler = new(settings, diagnostics, logger);
+        StatementCompiler compiler = new(settings, diagnostics);
         return compiler.CompileExpressionInternal(expression, previous);
     }
 }

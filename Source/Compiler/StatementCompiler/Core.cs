@@ -34,7 +34,7 @@ public partial class StatementCompiler
         { "MEow", (Register.MEow, PrimitiveType.I32) },
     }.ToImmutableDictionary();
 
-    public StatementCompiler(CompilerSettings settings, DiagnosticsCollection diagnostics, ITraceLogger? logger)
+    public StatementCompiler(CompilerSettings settings, DiagnosticsCollection diagnostics)
     {
         Frames = new();
 
@@ -54,7 +54,5 @@ public partial class StatementCompiler
         {
             //{ "heap_start", PrimitiveType.I32 }
         }.ToImmutableDictionary();
-
-        Logger = logger;
     }
 }

@@ -50,7 +50,7 @@ public static class ExposedFunctions
             // To prevent undefined behavior when accessing global variables from an exposed function,
             // disable the cleanup of the variables.
             CleanupGlobalVariables = false,
-        }, null, diagnostics);
+        }, diagnostics);
         diagnostics.Throw();
 
         BytecodeProcessor interpreter = new(

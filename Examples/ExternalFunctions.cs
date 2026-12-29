@@ -70,7 +70,7 @@ public static class ExternalFunctions
                 }
             ),
         }, diagnostics);
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         diagnostics.Throw();
 
         BytecodeProcessor interpreter = new(

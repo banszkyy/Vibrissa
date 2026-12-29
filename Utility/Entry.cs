@@ -133,7 +133,7 @@ public static class Entry
         try
         {
             CompilerResult compiled = StatementCompiler.CompileFile(entryFile, compilerSettings, diagnostics);
-            generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, null, diagnostics);
+            generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, diagnostics);
 
             diagnostics.WriteErrorsTo(Console.Error);
             if (diagnostics.HasErrors) return 1;
@@ -717,7 +717,7 @@ public static class Entry
                 {
                     ExternalFunctions = externalFunctions.ToImmutableArray(),
                     PreprocessorVariables = PreprocessorVariables.IL,
-                }, diagnostics, logger);
+                }, diagnostics);
                 Generators.MSIL.ILGeneratorResult res = Generators.MSIL.CodeGeneratorForIL.Generate(compiled, diagnostics, new()
                 {
                     AllowCrash = true,
@@ -805,7 +805,7 @@ public static class Entry
                 DiagnosticsCollection diagnostics = new();
                 try
                 {
-                    CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics, logger);
+                    CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics);
                     generated = CodeGeneratorForBrainfuck.Generate(compiled, brainfuckGeneratorSettings, logger, diagnostics);
                     diagnostics.Print(logger);
                     if (diagnostics.HasErrors) return 1;
@@ -1060,12 +1060,12 @@ public static class Entry
 
                 DiagnosticsCollection diagnostics = new();
 
-                CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics, logger);
+                CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics);
                 diagnostics.Print(logger);
                 if (diagnostics.HasErrors) return 1;
 
                 diagnostics.Clear();
-                BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, logger, diagnostics);
+                BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, mainGeneratorSettings, diagnostics);
                 diagnostics.Print(logger);
                 if (diagnostics.HasErrors) return 1;
 
@@ -1112,7 +1112,7 @@ public static class Entry
 
                 try
                 {
-                    CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics, logger);
+                    CompilerResult compiled = StatementCompiler.CompileFile(arguments.Source, compilerSettings, diagnostics);
                     using NativeFunction f = CodeGeneratorForNative.Generate(compiled, diagnostics);
                     diagnostics.Print(logger);
                     if (diagnostics.HasErrors) return 1;

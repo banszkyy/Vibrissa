@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Numerics;
 using Vibrissa.Generators.Bytecode;
 using Vibrissa.Compiler;
-using Vibrissa.Runtime;
 using Vibrissa.Runtime.Bytecode;
 
 namespace Vibrissa.Tests;
@@ -91,7 +90,6 @@ public class NothingGameTests
                     AllowUnsafePointers = true,
                 },
             },
-            null,
             diagnostics);
         diagnostics.Throw();
     }

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
-using Vibrissa.Logging;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
 using Vibrissa.Preprocessing;
@@ -76,9 +75,8 @@ public class SourceCodeManager
     readonly List<PendingFile> PendingFiles;
     readonly List<ParsedFile> ParsedFiles;
     readonly HashSet<Uri> CacheHits;
-    readonly ITraceLogger? Logger;
 
-    public SourceCodeManager(DiagnosticsCollection diagnostics, SourceManagerSettings settings, ITraceLogger? logger)
+    public SourceCodeManager(DiagnosticsCollection diagnostics, SourceManagerSettings settings)
     {
         settings.TokenizerSettings ??= TokenizerSettings.Default;
         settings.Cache ??= new ConcurrentDictionary<Uri, CacheItem>();
@@ -89,7 +87,6 @@ public class SourceCodeManager
         PendingFiles = new();
         ParsedFiles = new();
         CacheHits = new();
-        Logger = logger;
     }
 
     void ProcessPendingFiles()
@@ -145,9 +142,6 @@ public class SourceCodeManager
 
             ParserResult ast = Parser.Parse(tokens.Tokens, finishedFile.Uri, Diagnostics);
 
-            //if (ast.Usings.Any())
-            //{ Logger?.LogDebug("Loading files ..."); }
-
             ParsedFiles.Add(new ParsedFile(finishedFile.Uri, finishedFile.Initiator, tokens, ast, finishedFile.Index, text));
             if (Settings.Cache is not null)
             {
@@ -201,15 +195,10 @@ public class SourceCodeManager
 
                                 if (!CompiledUris.Add(query)) return true;
 
-                                //Logger?.LogDebug($"Cache hit {query}");
-
                                 ImportIndex index = initiatorIndex.Next();
 
                                 ParsedFiles.Add(new ParsedFile(query, initiator, cache.TokenizerResult, cache.ParserResult, index, cache.Content));
                                 CacheHits.Add(query);
-
-                                //if (cache.ParserResult.Usings.Any())
-                                //{ Logger?.LogDebug("Loading files ..."); }
 
                                 foreach (UsingDirective @using in cache.ParserResult.Usings)
                                 {
@@ -517,20 +506,18 @@ public class SourceCodeManager
     public static SourceCodeManagerResult Collect(
         string? file,
         DiagnosticsCollection diagnostics,
-        SourceManagerSettings settings,
-        ITraceLogger? logger = null)
+        SourceManagerSettings settings)
     {
-        SourceCodeManager sourceCodeManager = new(diagnostics, settings, logger);
+        SourceCodeManager sourceCodeManager = new(diagnostics, settings);
         return sourceCodeManager.Entry(file is null ? ReadOnlySpan<string>.Empty : new string[] { file }, settings.AdditionalImports);
     }
 
     public static SourceCodeManagerResult CollectMultiple(
         ReadOnlySpan<string> files,
         DiagnosticsCollection diagnostics,
-        SourceManagerSettings settings,
-        ITraceLogger? logger = null)
+        SourceManagerSettings settings)
     {
-        SourceCodeManager sourceCodeManager = new(diagnostics, settings, logger);
+        SourceCodeManager sourceCodeManager = new(diagnostics, settings);
         return sourceCodeManager.Entry(files, settings.AdditionalImports);
     }
 }

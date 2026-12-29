@@ -59,7 +59,7 @@ public static class HelloWorld
         }, diagnostics);
 
         // Now you can actually generate the bytecodes.
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
 
         // If there are fatal errors, make sure not to execute the malformed code.
         diagnostics.Throw();

@@ -282,7 +282,6 @@ public partial class CodeGeneratorForMain : CodeGenerator
     public static BytecodeGeneratorResult Generate(
         CompilerResult compilerResult,
         MainGeneratorSettings settings,
-        ITraceLogger? logger,
         DiagnosticsCollection diagnostics)
         => new CodeGeneratorForMain(compilerResult, settings, diagnostics)
         .GenerateCode(compilerResult, settings);

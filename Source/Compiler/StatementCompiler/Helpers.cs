@@ -54,7 +54,6 @@ public partial class StatementCompiler
     readonly ImmutableHashSet<string> PreprocessorVariables;
     readonly ImmutableArray<CompiledStatement>.Builder CompiledTopLevelStatements = ImmutableArray.CreateBuilder<CompiledStatement>();
     readonly Stack<CompiledFrame> Frames;
-    public ITraceLogger? Logger;
 
     #endregion
 

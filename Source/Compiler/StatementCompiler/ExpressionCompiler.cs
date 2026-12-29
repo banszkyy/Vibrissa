@@ -807,9 +807,20 @@ public partial class StatementCompiler
             {
                 leftType = lr.To;
             }
-            else if (rightType.Is(out ReferenceType? rr))
+
+            if (rightType.Is(out ReferenceType? rr))
             {
                 rightType = rr.To;
+            }
+
+            if (leftType is EnumType leftEnumType && rightType is EnumType rightEnumType)
+            {
+                if (!Utils.ReferenceEquals(leftEnumType.Definition, rightEnumType.Definition))
+                {
+                    Diagnostics.Add(notFoundError.ToError(@operator.Operator, @operator.File));
+                }
+                leftType = leftEnumType.Definition.Type;
+                rightType = rightEnumType.Definition.Type;
             }
 
             if (!leftType.TryGetNumericType(out NumericType leftNType) ||

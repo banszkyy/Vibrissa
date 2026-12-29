@@ -58,7 +58,7 @@ public class SourceProviderTests
             ),
         }, diagnostics);
 
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 
@@ -106,7 +106,7 @@ public class SourceProviderTests
             ),
         }, diagnostics);
 
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 
@@ -150,7 +150,7 @@ public class SourceProviderTests
             ),
         }, diagnostics);
 
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 
@@ -198,7 +198,7 @@ public class SourceProviderTests
             ),
         }, diagnostics);
 
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         //diagnostics.Print(ConsoleLogger.Default);
         diagnostics.Throw();
 

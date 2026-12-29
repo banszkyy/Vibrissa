@@ -51,7 +51,7 @@ public static class Strings
                 }
             ),
         }, diagnostics);
-        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, null, diagnostics);
+        BytecodeGeneratorResult generatedCode = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings.Default, diagnostics);
         diagnostics.Print(ConsoleDiagnosticsLogger.Default);
         diagnostics.Throw();
 

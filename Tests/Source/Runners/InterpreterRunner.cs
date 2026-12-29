@@ -68,7 +68,7 @@ public static class InterpreterRunner
         }, diagnostics);
         diagnostics.Throw();
 
-        BytecodeGeneratorResult generatedOptimized = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings, null, diagnostics);
+        BytecodeGeneratorResult generatedOptimized = CodeGeneratorForMain.Generate(compiled, MainGeneratorSettings, diagnostics);
         diagnostics.Throw();
 
         compiled = StatementCompiler.CompileFile(file, new CompilerSettings(Utils.GetCompilerSettings(CodeGeneratorForMain.DefaultCompilerSettings))
@@ -85,7 +85,7 @@ public static class InterpreterRunner
         BytecodeGeneratorResult generatedUnoptimized = CodeGeneratorForMain.Generate(compiled, new MainGeneratorSettings(MainGeneratorSettings)
         {
             Optimizations = GeneratorOptimizationSettings.None,
-        }, null, diagnostics);
+        }, diagnostics);
         diagnostics.Throw();
 
         /*

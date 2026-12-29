@@ -3,7 +3,8 @@ using Vibrissa.Tokens;
 
 namespace Vibrissa.Parsing.AST;
 
-public class InstructionLabelDeclaration : Statement
+public class InstructionLabelDeclaration : Statement,
+    IHaveAttributes
 {
     public ImmutableArray<AttributeDecorator> Attributes { get; }
     public Token Identifier { get; }
@@ -14,10 +15,12 @@ public class InstructionLabelDeclaration : Statement
             ? attribute.TryGetValue(out string? name) ? name : Identifier.Content
             : null;
 
-    public override Position Position => new(
+    public override Position Position => new Position(
         Identifier,
         Colon
-    );
+    ).Union(Attributes);
+
+    public AttributeScope AttributeUsageKind => AttributeScope.Label;
 
     public InstructionLabelDeclaration(
         ImmutableArray<AttributeDecorator> attributes,

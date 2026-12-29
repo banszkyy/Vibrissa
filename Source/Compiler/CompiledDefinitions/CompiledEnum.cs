@@ -7,6 +7,7 @@ public class CompiledEnum :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     ICompiledDefinition<EnumDefinition>
 {
     public EnumDefinition Definition { get; }

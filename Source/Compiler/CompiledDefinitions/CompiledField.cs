@@ -8,6 +8,7 @@ public class CompiledField :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     IReferenceable<Expression>,
     IHaveAttributes,
     ICompiledDefinition<FieldDefinition>

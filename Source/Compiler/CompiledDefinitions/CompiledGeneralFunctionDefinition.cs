@@ -8,6 +8,7 @@ public class CompiledGeneralFunctionDefinition :
     IReferenceable<Expression?>,
     IInContext<CompiledStruct>,
     ICompiledFunctionDefinition,
+    ICompiledNode,
     IIdentifiable<string>
 {
     public bool IsMsilCompatible { get; set; } = true;

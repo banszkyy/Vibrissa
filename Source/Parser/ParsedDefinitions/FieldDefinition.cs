@@ -23,7 +23,7 @@ public class FieldDefinition :
     public Token Identifier { get; }
     public Token? Semicolon { get; set; }
 
-    public Position Position => new Position(Identifier, Type).Union(Modifiers);
+    public Position Position => new Position(Identifier, Type).Union(Modifiers).Union(Attributes);
     public Protection Protection
     {
         get

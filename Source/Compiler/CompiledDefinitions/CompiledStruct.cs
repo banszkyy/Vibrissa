@@ -8,6 +8,7 @@ public class CompiledStruct :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     IHaveAttributes,
     ICompiledDefinition<StructDefinition>
 {

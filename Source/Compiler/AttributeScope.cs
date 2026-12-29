@@ -9,6 +9,7 @@ public enum AttributeScope
     TypeAlias = 0x8,
     Variable = 0x10,
     Enum = 0x20,
+    Label = 0x40,
 
     TypeDefinition = Struct | TypeAlias | Enum,
 }

@@ -6,7 +6,8 @@ namespace Vibrissa.Parsing.AST;
 public class EnumMemberDefinition :
     IPositioned,
     IIdentifiable<Token>,
-    ILocated
+    ILocated,
+    INode
 {
     public Token Identifier { get; }
     public Expression? Value { get; }

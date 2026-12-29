@@ -10,6 +10,7 @@ public class CompiledFunctionDefinition :
     ICompiledFunctionDefinition,
     IExternalFunctionDefinition,
     IExposeable,
+    ICompiledNode,
     IIdentifiable<string>
 {
     public bool IsMsilCompatible { get; set; } = true;

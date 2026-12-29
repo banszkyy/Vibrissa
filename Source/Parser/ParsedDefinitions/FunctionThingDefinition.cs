@@ -38,7 +38,8 @@ public abstract class FunctionThingDefinition :
         new Position(Identifier)
         .Union(Parameters.Position)
         .Union(Block)
-        .Union(Modifiers);
+        .Union(Modifiers)
+        .Union(Attributes);
 
     protected FunctionThingDefinition(FunctionThingDefinition other)
     {

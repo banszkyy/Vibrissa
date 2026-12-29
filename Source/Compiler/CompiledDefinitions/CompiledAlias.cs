@@ -7,6 +7,7 @@ public class CompiledAlias :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     ICompiledDefinition<AliasDefinition>
 {
     public AliasDefinition Definition { get; }

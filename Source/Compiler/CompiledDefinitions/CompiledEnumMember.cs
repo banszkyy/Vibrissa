@@ -7,6 +7,7 @@ public class CompiledEnumMember :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     ICompiledDefinition<EnumMemberDefinition>
 {
     /// <summary>

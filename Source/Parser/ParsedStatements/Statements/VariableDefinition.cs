@@ -34,7 +34,8 @@ public class VariableDefinition : Statement,
 
     public override Position Position =>
         new Position(Type, Identifier, InitialValue)
-        .Union(Modifiers);
+        .Union(Modifiers)
+        .Union(Attributes);
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
     public bool IsConst => Modifiers.Contains(ModifierKeywords.Const);
 

@@ -9,8 +9,8 @@ public enum StatementWalkerOptions
 
 public static partial class StatementWalkerFilter
 {
-    public static bool All(CompiledStatement _) => true;
-    public static Predicate<CompiledStatement> In(Uri file) => v => v.Location.File == file;
+    public static bool All(ICompiledNode _) => true;
+    public static Predicate<ICompiledNode> In(Uri file) => v => v.Location.File == file;
 }
 
 public static partial class StatementWalker
@@ -58,18 +58,91 @@ public static partial class StatementWalker
         }
     }
 
-    public static IEnumerable<CompiledStatement> EnumerateNodes(CompilerResult compilerResult, Predicate<CompiledStatement> predicate)
+    public static IEnumerable<ICompiledNode> EnumerateNodes(CompilerResult compilerResult, Predicate<ICompiledNode> predicate)
     {
         if (!compilerResult.Statements.IsDefault)
         {
             foreach (CompiledStatement w in EnumerateNodes(compilerResult.Statements, predicate, StatementWalkerOptions.IncludingLambdaBodies)) yield return w;
         }
 
+        if (!compilerResult.FunctionDefinitions.IsDefault)
+        {
+            foreach (CompiledFunctionDefinition w in compilerResult.FunctionDefinitions)
+            {
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledParameter v in w.Parameters)
+                {
+                    if (!predicate(v)) continue;
+                    yield return v;
+                }
+            }
+        }
+
+        if (!compilerResult.OperatorDefinitions.IsDefault)
+        {
+            foreach (CompiledOperatorDefinition w in compilerResult.OperatorDefinitions)
+            {
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledParameter v in w.Parameters)
+                {
+                    if (!predicate(v)) continue;
+                    yield return v;
+                }
+            }
+        }
+
+        if (!compilerResult.GeneralFunctionDefinitions.IsDefault)
+        {
+            foreach (CompiledGeneralFunctionDefinition w in compilerResult.GeneralFunctionDefinitions)
+            {
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledParameter v in w.Parameters)
+                {
+                    if (!predicate(v)) continue;
+                    yield return v;
+                }
+            }
+        }
+
+        if (!compilerResult.Structs.IsDefault)
+        {
+            foreach (CompiledStruct w in compilerResult.Structs)
+            {
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledField v in w.Fields)
+                {
+                    if (!predicate(v)) continue;
+                    yield return v;
+                }
+            }
+        }
+
+        if (!compilerResult.Aliases.IsDefault)
+        {
+            foreach (CompiledAlias w in compilerResult.Aliases)
+            {
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledStatement v in EnumerateNodes(w.Value, predicate, StatementWalkerOptions.IncludingLambdaBodies)) yield return v;
+            }
+        }
+
         if (!compilerResult.Enums.IsDefault)
         {
-            foreach (CompiledExpression? item in compilerResult.Enums.SelectMany(v => v.Members).Select(v => v.Value))
+            foreach (CompiledEnum w in compilerResult.Enums)
             {
-                foreach (CompiledStatement w in EnumerateNodes(item, predicate, StatementWalkerOptions.IncludingLambdaBodies)) yield return w;
+                if (!predicate(w)) continue;
+                yield return w;
+                foreach (CompiledEnumMember v in w.Members)
+                {
+                    if (!predicate(v)) continue;
+                    yield return v;
+                    foreach (CompiledStatement x in EnumerateNodes(v.Value, predicate, StatementWalkerOptions.IncludingLambdaBodies)) yield return x;
+                }
             }
         }
 

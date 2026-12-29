@@ -8,7 +8,8 @@ public class ParameterDefinition :
     IHaveType,
     IIdentifiable<Token>,
     IInFile,
-    ILocated
+    ILocated,
+    INode
 {
     public Token Identifier { get; }
     public Token? SpreadOperator { get; }

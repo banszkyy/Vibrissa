@@ -9,6 +9,7 @@ public class CompiledOperatorDefinition :
     IInContext<CompiledStruct?>,
     ICompiledFunctionDefinition,
     IExternalFunctionDefinition,
+    ICompiledNode,
     IIdentifiable<string>
 {
     public bool IsMsilCompatible { get; set; } = true;

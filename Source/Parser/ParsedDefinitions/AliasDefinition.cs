@@ -7,6 +7,7 @@ public class AliasDefinition :
     INode,
     IPositioned,
     IInFile,
+    IDefinition,
     ILocated,
     IIdentifiable<Token>,
     IExportable,
@@ -19,7 +20,7 @@ public class AliasDefinition :
     public TypeInstance Value { get; }
     public Uri File { get; }
 
-    public Position Position => new(Keyword, Identifier, Value);
+    public Position Position => new Position(Keyword, Identifier, Value).Union(Attributes);
     public Location Location => new(Position, File);
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
 

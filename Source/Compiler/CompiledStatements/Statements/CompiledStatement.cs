@@ -1,6 +1,10 @@
 namespace Vibrissa.Compiler;
 
-public abstract class CompiledStatement : ILocated, IInFile, IPositioned
+public abstract class CompiledStatement :
+    ILocated,
+    IInFile,
+    IPositioned,
+    ICompiledNode
 {
     public required Location Location { get; init; }
 

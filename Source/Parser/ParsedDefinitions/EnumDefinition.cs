@@ -6,6 +6,7 @@ namespace Vibrissa.Parsing.AST;
 public class EnumDefinition :
     INode,
     IPositioned,
+    IDefinition,
     IIdentifiable<Token>,
     IExportable,
     IHaveAttributes,
@@ -20,7 +21,7 @@ public class EnumDefinition :
     public TokenPair Brackets { get; }
     public Uri File { get; }
 
-    public Position Position => new Position(Members).Union(Brackets, Keyword, Identifier);
+    public Position Position => new Position(Members).Union(Brackets, Keyword, Identifier).Union(Attributes);
     public Location Location => new(Position, File);
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
 

@@ -7,6 +7,7 @@ public class CompiledParameter :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     ICompiledDefinition<ParameterDefinition>,
     IReferenceable<IdentifierExpression>
 {

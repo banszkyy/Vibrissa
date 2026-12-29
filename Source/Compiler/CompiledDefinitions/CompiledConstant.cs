@@ -7,6 +7,7 @@ public class CompiledVariableConstant :
     IIdentifiable<string>,
     IInFile,
     ILocated,
+    ICompiledNode,
     ICompiledDefinition<VariableDefinition>,
     IReferenceable<IdentifierExpression>
 {

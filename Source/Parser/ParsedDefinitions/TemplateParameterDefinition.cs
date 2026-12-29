@@ -3,7 +3,13 @@ using Vibrissa.Tokens;
 
 namespace Vibrissa.Parsing.AST;
 
-public class TemplateParameterDefinition : IPositioned, IInFile, ILocated, IIdentifiable<Token>
+public class TemplateParameterDefinition :
+    IPositioned,
+    IInFile,
+    IDefinition,
+    ILocated,
+    IIdentifiable<Token>,
+    INode
 {
     public Token Identifier { get; }
     public ImmutableArray<TypeInstance> Restrictions { get; }

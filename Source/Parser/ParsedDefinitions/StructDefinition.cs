@@ -6,6 +6,7 @@ namespace Vibrissa.Parsing;
 
 public class StructDefinition :
     INode,
+    IDefinition,
     IExportable,
     IPositioned,
     ILocated,
@@ -27,7 +28,7 @@ public class StructDefinition :
     public ImmutableArray<FunctionDefinition> Operators { get; }
 
     public bool IsExported => Modifiers.Contains(ProtectionKeywords.Export);
-    public virtual Position Position => new(Identifier, BracketStart, BracketEnd);
+    public virtual Position Position => new Position(Identifier, BracketStart, BracketEnd).Union(Attributes);
     public Location Location => new(Position, File);
 
     AttributeScope IHaveAttributes.AttributeUsageKind => AttributeScope.Struct;
